@@ -51,11 +51,12 @@ time = T/fs;               % total time of audio
 tv = 0:time/T:time-time/T; % time vector
 
 % define algorithm parameters
-mu_LMS = 0.05;  % LMS and NLMS step size
-delta = 0.1;    % regularization parameter
-beta = 0.997;   % forgetting factor
-lambda = 0.1;   % regularization
-mu_FxLMS = 0.3; % FxLMS and FxNLMS step size
+mu_LMS = 0.05;    % LMS and NLMS step size
+delta = 0.1;      % regularization parameter
+beta = 0.997;     % forgetting factor
+lambda = 0.1;     % regularization
+mu_FxLMS = 0.3;   % FxLMS step size
+mu_FxNLMS = 0.1;  % FxNLMS step size
 
 % LMS on white noise - used for filtered algorithms
 Sw = Pw*0.9;          % secondary path weights
@@ -65,17 +66,18 @@ mu_wn = 0.1;          % step size
 [~, ~, Shw, Shx] = lms(wn, yn, L, mu_wn);
 
 % algorithms
-[yW,eW] = wiener(x, d, L);
-[yLMS,eLMS] = lms(x, d, L, mu_LMS);
-[yNLMS,eNLMS] = nlms(x, d, L, mu_LMS, delta);
-[yRLS,eRLS] = rls(x, d, L, beta, lambda);
-[yFxLMS,eFxLMS] = fxlms(x, d, L, mu_FxLMS, Sw, Shw, Shx);
-[yFxNLMS,eFxNLMS] = fxnlms(x, d, L, mu_FxLMS, Sw, Shw, Shx, delta);
-[yFxRLS,eFxRLS] = fxrls(x, d, L, beta, lambda, Sw, Shw, Shx);
+yW = wiener(x, d, L);
+yLMS = lms(x, d, L, mu_LMS);
+yNLMS = nlms(x, d, L, mu_LMS, delta);
+yRLS = rls(x, d, L, beta, lambda);
+yFxLMS = fxlms(x, d, L, mu_FxLMS, Sw, Shw, Shx);
+yFxNLMS = fxnlms(x, d, L, mu_FxNLMS, Sw, Shw, Shx, delta);
+yFxRLS = fxrls(x, d, L, beta, lambda, Sw, Shw, Shx);
 
 % create table
 methods = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
-mse = [mean(eW); mean(eLMS); mean(eNLMS); mean(eRLS); mean(eFxLMS); mean(eFxNLMS); mean(eFxRLS)];
+e = (fx-[yW,yLMS,yNLMS,yRLS,yFxLMS,yFxNLMS,yFxRLS]).^2; % squared noise-removal error
+mse = mean(e,1)';
 
 % write table
 Te = table(methods', mse, 'VariableNames', {'Method', 'Error'});
@@ -113,18 +115,11 @@ end
 
 % apply moving average filter
 maL = 100; % filter length
-eW = movmean(eW, maL);
-eLMS = movmean(eLMS, maL);
-eNLMS = movmean(eNLMS, maL);
-eRLS = movmean(eRLS, maL);
-eFxLMS = movmean(eFxLMS, maL);
-eFxNLMS = movmean(eFxNLMS, maL);
-eFxRLS = movmean(eFxRLS, maL);
+e = movmean(e, maL);
 
 % plot
 fig4 = plotstyle(4, [1000, 600]);
-plot(tv,10*log10(eW),tv,10*log10(eLMS),tv,10*log10(eNLMS),tv,10*log10(eRLS),...
-    tv,10*log10(eFxLMS),tv,10*log10(eFxNLMS),tv,10*log10(eFxRLS))
+plot(tv,10*log10(e))
 title('Noisy Speech Performance'); xlabel('Time (s)'); ylabel('MSE (dB)')
 plotlegend(gca);
 fig5 = plotstyle(5, [1000, 600]);

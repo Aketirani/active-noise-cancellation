@@ -24,13 +24,13 @@ assert(isstruct(c), 'config must be a struct.')
 [eW, eLMS, eNLMS, eRLS, eFxLMS, eFxNLMS, eFxRLS] = deal(zeros(T,N));
 
 % define algorithm parameters
-mu_LMS = 0.05;  % LMS step size
-mu_NLMS = 0.5;  % NLMS step size
-delta = 0.01;   % regularization parameter
-beta = 0.997;   % forgetting factor
-lambda = 0.1;   % regularization
-mu_FxLMS = 0.1; % FxLMS step size
-mu_FxNLMS = 1;  % FxNLMS step size
+mu_LMS = 0.05;    % LMS step size
+mu_NLMS = 0.5;    % NLMS step size
+delta = 0.01;     % regularization parameter
+beta = 0.997;     % forgetting factor
+lambda = 0.1;     % regularization
+mu_FxLMS = 0.1;   % FxLMS step size
+mu_FxNLMS = 0.3;  % FxNLMS step size
 
 % compute mean square error for all experiments
 for i = 1:N
@@ -66,7 +66,9 @@ mse_fxrls = sum(eFxRLS,2)/N;
 
 % create table
 methods = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
-mse = [mse_w(end); mse_lms(end); mse_nlms(end); mse_rls(end); mse_fxlms(end); mse_fxnlms(end); mse_fxrls(end)];
+idx = max(1,T-99):T; % final 100 iterations
+mse = mean([mse_w(idx), mse_lms(idx), mse_nlms(idx), mse_rls(idx), ...
+    mse_fxlms(idx), mse_fxnlms(idx), mse_fxrls(idx)],1)';
 
 % write table
 Te = table(methods', mse, 'VariableNames', {'Method', 'Error'});
