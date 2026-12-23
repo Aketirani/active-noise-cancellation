@@ -19,7 +19,7 @@
 - [Execution](#-execution)
 - [Structure](#-structure)
 - [Dataset](#-dataset)
-- [Configuration](#-configuration)
+- [Configuration](#%EF%B8%8F-configuration)
 - [Methodology](#-methodology)
 - [Flowchart](#-flowchart)
 - [Results](#-results)
