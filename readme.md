@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="images/anc.gif" alt="Active noise cancellation animation" width="450" />
+  <img src="images/anc.gif" alt="Active noise cancellation animation" width="400" height="250" />
 </p>
 
 ## 📖 Table of Contents
@@ -117,7 +117,7 @@ The algorithm parameters can be modified in [src/anc.m](src/anc.m):
 ### Adaptive Algorithms
 
 <p align="center">
-  <img src="images/AdaptiveSystem.png" alt="Adaptive noise cancellation system diagram" />
+  <img src="images/AdaptiveSystem.png" alt="Adaptive noise cancellation system diagram" width="600" height="400" />
 </p>
 
 The adaptive filter takes the reference signal `x(n)` and generates an output `y(n)`. Its coefficients are adjusted to minimize the error `e(n) = d(n) - y(n)`, where `d(n)` is the desired response. `P(z)` represents the primary path impulse response and `W(z)` represents the estimated filter weights.
@@ -125,7 +125,7 @@ The adaptive filter takes the reference signal `x(n)` and generates an output `y
 ### Filtered Adaptive Algorithms
 
 <p align="center">
-  <img src="images/FilteredSystem.png" alt="Filtered adaptive noise cancellation system diagram" />
+  <img src="images/FilteredSystem.png" alt="Filtered adaptive noise cancellation system diagram" width="600" height="400" />
 </p>
 
 The diagram shows the secondary path `S(z)` and its estimated filter `ˆS(z)`, which compensates for secondary path effects. The secondary path is estimated offline using training data, for example by applying LMS to white noise. The estimated filter is described as the inverse of the secondary path impulse response, obtained by transforming it into the frequency domain, taking its inverse and transforming it back to the time domain.
@@ -135,7 +135,7 @@ The filtered reference signal `x′(n)` is used in the adaptation process, and t
 ## 🔁 Flowchart
 
 <p align="center">
-  <img src="images/Flowchart.svg" alt="ANC pipeline flowchart" />
+  <img src="images/Flowchart.svg" alt="ANC pipeline flowchart" width="500" height="1100" />
 </p>
 
 ## 📈 Results
@@ -143,13 +143,13 @@ The filtered reference signal `x′(n)` is used in the adaptation process, and t
 ### Simulation
 
 <p align="center">
-  <img src="plots/SimulationPerformance.png" alt="Simulated adaptive filter performance comparison" />
+  <img src="plots/SimulationPerformance.png" alt="Simulated adaptive filter performance comparison" width="750" height="450" />
 </p>
 
 ### Noisy Speech
 
 <p align="center">
-  <img src="plots/NoisySpeechComparisons.png" alt="Noisy speech and noise-reduced signal comparisons" />
+  <img src="plots/NoisySpeechComparisons.png" alt="Noisy speech and noise-reduced signal comparisons" width="750" height="600" />
 </p>
 
 ## 💡 Conclusion
