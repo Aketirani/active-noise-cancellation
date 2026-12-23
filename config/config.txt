@@ -8,7 +8,7 @@
 % set logs path and names
 log_path: 'logs/'
     log1: 'log_'
-    log2: 'ddmmyyyy'
+    log2: 'ddMMyyyy'
     log3: '.txt'
 
 % set results path and names

@@ -1,0 +1,15 @@
+name: Validate log timestamps
+on:
+  push:
+    branches: [feature/datetime-logs]
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2025b
+      - uses: matlab-actions/run-command@v2
+        with:
+          command: datetime_validation
