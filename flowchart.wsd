@@ -1,55 +1,47 @@
 @startuml
-title Active Noise Cancellation Flowchart 🔁
-
-|USER 🟩|
-package "MatLab" #D5E8D4 {
-  :Start ✅;
+' Logical source for the flowchart; images/Flowchart.svg is the manually laid-out
+' README illustration of the same execution sequence.
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam ArrowColor #64748B
+skinparam activity {
+  BackgroundColor #E0F2FE
+  BorderColor #0284C7
+  FontColor #1E293B
+  DiamondBackgroundColor #FFFBEB
+  DiamondBorderColor #D97706
 }
 
-|RUN 🟦|
-package "run.m" #DAE8FC {
-  :Initialize settings ⚙️;
-  :Run GUI 🖥️;
-}
+#D1FAE5:Start MATLAB;
+#EDE9FE:Initialize Settings & Launch GUI\nrun.m;
+#E0F2FE:Select Modes & Run Application\ngui.m;
 
-|GUI 🟨|
-package "gui.m" #FFF2CC {
-  :Set modes 🧮;
-  :Run ANC 🔊;
-}
+partition "anc.m" #F8FAFC {
+  #E0F2FE:Read Config & Load Data\nInitialize Parameters;
 
-|ANC 🟥|
-package "anc.m" #F8CECC {
-  :Read config 📑;
-  :Load data 📊;
-  :Initialize parameters 🔧;
-
-  if (Record mode? 🔀) then (yes)
-    :Record audio 🎤;
-  else (no)
+  if (Record Mode?) then (Yes)
+    #ECFDF5:Record Audio\nrecorder.m;
+  else (No)
   endif
 
-  if (Simulate mode? 🔀) then (yes)
-    :Simulate adaptive filters 🧠;
-  else (no)
+  if (Simulate Mode?) then (Yes)
+    #ECFDF5:Simulate Filters\nsimulation.m;
+  else (No)
   endif
 
-  if (Optimize mode? 🔀) then (yes)
-    :Optimize parameters 🎯;
-  else (no)
+  if (Optimize Mode?) then (Yes)
+    #ECFDF5:Optimize Parameters\noptpara.m;
+  else (No)
   endif
 
-  if (Reduction mode? 🔀) then (yes)
-    :Apply noise reduction 🎧;
-  else (no)
+  if (Reduction Mode?) then (Yes)
+    #ECFDF5:Noise Reduction\nnoisyspeech.m;
+  else (No)
   endif
 
-  :Write log 📄;
+  #E0F2FE:Finalize Log;
 }
 
-|USER 🟩|
-package "MatLab" #D5E8D4 {
-  :End 🛑;
-}
-
+#D1FAE5:Return To GUI;
 @enduml

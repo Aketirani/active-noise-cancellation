@@ -135,7 +135,7 @@ The filtered reference signal `x′(n)` is used in the adaptation process, and t
 ## 🔁 Flowchart
 
 <p align="center">
-  <img src="images/Flowchart.svg" alt="ANC pipeline flowchart" width="500" height="1100" />
+  <img src="images/Flowchart.svg" alt="ANC pipeline flowchart" width="600" height="850" />
 </p>
 
 ## 📈 Results
