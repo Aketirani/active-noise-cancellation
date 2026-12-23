@@ -1,4 +1,4 @@
-function anc(rec_mode, sim_mode, optpara_mode, ns_mode)
+function anc(rec_mode, sim_mode, optpara_mode, ns_mode, progress)
 % Active noise cancellation using filtered adaptive algorithms
 %
 % Inputs:
@@ -6,6 +6,11 @@ function anc(rec_mode, sim_mode, optpara_mode, ns_mode)
 %   sim_mode     : [boolean] indicating whether to simulate filters
 %   optpara_mode : [boolean] indicating whether to optimize parameters
 %   ns_mode      : [boolean] indicating whether to perform noise reduction on noisy speech
+%   progress     : [function handle] optional callback for status messages
+
+if nargin < 5
+    progress = @(~) [];
+end
 
 log_file = -1;
 try
@@ -22,13 +27,13 @@ try
     fprintf(log_file, 'Application Started On %s \n', datestr(datetime('now')));
 
     % load data
-    fprintf(log_file, 'Loading Data...\n');
+    report('Loading Data...');
     s = load(fullfile(c.data_path, c.data1));  % speech
     x = load(fullfile(c.data_path, c.data2));  % noise
     Pw = load(fullfile(c.data_path, c.data3)); % filter
 
     % initialize parameters
-    fprintf(log_file, 'Initializing Parameters...\n');
+    report('Initializing Parameters...');
     d = 4;                                     % recording duration
     p = 0;                                     % play recorded audio
     T = 2000;                                  % number of iterations
@@ -42,25 +47,25 @@ try
 
     % run record audio
     if rec_mode == true
-        fprintf(log_file, 'Running Record Audio...\n');
+        report('Running Record Audio...');
         src = recorder(d, c, p);
     end
 
     % run simulate adaptive filters
     if sim_mode == true
-        fprintf(log_file, 'Running Simulate Adaptive Filters...\n');
+        report('Running Simulate Adaptive Filters...');
         simulation(T, N, L, Pw.bpir, c);
     end
 
     % run optimize parameters
     if optpara_mode == true
-        fprintf(log_file, 'Running Optimize Parameters...\n');
+        report('Running Optimize Parameters...');
         optpara(T, N, L_vec, mu_vec, Pw.bpir, alg, c);
     end
 
     % run noise reduction on noisy speech or recording
     if ns_mode == true
-        fprintf(log_file, 'Running Noise Reduction On Noisy Speech...\n');
+        report('Running Noise Reduction On Noisy Speech...');
         noisyspeech(src, x.noise, L, Pw.bpir, c, play);
     end
 
@@ -75,4 +80,11 @@ catch ME
         end
     end
     rethrow(ME);
+end
+
+    % log and report the current execution stage
+    function report(message)
+        fprintf(log_file, '%s\n', message);
+        progress(message);
+    end
 end

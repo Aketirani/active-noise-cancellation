@@ -2,207 +2,200 @@ classdef gui < matlab.apps.AppBase
 % Graphical User Interface
 %
 % Properties:
-%   - UIFigure              : main figure window
-%   - InfoTextArea          : area for displaying information
-%   - RecordModeCheckBox    : checkbox for enabling record audio mode
-%   - SimulateModeCheckBox  : checkbox for enabling simulate filters mode
-%   - OptimizeModeCheckBox  : checkbox for enabling optimize parameters mode
-%   - ReductionModeCheckBox : checkbox for enabling noise reduction mode
-%   - RunAppButton          : button for running the application
-%   - CloseAppButton        : button for closing the application
-%   - MenuBar               : menu bar for accessing different options
-%   - Config                : configuration struct that holds user-defined settings
-%   - OutputTextArea        : area for displaying logs and output
+%   - UIFigure       : main figure window
+%   - ModeCheckBoxes : checkboxes for the four execution modes
+%   - RunAppButton   : button for running the application
+%   - CloseAppButton : button for closing the application
+%   - MenuBar        : menu for secondary windows
+%   - Config         : configuration struct
+%   - OutputTextArea : area for displaying logs and output
+%   - Windows        : secondary figure windows
+%   - Running        : indicates whether the application is running
 
     properties (Access = private)
-        UIFigure               matlab.ui.Figure
-        InfoTextArea           matlab.ui.control.TextArea
-        RecordModeCheckBox     matlab.ui.control.CheckBox
-        SimulateModeCheckBox   matlab.ui.control.CheckBox
-        OptimizeModeCheckBox   matlab.ui.control.CheckBox
-        ReductionModeCheckBox  matlab.ui.control.CheckBox
-        RunAppButton           matlab.ui.control.Button
-        CloseAppButton         matlab.ui.control.Button
-        MenuBar                matlab.ui.container.Menu
-        Config                 struct
-        OutputTextArea         matlab.ui.control.TextArea
+        UIFigure       matlab.ui.Figure
+        ModeCheckBoxes matlab.ui.control.CheckBox
+        RunAppButton   matlab.ui.control.Button
+        CloseAppButton matlab.ui.control.Button
+        MenuBar        matlab.ui.container.Menu
+        Config         struct
+        OutputTextArea matlab.ui.control.TextArea
+        Windows        matlab.ui.Figure
+        Running        logical = false
     end
 
     methods (Access = private)
-        % create new window with content
-        function createWindow(~, title, content, position)
-            newWindow = uifigure('Name', title, 'Position', position, 'Resize', 'off');
-            uitextarea(newWindow, 'Position', [10 10 410 200], 'Value', {content}, 'Editable', false);
-            uibutton(newWindow, 'push', 'Position', [180 20 80 30], 'Text', 'Close', ...
-                'ButtonPushedFcn', @(btn, event) close(newWindow));
+        % create a secondary window relative to the main window
+        function window = createWindow(app, title, dimensions)
+            pos = app.UIFigure.Position;
+            window = windowstyle(title, dimensions, pos(1:2)+[10 40]);
+            app.Windows = app.Windows(isvalid(app.Windows));
+            app.Windows(end+1) = window;
         end
 
-        % update new window position relative to main window
-        function position = updatePosition(app, windowHeight, windowWidth)
-            mainWindowPos = app.UIFigure.Position;
-            position = [mainWindowPos(1) + 10, mainWindowPos(2) + 40, windowWidth, windowHeight];
+        % create an information window
+        function showInfo(app, title, content)
+            window = app.createWindow(title, [430 280]);
+            layout = uigridlayout(window, [2 1], 'RowHeight', {'1x', 32}, ...
+                'Padding', [15 15 15 15], 'BackgroundColor', [1 1 1]);
+            uitextarea(layout, 'Value', content, 'Editable', false);
+            uibutton(layout, 'Text', 'Close', 'ButtonPushedFcn', @(~, ~) close(window));
+            window.Visible = 'on';
         end
 
-        % show data descriptions in a new window
+        % show data descriptions
         function showDataDescriptions(app)
-            content = sprintf(['Filter: The filtering coefficients used in noise cancellation algorithms.\n', ...
-                'Noise: The noise signal used for testing noise reduction methods.\n', ...
-                'Recording: The captured audio recording for processing in the system.\n', ...
-                'Speech: The speech data used in the active noise cancellation algorithms.']);
-            position = app.updatePosition(230, 430);
-            app.createWindow('Data', content, position);
+            content = {'Filter: Primary path impulse response.', ...
+                'Noise: Reference noise used to evaluate noise reduction.', ...
+                'Recording: Audio captured from the microphone.', ...
+                'Speech: Clean speech used for noisy speech processing.'};
+            app.showInfo('Data', content);
         end
 
-        % show about information in a new window
+        % show about information
         function showAbout(app)
-            content = sprintf(['Active Noise Cancellation\n\n' ...
-                'Author:\nAria Forsing Ketirani\n\n' ...
-                'Description:\nThis project explores the applications of ANC methodology through implementation in MATLAB.\n\n' ...
-                '© 2024']);
-            position = app.updatePosition(230, 430);
-            app.createWindow('About', content, position);
+            content = {'Active Noise Cancellation', '', 'Author:', ...
+                'Aria Forsing Ketirani', '', 'Description:', ...
+                'This project explores the applications of ANC methodology through implementation in MATLAB.', '', '© 2024'};
+            app.showInfo('About', content);
         end
 
-        % display images and allow navigation
+        % display configured plots in numerical order
         function showVisuals(app)
-            imagePath = app.Config.plot_path;
-            figIndex = 1;
-            fig = figure('Name', 'Visuals', 'Position', [100, 100, 600, 600]);
-            ax = axes(fig);
-            imageFile = app.Config.fig1;
-            img = imread(fullfile(imagePath, imageFile));
-            imshow(img, 'Parent', ax);
-
-            uicontrol('Style', 'pushbutton', 'String', 'Next', 'Position', [250, 60, 100, 40], ...
-                'Callback', @(src, event) showNextImage(src, fig, ax, app, imagePath));
-            uicontrol('Style', 'pushbutton', 'String', 'Close', 'Position', [250, 10, 100, 40], ...
-                'Callback', @(src, event) closeFigure(src, fig));
-
-            % show next image in sequence
-            function showNextImage(~, ~, axHandle, app, imagePath)
-                figIndex = mod(figIndex, 6) + 1;
-                figName = sprintf('fig%d', figIndex);
-                if isfield(app.Config, figName)
-                    try
-                        img = imread(fullfile(imagePath, app.Config.(figName)));
-                        imshow(img, 'Parent', axHandle);
-                    catch
-                        warning('Failed to load image: %s', figName);
-                    end
-                end
+            if app.Running
+                return
             end
-
-            % close figure window
-            function closeFigure(~, figHandle)
-                close(figHandle);
-            end
+            names = fieldnames(app.Config);
+            names = names(~cellfun('isempty', regexp(names, '^fig[0-9]+$', 'once')));
+            [~, order] = sort(str2double(erase(names, 'fig')));
+            files = cellfun(@(name) fullfile(app.Config.plot_path, app.Config.(name)), ...
+                names(order), 'UniformOutput', false);
+            window = app.createWindow('Visuals', [850 650]);
+            plotviewer(window, files);
         end
 
         % run application based on selected modes
-        function runApplication(app, ~)
-            logMessage(app, 'Running application...');
+        function runApplication(app)
+            if app.Running
+                return
+            end
+            modes = [app.ModeCheckBoxes.Value];
+            if ~any(modes)
+                app.logMessage('Select at least one mode.');
+                return
+            end
+
+            app.setRunning(true);
+            runCleanup = onCleanup(@() app.setRunning(false));
             try
-                anc(app.RecordModeCheckBox.Value, app.SimulateModeCheckBox.Value, app.OptimizeModeCheckBox.Value, app.ReductionModeCheckBox.Value);
-                logMessage(app, 'Application completed successfully.');
+                app.logMessage('Running application...');
+                anc(modes(1), modes(2), modes(3), modes(4), @(message) app.logMessage(message));
+                app.logMessage('Application completed successfully.');
             catch ME
-                logMessage(app, ['Error: ', ME.message]);
+                app.logMessage(['Error: ', ME.message]);
             end
         end
 
-        % close the application
-        function closeApplication(app, ~)
-            delete(app);
+        % disable controls while the application is running
+        function setRunning(app, running)
+            app.Running = running;
+            state = 'on';
+            if running
+                state = 'off';
+            end
+            set(app.ModeCheckBoxes, 'Enable', state);
+            set([app.RunAppButton, app.CloseAppButton], 'Enable', state);
+            app.MenuBar.Enable = state;
         end
 
-        % helper function to create checkboxes
-        function checkbox = createCheckBox(app, text, x, y, tooltip)
-            checkbox = uicheckbox(app.UIFigure, 'Text', text, 'Position', [x, y, app.UIFigure.Position(3) - 2 * x, 20], 'Tooltip', tooltip);
+        % close the application when it is idle
+        function closeApplication(app)
+            if ~app.Running
+                delete(app);
+            end
         end
 
-        % helper function to log messages
+        % append execution messages
         function logMessage(app, message)
-            currentLogs = app.OutputTextArea.Value;
-            currentLogs{end + 1} = message;
-            app.OutputTextArea.Value = currentLogs;
+            app.OutputTextArea.Value = [app.OutputTextArea.Value(:); {message}];
+            scroll(app.OutputTextArea, 'bottom');
             drawnow;
         end
-    end
 
-    methods (Access = private)
         % create all UI components
         function createComponents(app)
+            app.UIFigure = windowstyle('ANC GUI', [450 550]);
+            app.UIFigure.CloseRequestFcn = @(~, ~) app.closeApplication();
+            app.Config = loadconfig();
+
+            layout = uigridlayout(app.UIFigure, [8 1], ...
+                'RowHeight', {170, 45, 22, 22, 22, 22, '1x', 34}, ...
+                'Padding', [18 18 18 18], 'RowSpacing', 8, 'BackgroundColor', [1 1 1]);
+
+            % display header image and information
+            header = uiimage(layout, 'ScaleMethod', 'fit');
             try
-                % load configuration
-                app.Config = loadconfig();
-                image_fullpath = fullfile(app.Config.image_path, app.Config.image1);
-                icon_run = fullfile(app.Config.image_path, app.Config.image2);
-                icon_exit = fullfile(app.Config.image_path, app.Config.image3);
-
-                % UIFigure setup
-                app.UIFigure = uifigure('Visible', 'off', 'Position', [100 100 450 550], 'Name', 'ANC GUI', 'Resize', 'off');
-                padding = 10;
-                figureWidth = app.UIFigure.Position(3);
-                figureHeight = app.UIFigure.Position(4);
-                ax = uiaxes(app.UIFigure, 'Position', [padding, figureHeight - padding - 200, figureWidth, 200]);
-
-                % try loading image
-                try
-                    img = imread(image_fullpath);
-                    imshow(img, 'Parent', ax);
-                catch
-                    warning('Failed to load image: %s', image_fullpath);
-                end
-
-                % info text area
-                app.InfoTextArea = uitextarea(app.UIFigure, 'Position', [padding, ax.Position(2) - 2 * padding, figureWidth - 2 * padding, 35], ...
-                    'Value', {'This application implements various algorithms for active noise cancellation by', 'evaluating their performance through simulations and noisy speech processing'}, ...
-                    'Editable', false, 'BackgroundColor', [1, 1, 0], 'FontName', 'Arial', 'FontSize', 11, 'FontWeight', 'bold');
-
-                % checkboxes for modes with updated tooltips
-                app.RecordModeCheckBox = app.createCheckBox('Record audio mode', padding, app.InfoTextArea.Position(2) - padding - 20, ...
-                    'Record audio from a connected microphone to capture real-world sound for further processing');
-                app.SimulateModeCheckBox = app.createCheckBox('Simulate filters mode', padding, app.RecordModeCheckBox.Position(2) - padding - 20, ...
-                    'Simulate the operation of adaptive filters using predefined data to model and test filter behavior');
-                app.OptimizeModeCheckBox = app.createCheckBox('Optimize parameters mode', padding, app.SimulateModeCheckBox.Position(2) - padding - 20, ...
-                    'Find the best filter parameters to improve filter performance through optimization techniques');
-                app.ReductionModeCheckBox = app.createCheckBox('Noise reduction mode', padding, app.OptimizeModeCheckBox.Position(2) - padding - 20, ...
-                    'Apply noise reduction algorithms to clean noisy audio signals and improve clarity and quality');
-
-                % output text area
-                app.OutputTextArea = uitextarea(app.UIFigure, ...
-                    'Position', [padding, app.ReductionModeCheckBox.Position(2) - 110, figureWidth - 2 * padding, 100], 'Editable', false, ...
-                    'Value', {'Output logs will appear here.'}, 'BackgroundColor', [1, 1, 1], 'FontName', 'Courier', 'FontSize', 10);
-
-                % run and close buttons
-                app.RunAppButton = uibutton(app.UIFigure, 'push', 'Position', [figureWidth/3, app.OutputTextArea.Position(2) - padding - 30, figureWidth - 30 * padding, 30], 'Text', 'Run Application', ...
-                    'ButtonPushedFcn', createCallbackFcn(app, @runApplication, true), 'BackgroundColor', [0, 0.5, 0], 'Icon', icon_run, 'FontName', 'Arial', 'FontSize', 11, 'FontWeight', 'bold');
-                app.CloseAppButton = uibutton(app.UIFigure, 'push', 'Position', [figureWidth/3, app.RunAppButton.Position(2) - padding - 30, figureWidth - 30 * padding, 30], 'Text', 'Close Application', ...
-                    'ButtonPushedFcn', createCallbackFcn(app, @closeApplication, true), 'BackgroundColor', [1, 0, 0], 'Icon', icon_exit, 'FontName', 'Arial', 'FontSize', 11, 'FontWeight', 'bold');
-
-                % menu options
-                app.MenuBar = uimenu(app.UIFigure, 'Text', 'Menu');
-                uimenu(app.MenuBar, 'Text', 'Data', 'MenuSelectedFcn', @(src, event) app.showDataDescriptions());
-                uimenu(app.MenuBar, 'Text', 'Visuals', 'MenuSelectedFcn', @(src, event) app.showVisuals());
-                uimenu(app.MenuBar, 'Text', 'About', 'MenuSelectedFcn', @(src, event) app.showAbout());
-
-                % show the UI
-                app.UIFigure.Visible = 'on';
-            catch ME
-                disp('Error creating UI components:');
-                disp(ME.message);
+                header.ImageSource = fullfile(app.Config.image_path, app.Config.image1);
+            catch
+                warning('Failed to load ANC header image.');
             end
+            uilabel(layout, 'Text', 'Evaluate active noise cancellation algorithms using simulations and noisy speech.', ...
+                'WordWrap', 'on', 'HorizontalAlignment', 'center', 'FontColor', [0.25 0.30 0.35]);
+
+            % execution modes in pipeline order
+            labels = {'Record audio', 'Simulate filters', 'Optimize parameters', 'Noise reduction'};
+            tips = {'Record audio from a microphone.', ...
+                'Compare adaptive filter performance on simulated signals.', ...
+                'Find optimal filter parameters.', ...
+                'Reduce noise using the default speech or a recording from the same run.'};
+            for i = 1:numel(labels)
+                app.ModeCheckBoxes(i) = uicheckbox(layout, 'Text', labels{i}, 'Tooltip', tips{i});
+            end
+
+            % execution output
+            app.OutputTextArea = uitextarea(layout, 'Editable', false, ...
+                'Value', {'Select modes and run the application.'}, ...
+                'BackgroundColor', [0.96 0.97 0.98], 'FontName', 'Courier', 'FontSize', 10);
+
+            % run and close buttons
+            buttons = uigridlayout(layout, [1 2], 'Padding', [0 0 0 0], ...
+                'ColumnWidth', {'1x', '1x'}, 'BackgroundColor', [1 1 1]);
+            app.RunAppButton = uibutton(buttons, 'Text', 'Run Application', 'FontWeight', 'bold', ...
+                'BackgroundColor', [0.20 0.36 0.50], 'FontColor', [1 1 1], ...
+                'ButtonPushedFcn', @(~, ~) app.runApplication());
+            app.CloseAppButton = uibutton(buttons, 'Text', 'Close Application', ...
+                'BackgroundColor', [0.93 0.94 0.95], ...
+                'ButtonPushedFcn', @(~, ~) app.closeApplication());
+
+            % menu options
+            app.MenuBar = uimenu(app.UIFigure, 'Text', 'Menu');
+            uimenu(app.MenuBar, 'Text', 'Data', 'MenuSelectedFcn', @(~, ~) app.showDataDescriptions());
+            uimenu(app.MenuBar, 'Text', 'Visuals', 'MenuSelectedFcn', @(~, ~) app.showVisuals());
+            uimenu(app.MenuBar, 'Text', 'About', 'MenuSelectedFcn', @(~, ~) app.showAbout());
         end
     end
 
     methods (Access = public)
         % constructor for the gui class
         function app = gui
-            createComponents(app);
+            try
+                createComponents(app);
+                app.UIFigure.Visible = 'on';
+            catch ME
+                if isempty(app.UIFigure) || ~isvalid(app.UIFigure)
+                    rethrow(ME);
+                end
+                app.UIFigure.Visible = 'on';
+                uialert(app.UIFigure, ME.message, 'Unable to start ANC', 'Icon', 'error');
+            end
         end
 
         % destructor for the gui class
         function delete(app)
-            delete(app.UIFigure);
+            delete(app.Windows(isvalid(app.Windows)));
+            if ~isempty(app.UIFigure) && isvalid(app.UIFigure)
+                delete(app.UIFigure);
+            end
         end
     end
 end
