@@ -52,8 +52,8 @@ Shy = zeros(L,1);
 % perform algorithm
 for n = 1:length(y)
     Wx = [x(n); Wx(1:L-1)];           % shift input signal
-    Wy = double(Ww' * Wx);                 % get filter output
-    Sx = [Wy; Sx(1:length(Sx)-1)]; % get filtered reference signal
+    Wy = double(Ww' * Wx);            % get filter output
+    Sx = [Wy; Sx(1:length(Sx)-1)];    % get filtered reference signal
     Sy(n) = Sw' * Sx;                 % get filter output
     Shx = [x(n); Shx(1:L-1)];         % shift input signal
     Shy = [Shw' * Shx; Shy(1:L-1)];   % get filtered reference signal

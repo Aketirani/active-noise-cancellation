@@ -51,8 +51,8 @@ Pn = 1/lam*eye(L);
 % perform algorithm
 for n = 1:length(y)
     Wx = [x(n); Wx(1:L-1)];             % shift input signal
-    Wy = double(Ww'*Wx);                     % get filter output
-    Sx = [Wy; Sx(1:length(Sx)-1)];   % get delayed filter output
+    Wy = double(Ww'*Wx);                % get filter output
+    Sx = [Wy; Sx(1:length(Sx)-1)];      % get delayed filter output
     Sy(n) = Sw'*Sx;                     % get filtered reference signal
     Shx = [x(n); Shx(1:L-1)];           % shift input signal for filtered reference signal
     Shy = [Shw'*Shx; Shy(1:L-1)];       % get delayed filtered reference signal
