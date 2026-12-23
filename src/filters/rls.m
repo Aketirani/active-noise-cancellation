@@ -13,9 +13,7 @@ function [yhat, se] = rls(x, y, L, beta, lambda)
 %   se   : [Nx1] squared error
 
 % validate inputs
-assert(isnumeric(x) && isnumeric(y) && isvector(x) && isvector(y) && numel(x) == numel(y), ...
-    'Input and desired signals must be numeric vectors of the same length')
-validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
+[x, y] = validatesignals(x, y, L);
 validateattributes(beta, {'numeric'}, {'scalar', 'real', 'finite', '>', 0, '<', 1});
 validateattributes(lambda, {'numeric'}, {'scalar', 'real', 'finite', 'positive'});
 
@@ -28,13 +26,13 @@ Pn = 1/lambda*eye(L);
 
 % perform algorithm
 for n = 1:length(y)
-    xn = [x(n); xn(1:L-1)];      % shift input signal
-    yhat(n) = w'*xn;             % get filter output
-    e(n) = y(n)-yhat(n);         % calculate error
-    zn = Pn*xn;                  % calculate intermediate vector
-    Kn = zn/(beta+xn'*zn);       % Kalman gain, this term may be unstable
-    w = w+Kn*e(n);               % update weights
-    Pn = beta^-1*(Pn-Kn*xn'*Pn); % update inverse correlation matrix
+    xn = [x(n); xn(1:L-1)];     % shift input signal
+    yhat(n) = w'*xn;            % get filter output
+    e(n) = y(n)-yhat(n);        % calculate error
+    zn = Pn*xn;                 % calculate intermediate vector
+    Kn = zn/(beta+xn'*zn);      % Kalman gain, this term may be unstable
+    w = w+Kn*e(n);              % update weights
+    Pn = (Pn-Kn*(xn'*Pn))/beta; % update inverse correlation matrix
 end
 
 % calculate squared error

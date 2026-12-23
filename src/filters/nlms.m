@@ -13,9 +13,7 @@ function [yhat, se] = nlms(x, y, L, mu, delta)
 %   se   : [Nx1] squared error
 
 % validate inputs
-assert(isnumeric(x) && isnumeric(y) && isvector(x) && isvector(y) && numel(x) == numel(y), ...
-    'Input and desired signals must be numeric vectors of the same length')
-validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
+[x, y] = validatesignals(x, y, L);
 validateattributes(mu, {'numeric'}, {'scalar', 'real', 'finite', 'positive'});
 validateattributes(delta, {'numeric'}, {'scalar', 'real', 'finite', 'positive'});
 

@@ -8,3 +8,5 @@
 # Logs and environment
 *.log
 .env
+
+logs/log_*.txt

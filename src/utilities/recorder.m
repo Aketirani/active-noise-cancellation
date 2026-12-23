@@ -15,7 +15,7 @@ assert(isstruct(c), 'config must be a struct.')
 assert(isscalar(p) && (p == 0 || p == 1), 'play must be 0 or 1.');
 
 % initialize parameters
-fs = 8000; % sample rate
+fs = c.fs; % sample rate
 bits = 16; % bits per sample
 mono = 1;  % audio channels
 recObj = audiorecorder(fs, bits, mono);

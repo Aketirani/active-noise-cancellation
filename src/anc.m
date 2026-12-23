@@ -17,9 +17,17 @@ try
     % read config
     c = loadconfig();
 
-    % create log file
+    % create output directories
+    if ~isfolder(c.log_path), mkdir(c.log_path); end
+    if sim_mode || optpara_mode || ns_mode
+        if ~isfolder(c.res_path), mkdir(c.res_path); end
+        if ~isfolder(c.plot_path), mkdir(c.plot_path); end
+    end
+    if rec_mode && ~isfolder(c.data_path), mkdir(c.data_path); end
+
+    % open daily log file
     log_name = fullfile(c.log_path, [c.log1, datestr(datetime('now'), c.log2), c.log3]);
-    log_file = fopen(log_name, 'w');
+    log_file = fopen(log_name, 'a');
     if log_file == -1
         error('Unable to open log file: %s', log_name);
     end
@@ -28,22 +36,28 @@ try
 
     % load data
     report('Loading Data...');
-    s = load(fullfile(c.data_path, c.data1));  % speech
-    x = load(fullfile(c.data_path, c.data2));  % noise
-    Pw = load(fullfile(c.data_path, c.data3)); % filter
+    if sim_mode || optpara_mode || ns_mode
+        Pw = load(fullfile(c.data_path, c.data3));
+    end
+    if ns_mode
+        x = load(fullfile(c.data_path, c.data2));
+        if ~rec_mode
+            s = load(fullfile(c.data_path, c.data1));
+            src = s.speech;
+        end
+    end
 
     % initialize parameters
     report('Initializing Parameters...');
-    d = 4;                                     % recording duration
-    p = 0;                                     % play recorded audio
-    T = 2000;                                  % number of iterations
-    N = 200;                                   % number of experiments
-    L = 10;                                    % filter length
-    L_vec = [10, 12, 14, 16];                  % filter length vector
-    mu_vec = [0.01, 0.03, 0.05, 0.07, 0.09];   % step size vector
-    alg = 'LMS';                               % algorithm type
-    play = 'none';                             % audio to play
-    src = s.speech;                            % default speech signal
+    d = 4;                                   % recording duration
+    p = 0;                                   % play recorded audio
+    T = 2000;                                % number of iterations
+    N = 200;                                 % number of experiments
+    L = 10;                                  % filter length
+    L_vec = [10, 12, 14, 16];                % filter length vector
+    mu_vec = [0.01, 0.03, 0.05, 0.07, 0.09]; % step size vector
+    alg = 'LMS';                             % algorithm type
+    play = 'none';                           % audio to play
 
     % run record audio
     if rec_mode == true
@@ -69,7 +83,7 @@ try
         noisyspeech(src, x.noise, L, Pw.bpir, c, play);
     end
 
-    % close log file
+    % finish execution
     fprintf(log_file, 'Application Finished On %s \n', datestr(datetime('now')));
 catch ME
     if log_file ~= -1

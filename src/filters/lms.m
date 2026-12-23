@@ -14,9 +14,7 @@ function [yhat, se, w, xn] = lms(x, y, L, mu)
 %   xn   : [Lx1] delayed input signal
 
 % validate inputs
-assert(isnumeric(x) && isnumeric(y) && isvector(x) && isvector(y) && numel(x) == numel(y), ...
-    'Input and desired signals must be numeric vectors of the same length')
-validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
+[x, y] = validatesignals(x, y, L);
 validateattributes(mu, {'numeric'}, {'scalar', 'real', 'finite', 'positive'});
 
 % initialize variables
