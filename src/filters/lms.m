@@ -14,8 +14,12 @@ function [yhat, se, w, xn] = lms(x, y, L, mu)
 %   xn   : [Lx1] delayed input signal
 
 % validate inputs
-assert(length(x) == length(y), 'Input and desired signals must have the same length')
-assert(L>0 && round(L) == L, 'Filter length must be a positive integer')
+validateattributes(x, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
+validateattributes(y, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
+assert(numel(x) == numel(y), 'Input and desired signals must have the same length')
+validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
+x = x(:);
+y = y(:);
 assert(mu>0, 'Step size must be a positive scalar')
 
 % initialize variables

@@ -15,8 +15,12 @@ function [yhat, se] = fxlms(x, y, L, mu, Sw, Shw, Shx)
 %   se   : [Nx1] squared error
 
 % validate inputs
-assert(length(x) == length(y), 'Input and desired signals must have the same length')
-assert(L>0 && round(L) == L, 'Filter length must be a positive integer')
+validateattributes(x, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
+validateattributes(y, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
+assert(numel(x) == numel(y), 'Input and desired signals must have the same length')
+validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
+x = x(:);
+y = y(:);
 assert(mu>0, 'Step size must be a positive scalar')
 
 % set default values for optional inputs
@@ -29,6 +33,13 @@ end
 if nargin<7 || isempty(Shx)
     Shx = zeros(L, 1);
 end
+
+validateattributes(Sw, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
+validateattributes(Shw, {'numeric'}, {'vector', 'real', 'finite', 'numel', L});
+validateattributes(Shx, {'numeric'}, {'vector', 'real', 'finite', 'numel', L});
+Sw = Sw(:);
+Shw = Shw(:);
+Shx = Shx(:);
 
 % initialize variables
 Sy = zeros(size(y));

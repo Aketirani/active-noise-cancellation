@@ -13,10 +13,11 @@ function Te = simulation(T, N, L, Pw, c)
 
 % check inputs
 assert(nargin == 5, 'Invalid number of input arguments. The function requires 5 input arguments.')
-assert(isnumeric(T) && isscalar(T) && T > 0, 'T must be a positive scalar.')
-assert(isnumeric(N) && isscalar(N) && N > 0, 'N must be a positive scalar.')
-assert(isnumeric(L) && isscalar(L) && L > 0, 'L must be a positive scalar.')
-assert(isvector(Pw), 'Pw must be a vector.')
+validateattributes(T, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
+validateattributes(N, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
+validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite', '<=', T});
+validateattributes(Pw, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
+Pw = Pw(:);
 assert(isstruct(c), 'config must be a struct.')
 
 % initialize variables
