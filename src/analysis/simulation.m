@@ -39,8 +39,11 @@ for i = 1:N
     d = filter(Pw,1,xn); % filtered white noise d(n)
 
     % LMS on white noise used for filtered algorithms
-    wn = randn(T,1);
-    [Sw, Shw, Shx] = secondarypath(Pw, wn, L);
+    Sw = Pw*0.9;          % secondary path weights
+    wn = randn(T,1);      % white noise
+    yn = filter(Sw,1,wn); % desired signal
+    mu_wn = 0.1;          % step size
+    [~, ~, Shw, Shx] = lms(wn, yn, L, mu_wn);
 
     % algorithms
     [yW, eW] = wiener(xn, d, L);

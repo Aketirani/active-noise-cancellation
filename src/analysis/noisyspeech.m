@@ -62,7 +62,11 @@ mu_FxLMS = 0.3;  % FxLMS step size
 mu_FxNLMS = 0.1; % FxNLMS step size
 
 % LMS on white noise - used for filtered algorithms
-[Sw, Shw, Shx] = secondarypath(Pw, randn(T,1), L);
+Sw = Pw*0.9;          % secondary path weights
+wn = randn(T,1);      % white noise
+yn = filter(Sw,1,wn); % desired signal
+mu_wn = 0.1;          % step size
+[~, ~, Shw, Shx] = lms(wn, yn, L, mu_wn);
 
 % algorithms
 yW = wiener(x, d, L);

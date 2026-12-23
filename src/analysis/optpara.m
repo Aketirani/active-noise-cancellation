@@ -57,7 +57,10 @@ for iL = 1:length(L_vec)
             % LMS on white noise used for filtered algorithms
             wn = randn(T,1); % preserve the random sequence for all algorithms
             if startsWith(lower(alg),'fx')
-                [Sw, Shw, Shx] = secondarypath(Pw, wn, L);
+                Sw = Pw*0.9;          % secondary path weights
+                yn = filter(Sw,1,wn); % desired signal
+                mu_wn = 0.1;          % step size
+                [~, ~, Shw, Shx] = lms(wn, yn, L, mu_wn);
             end
 
             % algorithms
