@@ -66,7 +66,9 @@ mse_fxrls = sum(eFxRLS,2)/N;
 
 % create table
 methods = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
-mse = [mse_w(end); mse_lms(end); mse_nlms(end); mse_rls(end); mse_fxlms(end); mse_fxnlms(end); mse_fxrls(end)];
+idx = max(1,T-99):T; % final 100 iterations
+mse = mean([mse_w(idx), mse_lms(idx), mse_nlms(idx), mse_rls(idx), ...
+    mse_fxlms(idx), mse_fxnlms(idx), mse_fxrls(idx)],1)';
 
 % write table
 Te = table(methods', mse, 'VariableNames', {'Method', 'Error'});
