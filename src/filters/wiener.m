@@ -18,11 +18,11 @@ x = x(:);
 y = y(:);
 
 % perform algorithm
-rxx = xcorr(y,L-1,'biased');   % autocorrelation of desired signal
+rxx = xcorr(x,L-1,'biased');   % autocorrelation of reference signal
 R = toeplitz(rxx(L:end));      % Toeplitz matrix
-rdx = xcorr(x,y,L-1,'biased'); % cross-correlation
+rdx = xcorr(y,x,L-1,'biased'); % cross-correlation
 w = R\rdx(L:end);              % estimated weights
-yhat = filter(w,1,y);          % filters the data
+yhat = filter(w,1,x);          % filter reference signal
 e = y-yhat;                    % calculate error
 
 % calculate squared error
