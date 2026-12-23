@@ -40,7 +40,7 @@ jobs:
             Te=noisyspeech(randn(1,1024),randn(1024,1),4,Pw,c,'w');
             assert(height(Te)==7 && all(isfinite(Te.Error)));
             writelines(["function rec=recorder(d,c,p)";"rec=ones(d*8000,1)*0.25;";"end"],fullfile(mock,'recorder.m'));
-            writelines(["function noisyspeech(s,varargin)";"assert(numel(s)==32000 && all(s==0.25));";"end"],fullfile(mock,'noisyspeech.m'));
+            writelines(["function Te=noisyspeech(s,varargin)";"assert(numel(s)==32000 && all(s==0.25)); Te=[];";"end"],fullfile(mock,'noisyspeech.m'));
             rehash; clear recorder noisyspeech;
             before=fopen('all'); anc(true,false,false,true); assert(isequal(before,fopen('all')));
             disp('All ANC bug-fix smoke tests passed.');
