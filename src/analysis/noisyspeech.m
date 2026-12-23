@@ -56,7 +56,7 @@ delta = 0.1;      % regularization parameter
 beta = 0.997;     % forgetting factor
 lambda = 0.1;     % regularization
 mu_FxLMS = 0.3;   % FxLMS step size
-mu_FxNLMS = 0.09; % FxNLMS step size
+mu_FxNLMS = 0.1;  % FxNLMS step size
 
 % LMS on white noise - used for filtered algorithms
 Sw = Pw*0.9;          % secondary path weights
