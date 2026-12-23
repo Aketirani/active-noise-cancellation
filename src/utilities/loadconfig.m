@@ -16,6 +16,7 @@ fid = fopen(file, 'r');
 if fid == -1
     error('Config file not found or unable to open.');
 end
+file_cleanup = onCleanup(@() fclose(fid));
 
 % read parameters from the config file
 while ~feof(fid)
@@ -47,6 +48,3 @@ while ~feof(fid)
         p.(paramName) = str2double(paramValue);
     end
 end
-
-% close the configuration file
-fclose(fid);

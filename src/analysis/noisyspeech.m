@@ -13,6 +13,7 @@ function Te = noisyspeech(s, x, L, Pw, c, play)
 %         - fx     : play filtered noise signal
 %         - d      : play noisy speech signal
 %         - dfx    : play ideal noise-free signal
+%         - w      : play noisy speech signal filtered using Wiener algorithm
 %         - lms    : play noisy speech signal filtered using LMS algorithm
 %         - nlms   : play noisy speech signal filtered using NLMS algorithm
 %         - rls    : play noisy speech signal filtered using RLS algorithm
@@ -25,15 +26,21 @@ function Te = noisyspeech(s, x, L, Pw, c, play)
 
 % validate inputs
 assert(nargin == 6, 'Invalid number of input arguments. The function requires 6 input arguments.')
-assert(isvector(s), 's must be a vector.')
-assert(isvector(x), 'x must be a vector.')
+validateattributes(s, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
+validateattributes(x, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
 assert(length(s) == length(x), 's and x must have the same length.')
-assert(isnumeric(L) && isscalar(L) && L > 0, 'L must be a positive scalar.')
-assert(isvector(Pw), 'Pw must be a vector.')
+validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
+validateattributes(Pw, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
 assert(isstruct(c), 'config must be a struct.')
-assert(ischar(play), 'play must be a string.')
-assert(any(strcmpi(play, {'none', 's', 'fx', 'd', 'dfx', 'lms', 'nlms', 'rls', 'fxlms', 'fxnlms', 'fxrls'})), ...
-    'play is invalid. It must be one of the following: ''none'', ''s'', ''fx'', ''d'', ''dfx'', ''lms'', ''nlms'', ''rls'', ''fxlms'', ''fxnlms'', or ''fxrls''.')
+assert(ischar(play) || (isstring(play) && isscalar(play)), 'play must be a string.')
+play = char(play);
+assert(isrow(play) && any(strcmpi(play, {'none', 's', 'fx', 'd', 'dfx', 'w', 'lms', 'nlms', 'rls', 'fxlms', 'fxnlms', 'fxrls'})), ...
+    'play is invalid. It must be one of the following: ''none'', ''s'', ''fx'', ''d'', ''dfx'', ''w'', ''lms'', ''nlms'', ''rls'', ''fxlms'', ''fxnlms'', or ''fxrls''.')
+
+% match signal dimensions
+s = s(:);
+x = x(:);
+Pw = Pw(:);
 
 % initializate parameters
 fs = 8000;                 % sample rate
@@ -79,27 +86,27 @@ switch lower(play)
     case 'none'
         % do nothing
     case 's'
-        sound(s)
+        sound(s, fs)
     case 'fx'
-        sound(fx)
+        sound(fx, fs)
     case 'd'
-        sound(d)
+        sound(d, fs)
     case 'dfx'
-        sound(d-fx)
+        sound(d-fx, fs)
     case 'w'
-        sound(d-yW)
+        sound(d-yW, fs)
     case 'lms'
-        sound(d-yLMS)
+        sound(d-yLMS, fs)
     case 'nlms'
-        sound(d-yNLMS)
+        sound(d-yNLMS, fs)
     case 'rls'
-        sound(d-yRLS)
+        sound(d-yRLS, fs)
     case 'fxlms'
-        sound(d-yFxLMS)
+        sound(d-yFxLMS, fs)
     case 'fxnlms'
-        sound(d-yFxNLMS)
+        sound(d-yFxNLMS, fs)
     case 'fxrls'
-        sound(d-yFxRLS)
+        sound(d-yFxRLS, fs)
     otherwise
         warning('Invalid play option. No audio played.')
 end

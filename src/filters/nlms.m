@@ -13,8 +13,9 @@ function [yhat, se] = nlms(x, y, L, mu, delta)
 %	se   : [Nx1] squared error
 
 % validate inputs
-assert(length(x) == length(y), 'Input and desired signals must have the same length')
-assert(L>0 && round(L) == L, 'Filter length must be a positive integer')
+assert(isnumeric(x) && isnumeric(y) && isvector(x) && isvector(y) && numel(x) == numel(y), ...
+    'Input and desired signals must be numeric vectors of the same length')
+validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
 assert(mu>0, 'Step size must be a positive scalar')
 assert(delta>0, 'Stability value delta must be a positive scalar')
 

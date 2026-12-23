@@ -11,10 +11,11 @@ function [yhat, se] = wiener(x, y, L)
 %   se   : [Nx1] squared error
 
 % validate inputs
-assert(isvector(x), 'Input x must be a vector.');
-assert(isvector(y), 'Input y must be a vector.');
-assert(length(x) == length(y), 'Input vectors x and y must be the same length.');
-assert(L>0 && L <= length(y), 'Input L must be a positive integer less than or equal to the length of y.');
+assert(isnumeric(x) && isnumeric(y) && isvector(x) && isvector(y) && numel(x) == numel(y), ...
+    'Input and desired signals must be numeric vectors of the same length')
+validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite', '<=', numel(y)});
+x = x(:);
+y = y(:);
 
 % perform algorithm
 rxx = xcorr(y,L-1,'biased');   % cross-correlation

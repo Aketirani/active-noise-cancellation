@@ -16,8 +16,9 @@ function [yhat, se] = fxnlms(x, y, L, mu, Sw, Shw, Shx, delta)
 %   se   : [Nx1] squared error
 
 % validate inputs
-assert(length(x) == length(y), 'Input and desired signals must have the same length')
-assert(L>0 && round(L) == L, 'Filter length must be a positive integer')
+assert(isnumeric(x) && isnumeric(y) && isvector(x) && isvector(y) && numel(x) == numel(y), ...
+    'Input and desired signals must be numeric vectors of the same length')
+validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
 assert(mu>0, 'Step size must be a positive scalar')
 
 % set default values for optional inputs
@@ -33,6 +34,12 @@ end
 if nargin<8 || isempty(delta)
     delta = 0.01;
 end
+
+assert(isnumeric(Sw) && isnumeric(Shw) && isnumeric(Shx) && isvector(Sw) && isvector(Shw) && isvector(Shx) && ...
+    numel(Shw) == L && numel(Shx) == L, 'Secondary path coefficients must be numeric vectors with compatible lengths')
+Sw = Sw(:);
+Shw = Shw(:);
+Shx = Shx(:);
 
 % initialize variables
 Sy = zeros(size(y));

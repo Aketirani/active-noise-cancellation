@@ -12,15 +12,23 @@ function [opt_L, opt_mu] = optpara(T, Nexp, L_vec, mu_vec, Pw, alg, c)
 %
 % Outputs:
 %	opt_L  : [1x1] optimal filter length for the lowest mean squared error (positive integer)
-%	opt_mu : [1x1] optimal step size for the lowest mean squared error (positive integer)
+%	opt_mu : [1x1] optimal step size for the lowest mean squared error (positive scalar)
 
 % validate inputs
 assert(nargin == 7, 'Invalid number of input arguments. The function requires 7 input arguments.')
-assert(isscalar(T) && T>0, 'T should be a positive scalar')
-assert(isscalar(Nexp) && Nexp>0, 'Nexp should be a positive scalar')
-assert(isvector(L_vec) && all(L_vec > 0) && all(mod(L_vec, 1) == 0), 'L_vec should be a vector of positive integers')
-assert(isvector(mu_vec) && all(mu_vec > 0), 'mu_vec should be a vector of positive values')
+validateattributes(T, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
+validateattributes(Nexp, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
+validateattributes(L_vec, {'numeric'}, {'vector', 'integer', 'positive', 'finite', 'nonempty'});
+validateattributes(mu_vec, {'numeric'}, {'vector', 'real', 'positive', 'finite', 'nonempty'});
+L_vec = L_vec(:)';
+mu_vec = mu_vec(:)';
 assert(isstruct(c), 'config must be a struct.')
+assert(ischar(alg) || (isstring(alg) && isscalar(alg)), 'alg must be an algorithm name.')
+alg = char(alg);
+assert(isrow(alg) && any(strcmpi(alg, {'w', 'lms', 'nlms', 'rls', 'fxlms', 'fxnlms', 'fxrls'})), ...
+    'Unsupported algorithm. Choose W, LMS, NLMS, RLS, FxLMS, FxNLMS or FxRLS.')
+validateattributes(Pw, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
+Pw = Pw(:);
 
 % initializate parameters
 mse_mat = zeros(length(L_vec),length(mu_vec)); % reserve memory
@@ -74,16 +82,16 @@ for L = L_vec
 end
 
 % find the value of the lowest mean square error and its index
-[mse_min_v, idx_v] = min(min(mse_mat));
+[mse_min_v, idx_v] = min(min(mse_mat, [], 1));
 
 % find the filter belonging to the lowest mean square error and its index
-[~, idx_f] = min(mse_mat);
+[~, idx_f] = min(mse_mat, [], 1);
 opt_L = L_vec(idx_f(idx_v));
 opt_mu = mu_vec(idx_v);
 
 % write table
 Te = table({alg}, opt_L, opt_mu, 'VariableNames', {'Algorithm', 'Filter Length', 'Step Size'});
-writetable(Te, fullfile(c.res_path, c.res3));
+writetable(Te, fullfile(c.res_path, c.res2));
 
 % plot
 fig3 = plotstyle(3, [1000, 750]);
