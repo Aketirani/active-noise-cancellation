@@ -1,0 +1,32 @@
+name: Validate final ANC cleanup
+on:
+  push:
+    branches: [feature/cleanup-validation]
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          mkdir baseline
+          git archive 315cd20b3ba0fb4e88df4222a18ce0c634b4b06c | tar -x -C baseline
+          cp cleanup_snapshot.m baseline/
+      - uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2025b
+          products: Signal_Processing_Toolbox
+      - uses: matlab-actions/run-command@v2
+        with:
+          command: cd('baseline'); cleanup_snapshot
+      - uses: matlab-actions/run-command@v2
+        with:
+          command: cleanup_snapshot; cleanup_validation
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anc-regression
+          path: |
+            validation/
+            baseline/results/
+            baseline/plots/
