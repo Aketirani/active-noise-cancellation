@@ -51,11 +51,12 @@ time = T/fs;               % total time of audio
 tv = 0:time/T:time-time/T; % time vector
 
 % define algorithm parameters
-mu_LMS = 0.05;  % LMS and NLMS step size
-delta = 0.1;    % regularization parameter
-beta = 0.997;   % forgetting factor
-lambda = 0.1;   % regularization
-mu_FxLMS = 0.3; % FxLMS and FxNLMS step size
+mu_LMS = 0.05;   % LMS and NLMS step size
+delta = 0.1;     % regularization parameter
+beta = 0.997;    % forgetting factor
+lambda = 0.1;    % regularization
+mu_FxLMS = 0.3;   % FxLMS step size
+mu_FxNLMS = 0.09; % FxNLMS step size
 
 % LMS on white noise - used for filtered algorithms
 Sw = Pw*0.9;          % secondary path weights
@@ -70,7 +71,7 @@ yLMS = lms(x, d, L, mu_LMS);
 yNLMS = nlms(x, d, L, mu_LMS, delta);
 yRLS = rls(x, d, L, beta, lambda);
 yFxLMS = fxlms(x, d, L, mu_FxLMS, Sw, Shw, Shx);
-yFxNLMS = fxnlms(x, d, L, mu_FxLMS, Sw, Shw, Shx, delta);
+yFxNLMS = fxnlms(x, d, L, mu_FxNLMS, Sw, Shw, Shx, delta);
 yFxRLS = fxrls(x, d, L, beta, lambda, Sw, Shw, Shx);
 
 % create table
