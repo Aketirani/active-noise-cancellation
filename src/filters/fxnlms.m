@@ -59,7 +59,7 @@ for n = 1:length(y)
     Shx = [x(n); Shx(1:L-1)];         % shift input signal
     Shy = [Shw'*Shx; Shy(1:L-1)];     % update filtered reference
     e(n) = y(n)-Sy(n);                % calculate error
-    umu = mu/(delta+Wx'*Wx);          % calculate normalized step size
+    umu = mu/(delta+Shy'*Shy);        % calculate normalized step size
     Ww = Ww+umu*e(n)*Shy;             % update weights
 end
 
