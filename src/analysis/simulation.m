@@ -79,12 +79,12 @@ writetable(Te, fullfile(c.res_path, c.res1));
 fig1 = plotstyle(1, [1000, 600]);
 plot(1:T,10*log10(mse_w),1:T,10*log10(mse_lms),1:T,10*log10(mse_nlms),1:T,10*log10(mse_rls),...
     1:T,10*log10(mse_fxlms),1:T,10*log10(mse_fxnlms),1:T,10*log10(mse_fxrls))
-legend('W','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS', 'Location', 'southoutside', 'NumColumns', 4, 'Box', 'off')
+legend('W','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS', 'Location', 'southoutside', 'NumColumns', 4, 'Box', 'off', 'ItemTokenSize', [12, 12])
 title('Simulation Performance'); xlabel('Iterations'); ylabel('MSE (dB)')
 fig2 = plotstyle(2, [1000, 600]);
 plot(1:T,d-yW,1:T,d-yLMS,1:T,d-yNLMS,1:T,d-yRLS,...
     1:T,d-yFxLMS,1:T,d-yFxNLMS,1:T,d-yFxRLS)
-legend('W','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS', 'Location', 'southoutside', 'NumColumns', 4, 'Box', 'off')
+legend('W','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS', 'Location', 'southoutside', 'NumColumns', 4, 'Box', 'off', 'ItemTokenSize', [12, 12])
 title('Simulation Convergence'); xlabel('Iterations'); ylabel('Error')
 
 % save figures

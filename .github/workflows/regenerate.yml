@@ -39,3 +39,5 @@ jobs:
           git push origin HEAD:feature/plot-design
 
 # Regenerate after checking legend spacing and export margins.
+
+# Shorter legend samples for compact layouts.
