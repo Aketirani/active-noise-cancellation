@@ -76,17 +76,17 @@ Te = table(methods', mse, 'VariableNames', {'Method', 'Error'});
 writetable(Te, fullfile(c.res_path, c.res1));
 
 % plot
-fig1 = figure(1);
-plot(1:T,10*log10(mse_w),'k',1:T,10*log10(mse_lms),'b',1:T,10*log10(mse_nlms),'r',1:T,10*log10(mse_rls),'g',...
-    1:T,10*log10(mse_fxlms),'c',1:T,10*log10(mse_fxnlms),'m',1:T,10*log10(mse_fxrls),'y')
-legend('W','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS')
-title('Performance'); xlabel('Iterations'); ylabel('MSE (dB)')
-fig2 = figure(2);
-plot(1:T,d-yW,'k',1:T,d-yLMS,'b',1:T,d-yNLMS,'r',1:T,d-yRLS,'g',...
-    1:T,d-yFxLMS,'c',1:T,d-yFxNLMS,'m',1:T,d-yFxRLS,'y')
-legend('W','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS')
-title('Convergence'); xlabel('Iterations'); ylabel('Error')
+fig1 = plotstyle(1, [1000, 600]);
+plot(1:T,10*log10(mse_w),1:T,10*log10(mse_lms),1:T,10*log10(mse_nlms),1:T,10*log10(mse_rls),...
+    1:T,10*log10(mse_fxlms),1:T,10*log10(mse_fxnlms),1:T,10*log10(mse_fxrls))
+title('Simulation Performance'); xlabel('Iterations'); ylabel('MSE (dB)')
+plotlegend(gca);
+fig2 = plotstyle(2, [1000, 600]);
+plot(1:T,d-yW,1:T,d-yLMS,1:T,d-yNLMS,1:T,d-yRLS,...
+    1:T,d-yFxLMS,1:T,d-yFxNLMS,1:T,d-yFxRLS)
+title('Simulation Convergence'); xlabel('Iterations'); ylabel('Error')
+plotlegend(gca);
 
 % save figures
-saveas(fig1, fullfile(c.plot_path, c.fig1));
-saveas(fig2, fullfile(c.plot_path, c.fig2));
+print(fig1, fullfile(c.plot_path, c.fig1), '-dpng', '-r150');
+print(fig2, fullfile(c.plot_path, c.fig2), '-dpng', '-r150');

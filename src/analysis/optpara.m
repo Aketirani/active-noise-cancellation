@@ -86,14 +86,15 @@ Te = table({alg}, opt_L, opt_mu, 'VariableNames', {'Algorithm', 'Filter Length',
 writetable(Te, fullfile(c.res_path, c.res3));
 
 % plot
-fig3 = figure(3);
+fig3 = plotstyle(3, [1000, 750]);
 for i = 1:length(L_vec)
-    plot(mu_vec,10*log10(mse_mat(i,:))); hold on
+    plot(mu_vec,10*log10(mse_mat(i,:)), '-o', 'MarkerSize', 4); hold on
 end
-plot(mu_vec(idx_v),10*log10(mse_min_v),'ro')
+plot(mu_vec(idx_v),10*log10(mse_min_v), 'ko', 'MarkerSize', 9, 'LineWidth', 2)
 hold off
-title(alg); xlabel('Step Size'); ylabel('MSE (dB)')
-legend([strcat('L=', cellstr(num2str(L_vec'))); 'Optimal'])
+title(['Parameter Optimization - ', alg]); xlabel('Step Size'); ylabel('MSE (dB)')
+xticks(mu_vec); ylim('padded');
+plotlegend(gca, [strcat('L=', cellstr(num2str(L_vec'))); 'Optimal']);
 
 % save figure
-saveas(fig3, fullfile(c.plot_path, c.fig3));
+print(fig3, fullfile(c.plot_path, c.fig3), '-dpng', '-r150');

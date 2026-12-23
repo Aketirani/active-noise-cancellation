@@ -115,31 +115,48 @@ eFxNLMS = movmean(eFxNLMS, maL);
 eFxRLS = movmean(eFxRLS, maL);
 
 % plot
-fig4 = figure(4);
-plot(1:T,10*log10(eW),'k',1:T,10*log10(eLMS),'b',1:T,10*log10(eNLMS),'r',1:T,10*log10(eRLS),'g',...
-    1:T,10*log10(eFxLMS),'c',1:T,10*log10(eFxNLMS),'m',1:T,10*log10(eFxRLS),'y')
-legend('W','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS')
-legend('W','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS')
-title('Performance'); xlabel('Time (s)'); ylabel('MSE (dB)')
-fig5 = figure(5);
-plot(tv,fx-yW,'k', tv,fx-yLMS,'b',tv,fx-yNLMS,'r',tv,fx-yRLS,'g',...
-    tv,fx-yFxLMS,'c',tv,fx-yFxNLMS,'m',tv,fx-yFxRLS,'y')
-legend('W','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS')
-title('Convergence'); xlabel('Time (s)'); ylabel('Error')
-fig6 = figure(6);
+fig4 = plotstyle(4, [1000, 600]);
+plot(tv,10*log10(eW),tv,10*log10(eLMS),tv,10*log10(eNLMS),tv,10*log10(eRLS),...
+    tv,10*log10(eFxLMS),tv,10*log10(eFxNLMS),tv,10*log10(eFxRLS))
+title('Noisy Speech Performance'); xlabel('Time (s)'); ylabel('MSE (dB)')
+plotlegend(gca);
+fig5 = plotstyle(5, [1000, 600]);
+plot(tv,fx-yW, tv,fx-yLMS,tv,fx-yNLMS,tv,fx-yRLS,...
+    tv,fx-yFxLMS,tv,fx-yFxNLMS,tv,fx-yFxRLS)
+title('Noisy Speech Convergence'); xlabel('Time (s)'); ylabel('Error')
+plotlegend(gca);
+fig6 = plotstyle(6, [1000, 800]);
 signals = {s, fx, d, d-yFxRLS};
 titles = [{'Speech'},{'Noise'},{'Noisy Speech'},{'Filtered Output'}];
 hw = 256; % hamming window size
 np = 50;  % amount of overlap
+layout = tiledlayout(4, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
+ax = gobjects(length(signals), 1);
+peak = -Inf;
 for i = 1:length(signals)
-    subplot(length(signals),1,i);
+    ax(i) = nexttile(layout);
     [S, F, T] = spectrogram(signals{i}, hw, np, [], fs);
-    imagesc(T, F, 20*log10(abs(S)));
-    set(gca,'YDir','normal');
-    title(titles(i)); xlabel('Time (s)'); ylabel('Frequency (Hz)');
+    magnitude = 20*log10(abs(S));
+    peak = max(peak, max(magnitude(:)));
+    imagesc(ax(i), T, F, magnitude);
+    set(ax(i), 'YDir', 'normal');
+    grid(ax(i), 'off')
+    title(ax(i), titles(i));
+    if i < length(signals)
+        set(ax(i), 'XTickLabel', []);
+    end
 end
+% use the same magnitude scale for all spectrograms
+set(ax, 'CLim', [peak-80, peak]);
+linkaxes(ax, 'xy');
+colormap(fig6, parula);
+cb = colorbar(ax(end));
+cb.Layout.Tile = 'east';
+cb.Label.String = 'Magnitude (dB)';
+xlabel(layout, 'Time (s)');
+ylabel(layout, 'Frequency (Hz)');
 
 % save figures
-saveas(fig4, fullfile(c.plot_path, c.fig4));
-saveas(fig5, fullfile(c.plot_path, c.fig5));
-saveas(fig6, fullfile(c.plot_path, c.fig6));
+print(fig4, fullfile(c.plot_path, c.fig4), '-dpng', '-r150');
+print(fig5, fullfile(c.plot_path, c.fig5), '-dpng', '-r150');
+print(fig6, fullfile(c.plot_path, c.fig6), '-dpng', '-r150');
