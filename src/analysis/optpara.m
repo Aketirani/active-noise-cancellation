@@ -25,8 +25,8 @@ mu_vec = mu_vec(:)';
 assert(isstruct(c), 'config must be a struct.')
 assert(ischar(alg) || (isstring(alg) && isscalar(alg)), 'alg must be an algorithm name.')
 alg = char(alg);
-assert(isrow(alg) && any(strcmpi(alg, {'lms', 'nlms', 'fxlms', 'fxnlms'})), ...
-    'Step size optimization supports LMS, NLMS, FxLMS and FxNLMS only.')
+assert(isrow(alg) && any(strcmpi(alg, {'w', 'lms', 'nlms', 'rls', 'fxlms', 'fxnlms', 'fxrls'})), ...
+    'Unsupported algorithm. Choose W, LMS, NLMS, RLS, FxLMS, FxNLMS or FxRLS.')
 validateattributes(Pw, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
 Pw = Pw(:);
 
@@ -37,6 +37,8 @@ c2 = 1;         % counter 2
 
 % define algorithm parameters
 delta = 0.01;   % regularization parameter
+beta = 0.997;   % forget factor
+lambda = 0.1;   % regularization
 
 % compute mean square error for all experiments
 for L = L_vec
@@ -55,14 +57,20 @@ for L = L_vec
             [~, ~, Shw, Shx] = lms(wn, yn, L, mu_wn);
 
             % algorithms
-            if strcmpi(alg,'lms')
+            if strcmpi(alg,'w')
+                [~, eLMS(:,i)] = wiener(xn, d, L);
+            elseif strcmpi(alg,'lms')
                 [~, eLMS(:,i)] = lms(xn, d, L, mu);
             elseif strcmpi(alg,'nlms')
                 [~, eLMS(:,i)] = nlms(xn, d, L, mu, delta);
+            elseif strcmpi(alg,'rls')
+                [~, eLMS(:,i)] = rls(xn, d, L, beta, lambda);
             elseif strcmpi(alg,'fxlms')
                 [~, eLMS(:,i)] = fxlms(xn, d, L, mu, Sw, Shw, Shx);
             elseif strcmpi(alg,'fxnlms')
                 [~, eLMS(:,i)] = fxnlms(xn, d, L, mu, Sw, Shw, Shx, delta);
+            elseif strcmpi(alg,'fxrls')
+                [~, eLMS(:,i)] = fxrls(xn, d, L, beta, lambda, Sw, Shw, Shx);
             end
         end
         mse_lms = sum(eLMS,2)/Nexp;
