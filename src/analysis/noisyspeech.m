@@ -118,18 +118,12 @@ eFxRLS = movmean(eFxRLS, maL);
 fig4 = plotstyle(4, [1000, 600]);
 plot(tv,10*log10(eW),tv,10*log10(eLMS),tv,10*log10(eNLMS),tv,10*log10(eRLS),...
     tv,10*log10(eFxLMS),tv,10*log10(eFxNLMS),tv,10*log10(eFxRLS))
-lgd = legend('W','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS', 'Location', 'southoutside', 'NumColumns', 7, 'Orientation', 'horizontal', 'Box', 'off', 'FontSize', 11);
-drawnow;
-lgd.Units = 'normalized';
-lgd.Position = [0.15, 0.08, 0.70, 0.045];
+legend('W','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS', 'Location', 'southoutside', 'NumColumns', 7, 'Orientation', 'horizontal', 'Box', 'off', 'FontSize', 11)
 title('Noisy Speech Performance'); xlabel('Time (s)'); ylabel('MSE (dB)')
 fig5 = plotstyle(5, [1000, 600]);
 plot(tv,fx-yW, tv,fx-yLMS,tv,fx-yNLMS,tv,fx-yRLS,...
     tv,fx-yFxLMS,tv,fx-yFxNLMS,tv,fx-yFxRLS)
-lgd = legend('W','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS', 'Location', 'southoutside', 'NumColumns', 7, 'Orientation', 'horizontal', 'Box', 'off', 'FontSize', 11);
-drawnow;
-lgd.Units = 'normalized';
-lgd.Position = [0.15, 0.08, 0.70, 0.045];
+legend('W','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS', 'Location', 'southoutside', 'NumColumns', 7, 'Orientation', 'horizontal', 'Box', 'off', 'FontSize', 11)
 title('Noisy Speech Convergence'); xlabel('Time (s)'); ylabel('Error')
 fig6 = plotstyle(6, [1000, 800]);
 signals = {s, fx, d, d-yFxRLS};
