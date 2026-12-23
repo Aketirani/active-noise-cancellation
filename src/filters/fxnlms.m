@@ -16,9 +16,7 @@ function [yhat, se] = fxnlms(x, y, L, mu, Sw, Shw, Shx, delta)
 %   se   : [Nx1] squared error
 
 % validate inputs
-assert(isnumeric(x) && isnumeric(y) && isvector(x) && isvector(y) && numel(x) == numel(y), ...
-    'Input and desired signals must be numeric vectors of the same length')
-validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
+[x, y] = validatesignals(x, y, L);
 validateattributes(mu, {'numeric'}, {'scalar', 'real', 'finite', 'positive'});
 
 % set default values for optional inputs
@@ -36,11 +34,7 @@ if nargin<8 || isempty(delta)
 end
 validateattributes(delta, {'numeric'}, {'scalar', 'real', 'finite', 'positive'});
 
-assert(isnumeric(Sw) && isnumeric(Shw) && isnumeric(Shx) && isvector(Sw) && isvector(Shw) && isvector(Shx) && ...
-    numel(Shw) == L && numel(Shx) == L, 'Secondary path coefficients must be numeric vectors with compatible lengths')
-Sw = Sw(:);
-Shw = Shw(:);
-Shx = Shx(:);
+[Sw, Shw, Shx] = validatepath(Sw, Shw, Shx, L);
 
 % initialize variables
 Sy = zeros(size(y));
@@ -52,15 +46,15 @@ Shy = zeros(L,1);
 
 % perform algorithm
 for n = 1:length(y)
-    Wx = [x(n); Wx(1:L-1)];           % shift input signal
-    Wy = double(Ww'*Wx);              % controller output
-    Sx = [Wy; Sx(1:length(Sx)-1)];    % shift controller output
-    Sy(n) = Sw'*Sx;                   % secondary path output
-    Shx = [x(n); Shx(1:L-1)];         % shift input signal
-    Shy = [Shw'*Shx; Shy(1:L-1)];     % update filtered reference
-    e(n) = y(n)-Sy(n);                % calculate error
-    umu = mu/(delta+Shy'*Shy);        % calculate normalized step size
-    Ww = Ww+umu*e(n)*Shy;             % update weights
+    Wx = [x(n); Wx(1:L-1)];        % shift input signal
+    Wy = Ww'*Wx;                   % controller output
+    Sx = [Wy; Sx(1:length(Sx)-1)]; % shift controller output
+    Sy(n) = Sw'*Sx;                % secondary path output
+    Shx = [x(n); Shx(1:L-1)];      % shift input signal
+    Shy = [Shw'*Shx; Shy(1:L-1)];  % update filtered reference
+    e(n) = y(n)-Sy(n);             % calculate error
+    umu = mu/(delta+Shy'*Shy);     % calculate normalized step size
+    Ww = Ww+umu*e(n)*Shy;          % update weights
 end
 
 % calculate output variables

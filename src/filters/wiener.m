@@ -11,19 +11,19 @@ function [yhat, se] = wiener(x, y, L)
 %   se   : [Nx1] squared error
 
 % validate inputs
-assert(isnumeric(x) && isnumeric(y) && isvector(x) && isvector(y) && numel(x) == numel(y), ...
-    'Input and desired signals must be numeric vectors of the same length')
-validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite', '<=', numel(y)});
-x = x(:);
-y = y(:);
+[x, y] = validatesignals(x, y, L);
 
 % perform algorithm
 rxx = xcorr(x,L-1,'biased');   % autocorrelation of reference signal
 R = toeplitz(rxx(L:end));      % Toeplitz matrix
 rdx = xcorr(y,x,L-1,'biased'); % cross-correlation
-w = R\rdx(L:end);              % estimated weights
-yhat = filter(w,1,x);          % filter reference signal
-e = y-yhat;                    % calculate error
+if rcond(R) < eps
+    w = pinv(R)*rdx(L:end); % singular correlation matrix
+else
+    w = R\rdx(L:end); % estimated weights
+end
+yhat = filter(w,1,x); % filter reference signal
+e = y-yhat;           % calculate error
 
 % calculate squared error
 se = e.^2;

@@ -28,7 +28,6 @@ function Te = noisyspeech(s, x, L, Pw, c, play)
 assert(nargin == 6, 'Invalid number of input arguments. The function requires 6 input arguments.')
 validateattributes(s, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
 validateattributes(x, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
-assert(length(s) == length(x), 's and x must have the same length.')
 validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
 validateattributes(Pw, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
 assert(isstruct(c), 'config must be a struct.')
@@ -38,25 +37,29 @@ assert(isrow(play) && any(strcmpi(play, {'none', 's', 'fx', 'd', 'dfx', 'w', 'lm
     'play is invalid. It must be one of the following: ''none'', ''s'', ''fx'', ''d'', ''dfx'', ''w'', ''lms'', ''nlms'', ''rls'', ''fxlms'', ''fxnlms'', or ''fxrls''.')
 
 % match signal dimensions
-s = s(:);
-x = x(:);
+T = min(numel(s),numel(x));
+if numel(s) ~= numel(x)
+    warning('Speech and noise lengths differ. Using the first %d samples.', T)
+end
+s = double(s(1:T)); s = s(:);
+x = double(x(1:T)); x = x(:);
 Pw = Pw(:);
+assert(T >= 2 && L <= T, 'Signals must contain at least two samples and at least L samples.')
 
 % initialize parameters
-fs = 8000;                 % sample rate
-T = length(s);             % number of observations
-fx = filter(Pw,1,x);       % filtered noise
-d = s+fx;                  % speech + filtered noise d(n)
-time = T/fs;               % total time of audio
-tv = 0:time/T:time-time/T; % time vector
+fs = c.fs;           % sample rate
+validateattributes(fs, {'numeric'}, {'scalar', 'real', 'finite', 'positive'});
+fx = filter(Pw,1,x); % filtered noise
+d = s+fx;            % speech + filtered noise d(n)
+tv = (0:T-1)/fs;     % time vector
 
 % define algorithm parameters
-mu_LMS = 0.05;    % LMS and NLMS step size
-delta = 0.1;      % regularization parameter
-beta = 0.997;     % forgetting factor
-lambda = 0.1;     % regularization
-mu_FxLMS = 0.3;   % FxLMS step size
-mu_FxNLMS = 0.1;  % FxNLMS step size
+mu_LMS = 0.05;   % LMS and NLMS step size
+delta = 0.1;     % regularization parameter
+beta = 0.997;    % forgetting factor
+lambda = 0.1;    % regularization
+mu_FxLMS = 0.3;  % FxLMS step size
+mu_FxNLMS = 0.1; % FxNLMS step size
 
 % LMS on white noise - used for filtered algorithms
 Sw = Pw*0.9;          % secondary path weights
@@ -76,7 +79,8 @@ yFxRLS = fxrls(x, d, L, beta, lambda, Sw, Shw, Shx);
 
 % create table
 methods = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
-e = (fx-[yW,yLMS,yNLMS,yRLS,yFxLMS,yFxNLMS,yFxRLS]).^2; % squared noise-removal error
+residual = fx-[yW,yLMS,yNLMS,yRLS,yFxLMS,yFxNLMS,yFxRLS];
+e = residual.^2; % squared noise-removal error
 mse = mean(e,1)';
 
 % write table
@@ -109,8 +113,6 @@ switch lower(play)
         sound(d-yFxNLMS, fs)
     case 'fxrls'
         sound(d-yFxRLS, fs)
-    otherwise
-        warning('Invalid play option. No audio played.')
 end
 
 % apply moving average filter
@@ -119,26 +121,25 @@ e = movmean(e, maL);
 
 % plot
 fig4 = plotstyle(4, [1000, 600]);
-plot(tv,10*log10(e))
+plot(tv,10*log10(max(e,realmin)))
 title('Noisy Speech Performance'); xlabel('Time (s)'); ylabel('MSE (dB)')
 plotlegend(gca);
 fig5 = plotstyle(5, [1000, 600]);
-plot(tv,fx-yW, tv,fx-yLMS,tv,fx-yNLMS,tv,fx-yRLS,...
-    tv,fx-yFxLMS,tv,fx-yFxNLMS,tv,fx-yFxRLS)
+plot(tv,residual)
 title('Noisy Speech Convergence'); xlabel('Time (s)'); ylabel('Error')
 plotlegend(gca);
 fig6 = plotstyle(6, [1000, 800]);
 signals = {s, fx, d, d-yFxRLS};
-titles = [{'Speech'},{'Noise'},{'Noisy Speech'},{'Filtered Output'}];
-hw = 256; % hamming window size
-np = 50;  % amount of overlap
+titles = {'Speech', 'Noise', 'Noisy Speech', 'Filtered Output'};
+hw = min(256,T);   % hamming window size
+np = min(50,hw-1); % amount of overlap
 layout = tiledlayout(4, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
 ax = gobjects(length(signals), 1);
 peak = -Inf;
 for i = 1:length(signals)
     ax(i) = nexttile(layout);
     [S, F, ts] = spectrogram(signals{i}, hw, np, [], fs);
-    magnitude = 20*log10(abs(S));
+    magnitude = 20*log10(max(abs(S),realmin));
     peak = max(peak, max(magnitude(:)));
     imagesc(ax(i), ts, F, magnitude);
     set(ax(i), 'YDir', 'normal');

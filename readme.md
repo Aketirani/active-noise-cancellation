@@ -31,13 +31,15 @@ Active Noise Cancellation (ANC) uses adaptive signal processing to reduce unwant
 
 - Adaptive algorithms: LMS, NLMS and RLS.
 - Filtered adaptive algorithms: FxLMS, FxNLMS and FxRLS.
-- Wiener filter as a benchmark.
+- Offline Wiener filter as a benchmark.
 - Simulation, parameter optimization and noisy speech analysis.
 - Graphical user interface for running experiments and recording audio.
 
 ## 📦 Installation
 
 Install MATLAB by following the [MATLAB installation guide](https://www.mathworks.com/help/install/eg/install-mathworks-software.html).
+
+Tested with MATLAB R2025b and Signal Processing Toolbox.
 
 Clone the repository and navigate to the project directory:
 
@@ -57,7 +59,7 @@ Select one or more operations:
 - Optimize parameters
 - Perform noise reduction
 
-Click **Run Application** to start the selected operations.
+Click **Run Application** to start the selected operations. If recording and noise reduction are selected together, the new recording is used instead of the bundled speech. Signals of different lengths are trimmed to the shorter signal.
 
 ## 📂 Structure
 
@@ -95,7 +97,7 @@ The noise reference `x(n)` should be uncorrelated with the speech signal, otherw
 
 ## ⚙️ Configuration
 
-File paths and output names are defined in [config/config.txt](config/config.txt).
+File paths, output names and the audio sample rate (8000 Hz) are defined in [config/config.txt](config/config.txt).
 
 The algorithm parameters can be modified in [src/anc.m](src/anc.m):
 
@@ -110,7 +112,6 @@ The algorithm parameters can be modified in [src/anc.m](src/anc.m):
 | `mu_vec` | Step size vector | `[0.01, 0.03, 0.05, 0.07, 0.09]` |
 | `alg` | Algorithm type | `'LMS'` |
 | `play` | Audio to play | `'none'` |
-| `src` | Speech signal | `s.speech` |
 
 ## 🧠 Methodology
 

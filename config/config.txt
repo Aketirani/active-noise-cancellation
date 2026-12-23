@@ -36,3 +36,6 @@ data_path: 'data/'
 % set image path and names
 image_path: 'images/'
     image1: 'ActiveNoiseCancellation.png'
+
+% set audio sample rate (Hz)
+fs: 8000

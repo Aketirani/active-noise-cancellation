@@ -22,36 +22,47 @@ end
 file_cleanup = onCleanup(@() fclose(fid));
 
 % read parameters from the config file
+p = struct();
 while ~feof(fid)
-    line = fgetl(fid);
-    if isempty(strtrim(line)) || startsWith(strtrim(line), '%')
-        continue;
-    end
-    commentIdx = strfind(line, '%');
-    if ~isempty(commentIdx)
-        line = line(1:commentIdx(1)-1);
+    line = strtrim(fgetl(fid));
+    if isempty(line) || startsWith(line, '%')
+        continue
     end
     separator = find(line == ':', 1);
-    paramName = strtrim(line(1:separator-1));
-    paramValue = strtrim(line(separator+1:end));
-    if startsWith(paramValue, '''') && endsWith(paramValue, '''')
-        paramValue = paramValue(2:end-1);
-    end
-    if startsWith(paramValue, '"') && endsWith(paramValue, '"')
-        paramValue = paramValue(2:end-1);
-    end
-    if nargin == 0 && endsWith(paramName, '_path')
-        if isempty(regexp(paramValue, '^([/\\~]|[A-Za-z]:)', 'once'))
-            paramValue = fullfile(root, paramValue);
-        end
-        p.(paramName) = paramValue;
-    elseif strcmpi(paramValue, 'true') || strcmpi(paramValue, 'false')
-        p.(paramName) = strcmpi(paramValue, 'true');
-    elseif contains(paramValue, '[') && contains(paramValue, ']')
-        p.(paramName) = str2num(paramValue);
-    elseif isempty(str2num(paramValue))
-        p.(paramName) = paramValue;
+    assert(~isempty(separator), 'Missing colon in configuration: %s', line)
+    name = strtrim(line(1:separator-1));
+    value = strtrim(line(separator+1:end));
+    assert(isvarname(name) && ~isfield(p,name), 'Invalid or duplicate configuration name: %s', name)
+    assert(~isempty(value), 'Missing configuration value: %s', name)
+    if value(1) == char(39) || value(1) == char(34)
+        last = find(value(2:end) == value(1), 1)+1;
+        assert(~isempty(last), 'Unclosed quote: %s', name)
+        tail = strtrim(value(last+1:end));
+        assert(isempty(tail) || startsWith(tail,'%'), 'Unexpected text: %s', name)
+        value = value(2:last-1);
     else
-        p.(paramName) = str2double(paramValue);
+        value = strtrim(regexprep(value, '%.*$', ''));
+        assert(~isempty(value), 'Missing configuration value: %s', name)
+        if any(strcmpi(value, {'true', 'false'}))
+            value = strcmpi(value, 'true');
+        elseif startsWith(value,'[')
+            assert(endsWith(value,']'), 'Unclosed numeric array: %s', name)
+            rows = strsplit(value(2:end-1), ';');
+            numbers = cellfun(@(row) str2double(regexp(strtrim(row), '[,\s]+', 'split')), rows, 'UniformOutput', false);
+            value = vertcat(numbers{:});
+            assert(isreal(value) && all(isfinite(value(:))), 'Invalid numeric array: %s', name)
+        else
+            number = str2double(value);
+            if ~isnan(number)
+                value = number;
+            end
+        end
     end
+    if nargin == 0 && endsWith(name, '_path')
+        assert(ischar(value), 'Invalid path: %s', name)
+        if isempty(regexp(value, '^([/\\~]|[A-Za-z]:)', 'once'))
+            value = fullfile(root, value);
+        end
+    end
+    p.(name) = value;
 end

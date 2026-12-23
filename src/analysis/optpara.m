@@ -1,5 +1,5 @@
 function [opt_L, opt_mu] = optpara(T, Nexp, L_vec, mu_vec, Pw, alg, c)
-% Finds the optimal filter length and step size
+% Finds the optimal filter length and applicable step size
 %
 % Inputs:
 %   T      : [1x1] number of iterations (positive integer)
@@ -12,16 +12,14 @@ function [opt_L, opt_mu] = optpara(T, Nexp, L_vec, mu_vec, Pw, alg, c)
 %
 % Outputs:
 %   opt_L  : [1x1] optimal filter length for the lowest mean squared error (positive integer)
-%   opt_mu : [1x1] optimal step size for the lowest mean squared error (positive scalar)
+%   opt_mu : [1x1] optimal step size for the lowest mean squared error (NaN if not applicable)
 
 % validate inputs
 assert(nargin == 7, 'Invalid number of input arguments. The function requires 7 input arguments.')
 validateattributes(T, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
 validateattributes(Nexp, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
-validateattributes(L_vec, {'numeric'}, {'vector', 'integer', 'positive', 'finite', 'nonempty'});
-validateattributes(mu_vec, {'numeric'}, {'vector', 'real', 'positive', 'finite', 'nonempty'});
+validateattributes(L_vec, {'numeric'}, {'vector', 'integer', 'positive', 'finite', 'nonempty', '<=', T});
 L_vec = L_vec(:)';
-mu_vec = mu_vec(:)';
 assert(isstruct(c), 'config must be a struct.')
 assert(ischar(alg) || (isstring(alg) && isscalar(alg)), 'alg must be an algorithm name.')
 alg = char(alg);
@@ -31,26 +29,33 @@ validateattributes(Pw, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
 Pw = Pw(:);
 
 % initialize parameters
-mse_mat = zeros(length(L_vec),length(mu_vec)); % reserve memory
+usesMu = any(strcmpi(alg, {'lms', 'nlms', 'fxlms', 'fxnlms'}));
+if usesMu
+    validateattributes(mu_vec, {'numeric'}, {'vector', 'real', 'positive', 'finite', 'nonempty'});
+    mu_vec = mu_vec(:)';
+else
+    mu_vec = NaN;
+end
+mse_mat = inf(length(L_vec),length(mu_vec));
 
 % define algorithm parameters
-delta = 0.01;   % regularization parameter
-beta = 0.997;   % forgetting factor
-lambda = 0.1;   % regularization
+delta = 0.01; % regularization parameter
+beta = 0.997; % forgetting factor
+lambda = 0.1; % regularization
 
 % compute mean square error for all experiments
 for iL = 1:length(L_vec)
     L = L_vec(iL);
     for iMu = 1:length(mu_vec)
         mu = mu_vec(iMu);
-        e = zeros(T,Nexp);    % reserve memory
+        errors = zeros(T,1);
         for i = 1:Nexp
             % initialize parameters
-            xn = randn(T,1);      % white noise x(n)
-            d = filter(Pw,1,xn);  % filtered white noise d(n)
+            xn = randn(T,1);     % white noise x(n)
+            d = filter(Pw,1,xn); % filtered white noise d(n)
 
             % LMS on white noise used for filtered algorithms
-            wn = randn(T,1);      % preserve the random sequence for all algorithms
+            wn = randn(T,1); % preserve the random sequence for all algorithms
             if startsWith(lower(alg),'fx')
                 Sw = Pw*0.9;          % secondary path weights
                 yn = filter(Sw,1,wn); % desired signal
@@ -59,49 +64,63 @@ for iL = 1:length(L_vec)
             end
 
             % algorithms
-            if strcmpi(alg,'w')
-                [~, e(:,i)] = wiener(xn, d, L);
-            elseif strcmpi(alg,'lms')
-                [~, e(:,i)] = lms(xn, d, L, mu);
-            elseif strcmpi(alg,'nlms')
-                [~, e(:,i)] = nlms(xn, d, L, mu, delta);
-            elseif strcmpi(alg,'rls')
-                [~, e(:,i)] = rls(xn, d, L, beta, lambda);
-            elseif strcmpi(alg,'fxlms')
-                [~, e(:,i)] = fxlms(xn, d, L, mu, Sw, Shw, Shx);
-            elseif strcmpi(alg,'fxnlms')
-                [~, e(:,i)] = fxnlms(xn, d, L, mu, Sw, Shw, Shx, delta);
-            elseif strcmpi(alg,'fxrls')
-                [~, e(:,i)] = fxrls(xn, d, L, beta, lambda, Sw, Shw, Shx);
+            switch lower(alg)
+                case 'w'
+                    [~, e] = wiener(xn, d, L);
+                case 'lms'
+                    [~, e] = lms(xn, d, L, mu);
+                case 'nlms'
+                    [~, e] = nlms(xn, d, L, mu, delta);
+                case 'rls'
+                    [~, e] = rls(xn, d, L, beta, lambda);
+                case 'fxlms'
+                    [~, e] = fxlms(xn, d, L, mu, Sw, Shw, Shx);
+                case 'fxnlms'
+                    [~, e] = fxnlms(xn, d, L, mu, Sw, Shw, Shx, delta);
+                case 'fxrls'
+                    [~, e] = fxrls(xn, d, L, beta, lambda, Sw, Shw, Shx);
             end
+            errors = errors+e;
         end
-        mse = sum(e,2)/Nexp;
-        mse_mat(iL,iMu) = mean(mse);
+        if all(isfinite(errors))
+            candidate = mean(errors/Nexp);
+            if isfinite(candidate), mse_mat(iL,iMu) = candidate; end
+        end
     end
 end
 
-% find the value of the lowest mean square error and its index
-[mse_min_v, idx_v] = min(min(mse_mat, [], 1));
-
-% find the filter belonging to the lowest mean square error and its index
-[~, idx_f] = min(mse_mat, [], 1);
-opt_L = L_vec(idx_f(idx_v));
-opt_mu = mu_vec(idx_v);
+% find the lowest finite mean squared error
+[mse_min, idx] = min(mse_mat(:));
+assert(isfinite(mse_min), 'No finite result found for the parameter grid.')
+[idxL, idxMu] = ind2sub(size(mse_mat), idx);
+opt_L = L_vec(idxL);
+opt_mu = mu_vec(idxMu);
 
 % write table
 Te = table({alg}, opt_L, opt_mu, 'VariableNames', {'Algorithm', 'Filter Length', 'Step Size'});
 writetable(Te, fullfile(c.res_path, c.res2));
 
 % plot
+mse_mat(mse_mat == 0) = realmin;
+mse_mat(~isfinite(mse_mat)) = NaN;
 fig3 = plotstyle(3, [1000, 750]);
-for i = 1:length(L_vec)
-    plot(mu_vec,10*log10(mse_mat(i,:)), '-o', 'MarkerSize', 4); hold on
+if usesMu
+    for i = 1:length(L_vec)
+        plot(mu_vec,10*log10(mse_mat(i,:)), '-o', 'MarkerSize', 4); hold on
+    end
+    plot(opt_mu,10*log10(max(mse_min,realmin)), 'ko', 'MarkerSize', 9, 'LineWidth', 2)
+    xlabel('Step Size'); xticks(sort(unique(mu_vec)));
+    labels = [strcat('L=', cellstr(num2str(L_vec'))); 'Optimal'];
+else
+    plot(L_vec,10*log10(mse_mat), '-o', 'MarkerSize', 4); hold on
+    plot(opt_L,10*log10(max(mse_min,realmin)), 'ko', 'MarkerSize', 9, 'LineWidth', 2)
+    xlabel('Filter Length'); xticks(sort(unique(L_vec)));
+    labels = {'MSE', 'Optimal'};
 end
-plot(mu_vec(idx_v),10*log10(mse_min_v), 'ko', 'MarkerSize', 9, 'LineWidth', 2)
 hold off
-title(['Parameter Optimization - ', alg]); xlabel('Step Size'); ylabel('MSE (dB)')
-xticks(mu_vec); ylim('padded');
-plotlegend(gca, [strcat('L=', cellstr(num2str(L_vec'))); 'Optimal']);
+title(['Parameter Optimization - ', alg]); ylabel('MSE (dB)')
+ylim('padded');
+plotlegend(gca, labels);
 
 % save figure
 print(fig3, fullfile(c.plot_path, c.fig3), '-dpng', '-r150');
