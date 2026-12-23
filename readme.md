@@ -144,15 +144,11 @@ The following plots are from the existing experiments included in the repository
   <img src="plots/SimulationPerformance.png" alt="Simulated adaptive filter performance comparison" />
 </p>
 
-[Convergence plot](plots/SimulationConvergence.png) · [Simulation errors](results/SimulationErrors.csv) · [Optimal parameters](results/OptimalParameters.csv)
-
 ### Noisy Speech
 
 <p align="center">
-  <img src="plots/NoisySpeechPerformance.png" alt="Noisy speech filter performance comparison" />
+  <img src="plots/NoisySpeechComparisons.png" alt="Noisy speech and noise-reduced signal comparisons" />
 </p>
-
-[Signal comparisons](plots/NoisySpeechComparisons.png) · [Convergence plot](plots/NoisySpeechConvergence.png) · [Noisy speech errors](results/NoisySpeechErrors.csv)
 
 ## 💡 Conclusion
 
