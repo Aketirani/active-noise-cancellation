@@ -1,15 +1,15 @@
-function plotlegend(ax)
-% Applies the algorithm colors and creates a single-row legend
+function plotlegend(ax, labels)
+% Creates a single-row legend, applying algorithm colors by default
 
-labels = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
-colors = [0 0 0; 0 0 1; 230 25 25; 21 159 39; ...
-    0 169 192; 208 0 208; 212 173 0];
-colors(3:end,:) = colors(3:end,:)/255;
-
-% Match colors to the lines in their plotting order
+% Match lines to their plotting order
 lines = flipud(findobj(ax, 'Type', 'line'));
-for i = 1:length(labels)
-    lines(i).Color = colors(i,:);
+if nargin < 2
+    labels = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
+    colors = [0 0 0; 0 0 255; 230 25 25; 21 159 39; ...
+        0 169 192; 208 0 208; 212 173 0]/255;
+    for i = 1:length(labels)
+        lines(i).Color = colors(i,:);
+    end
 end
 
 % Reserve space below the plot for an evenly spaced legend
@@ -23,7 +23,13 @@ legend_ax = axes('Parent', fig, 'Units', 'normalized', ...
 for i = 1:length(labels)
     x = i-1;
     line(legend_ax, [x+0.04, x+0.24], [0.5, 0.5], ...
-        'Color', colors(i,:), 'LineWidth', 1.25);
+        'Color', lines(i).Color, 'LineWidth', lines(i).LineWidth, ...
+        'LineStyle', lines(i).LineStyle);
+    if ~strcmp(lines(i).Marker, 'none')
+        line(legend_ax, x+0.14, 0.5, 'Color', lines(i).Color, ...
+            'Marker', lines(i).Marker, 'MarkerSize', lines(i).MarkerSize, ...
+            'LineWidth', lines(i).LineWidth, 'LineStyle', 'none');
+    end
     text(legend_ax, x+0.31, 0.5, labels{i}, 'FontSize', 11, ...
         'Color', [0.2, 0.2, 0.2], 'VerticalAlignment', 'middle');
 end
