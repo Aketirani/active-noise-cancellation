@@ -143,15 +143,11 @@ The filtered reference signal `x′(n)` is used in the adaptation process, and t
 
 ### Simulation
 
-The simulation reports the average MSE over the final 100 iterations (or all iterations if fewer than 100).
-
 <p align="center">
   <img src="plots/SimulationPerformance.png" alt="Simulated adaptive filter performance comparison" width="750" height="450" />
 </p>
 
 ### Noisy Speech
-
-The noise reduction error is measured against the known clean speech, so the intended speech is not counted as residual noise.
 
 <p align="center">
   <img src="plots/NoisySpeechComparisons.png" alt="Noisy speech and noise-reduced signal comparisons" width="750" height="600" />
