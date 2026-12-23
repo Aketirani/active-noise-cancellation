@@ -117,7 +117,7 @@ The algorithm parameters can be modified in [src/anc.m](src/anc.m):
 ### Adaptive Algorithms
 
 <p align="center">
-  <img src="images/AdaptiveSystem.png" alt="Adaptive noise cancellation system diagram" width="600" height="400" />
+  <img src="images/AdaptiveSystem.svg" alt="Adaptive noise cancellation system diagram" width="600" height="350" />
 </p>
 
 The adaptive filter takes the reference signal `x(n)` and generates an output `y(n)`. Its coefficients are adjusted to minimize the error `e(n) = d(n) - y(n)`, where `d(n)` is the desired response. `P(z)` represents the primary path impulse response and `W(z)` represents the estimated filter weights.
@@ -125,7 +125,7 @@ The adaptive filter takes the reference signal `x(n)` and generates an output `y
 ### Filtered Adaptive Algorithms
 
 <p align="center">
-  <img src="images/FilteredSystem.png" alt="Filtered adaptive noise cancellation system diagram" width="600" height="400" />
+  <img src="images/FilteredSystem.svg" alt="Filtered adaptive noise cancellation system diagram" width="600" height="350" />
 </p>
 
 The diagram shows the secondary path `S(z)` and its estimated filter `ˆS(z)`, which compensates for secondary path effects. The secondary path is estimated offline using training data, for example by applying LMS to white noise. The estimated filter is described as the inverse of the secondary path impulse response, obtained by transforming it into the frequency domain, taking its inverse and transforming it back to the time domain.
