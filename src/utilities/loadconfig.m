@@ -40,8 +40,7 @@ while ~feof(fid)
     if strcmpi(paramValue, 'true') || strcmpi(paramValue, 'false')
         p.(paramName) = strcmpi(paramValue, 'true');
     elseif contains(paramValue, '[') && contains(paramValue, ']')
-        paramValue = str2num(paramValue);
-        p.(paramName) = paramValue;
+        p.(paramName) = str2num(paramValue);
     elseif isempty(str2num(paramValue))
         p.(paramName) = paramValue;
     else

@@ -49,19 +49,19 @@ try
     % run simulate adaptive filters
     if sim_mode == true
         fprintf(log_file, 'Running Simulate Adaptive Filters...\n');
-        Te = simulation(T, N, L, Pw.bpir, c);
+        simulation(T, N, L, Pw.bpir, c);
     end
 
     % run optimize parameters
     if optpara_mode == true
         fprintf(log_file, 'Running Optimize Parameters...\n');
-        [opt_L, opt_mu] = optpara(T, N, L_vec, mu_vec, Pw.bpir, alg, c);
+        optpara(T, N, L_vec, mu_vec, Pw.bpir, alg, c);
     end
 
     % run noise reduction on noisy speech or recording
     if ns_mode == true
         fprintf(log_file, 'Running Noise Reduction On Noisy Speech...\n');
-        Te = noisyspeech(src, x.noise, L, Pw.bpir, c, play);
+        noisyspeech(src, x.noise, L, Pw.bpir, c, play);
     end
 
     % close log file
