@@ -41,3 +41,5 @@ jobs:
 # Regenerate after checking legend spacing and export margins.
 
 # Regenerate with single-row legends.
+
+# Shorten legend icons using the supported MATLAB property.
