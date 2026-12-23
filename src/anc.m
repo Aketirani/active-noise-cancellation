@@ -80,6 +80,7 @@ catch ME
         end
     end
     rethrow(ME);
+end
 
     % log and report the current execution stage
     function report(message)

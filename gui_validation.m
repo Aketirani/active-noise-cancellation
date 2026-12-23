@@ -62,7 +62,9 @@ invoke(findall(win,'Text','Close'));
 rng('default');
 set(modes(2:4),'Value',true);
 invoke(runBtn);
-assert(any(contains(output.Value,'Application completed successfully.')));
+disp(output.Value);
+capture(fig,'validation/main-completed.png');
+assert(any(contains(output.Value,'Application completed successfully.')), strjoin(output.Value,newline));
 assert(any(contains(output.Value,'Running Simulate Adaptive Filters')));
 assert(any(contains(output.Value,'Running Optimize Parameters')));
 assert(any(contains(output.Value,'Running Noise Reduction')));
@@ -78,7 +80,7 @@ for i=2:4
     before = numel(output.Value);
     invoke(runBtn);
     lines = output.Value(before+1:end);
-    assert(any(contains(lines,'Application completed successfully.')));
+    assert(any(contains(lines,'Application completed successfully.')), strjoin(lines,newline));
     assert(sum(contains(lines,'Running Simulate Adaptive Filters') | contains(lines,'Running Optimize Parameters') | contains(lines,'Running Noise Reduction'))==1);
 end
 
