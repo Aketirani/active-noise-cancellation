@@ -11,9 +11,8 @@ function [yhat, se] = wiener(x, y, L)
 %   se   : [Nx1] squared error
 
 % validate inputs
-validateattributes(x, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
-validateattributes(y, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
-assert(numel(x) == numel(y), 'Input vectors x and y must be the same length.');
+assert(isnumeric(x) && isnumeric(y) && isvector(x) && isvector(y) && numel(x) == numel(y), ...
+    'Input and desired signals must be numeric vectors of the same length')
 validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite', '<=', numel(y)});
 x = x(:);
 y = y(:);
