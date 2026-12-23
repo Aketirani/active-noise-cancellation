@@ -1,0 +1,27 @@
+name: Validate GUI cleanup
+on:
+  push:
+    branches:
+      - feature/gui-improvements
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare desktop
+        run: |
+          mkdir -p validation
+          Xvfb :99 -screen 0 1280x900x24 > /tmp/anc-xvfb.log 2>&1 &
+          echo DISPLAY=:99 >> "$GITHUB_ENV"
+      - uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2025b
+          products: Signal_Processing_Toolbox
+      - uses: matlab-actions/run-command@v2
+        with:
+          command: gui_validation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gui-cleanup-validation
+          path: validation/*.png

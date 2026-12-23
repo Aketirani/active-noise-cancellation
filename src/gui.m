@@ -6,6 +6,7 @@ classdef gui < matlab.apps.AppBase
 %   - ModeCheckBoxes : checkboxes for the four execution modes
 %   - RunAppButton   : button for running the application
 %   - CloseAppButton : button for closing the application
+%   - MenuBar        : menu for secondary windows
 %   - Config         : configuration struct
 %   - OutputTextArea : area for displaying logs and output
 %   - Windows        : secondary figure windows
@@ -16,6 +17,7 @@ classdef gui < matlab.apps.AppBase
         ModeCheckBoxes matlab.ui.control.CheckBox
         RunAppButton   matlab.ui.control.Button
         CloseAppButton matlab.ui.control.Button
+        MenuBar        matlab.ui.container.Menu
         Config         struct
         OutputTextArea matlab.ui.control.TextArea
         Windows        matlab.ui.Figure
@@ -24,10 +26,9 @@ classdef gui < matlab.apps.AppBase
 
     methods (Access = private)
         % create a secondary window relative to the main window
-        function window = createWindow(app, title, size)
+        function window = createWindow(app, title, dimensions)
             pos = app.UIFigure.Position;
-            window = uifigure('Name', title, 'Position', [pos(1:2)+[10 40], size], ...
-                'Color', [1 1 1], 'Resize', 'off');
+            window = windowstyle(title, dimensions, pos(1:2)+[10 40]);
             app.Windows = app.Windows(isvalid(app.Windows));
             app.Windows(end+1) = window;
         end
@@ -39,6 +40,7 @@ classdef gui < matlab.apps.AppBase
                 'Padding', [15 15 15 15], 'BackgroundColor', [1 1 1]);
             uitextarea(layout, 'Value', content, 'Editable', false);
             uibutton(layout, 'Text', 'Close', 'ButtonPushedFcn', @(~, ~) close(window));
+            window.Visible = 'on';
         end
 
         % show data descriptions
@@ -58,35 +60,18 @@ classdef gui < matlab.apps.AppBase
             app.showInfo('About', content);
         end
 
-        % display plots and allow navigation
+        % display configured plots in numerical order
         function showVisuals(app)
-            window = app.createWindow('Visuals', [850 650]);
-            layout = uigridlayout(window, [3 1], 'RowHeight', {'1x', 24, 34}, ...
-                'Padding', [15 15 15 15], 'BackgroundColor', [1 1 1]);
-            plotImage = uiimage(layout, 'ScaleMethod', 'fit');
-            counter = uilabel(layout, 'HorizontalAlignment', 'center');
-            nav = uigridlayout(layout, [1 3], 'Padding', [0 0 0 0], ...
-                'ColumnWidth', {'1x', '1x', '1x'}, 'BackgroundColor', [1 1 1]);
-            uibutton(nav, 'Text', 'Previous', 'ButtonPushedFcn', @(~, ~) showImage(-1));
-            uibutton(nav, 'Text', 'Next', 'ButtonPushedFcn', @(~, ~) showImage(1));
-            uibutton(nav, 'Text', 'Close', 'ButtonPushedFcn', @(~, ~) close(window));
-
-            figIndex = 1;
-            numPlots = 6;
-            showImage(0);
-
-            % show the requested plot, wrapping at either end
-            function showImage(direction)
-                figIndex = mod(figIndex-1+direction, numPlots)+1;
-                figName = sprintf('fig%d', figIndex);
-                counter.Text = sprintf('%d/%d', figIndex, numPlots);
-                try
-                    plotImage.ImageSource = imread(fullfile(app.Config.plot_path, app.Config.(figName)));
-                catch
-                    plotImage.ImageSource = '';
-                    counter.Text = sprintf('%d/%d - Plot unavailable', figIndex, numPlots);
-                end
+            if app.Running
+                return
             end
+            names = fieldnames(app.Config);
+            names = names(~cellfun('isempty', regexp(names, '^fig[0-9]+$', 'once')));
+            [~, order] = sort(str2double(erase(names, 'fig')));
+            files = cellfun(@(name) fullfile(app.Config.plot_path, app.Config.(name)), ...
+                names(order), 'UniformOutput', false);
+            window = app.createWindow('Visuals', [850 650]);
+            plotviewer(window, files);
         end
 
         % run application based on selected modes
@@ -120,6 +105,7 @@ classdef gui < matlab.apps.AppBase
             end
             set(app.ModeCheckBoxes, 'Enable', state);
             set([app.RunAppButton, app.CloseAppButton], 'Enable', state);
+            app.MenuBar.Enable = state;
         end
 
         % close the application when it is idle
@@ -138,9 +124,8 @@ classdef gui < matlab.apps.AppBase
 
         % create all UI components
         function createComponents(app)
-            app.UIFigure = uifigure('Visible', 'off', 'Position', [100 100 450 550], ...
-                'Name', 'ANC GUI', 'Color', [1 1 1], 'Resize', 'off', ...
-                'CloseRequestFcn', @(~, ~) app.closeApplication());
+            app.UIFigure = windowstyle('ANC GUI', [450 550]);
+            app.UIFigure.CloseRequestFcn = @(~, ~) app.closeApplication();
             app.Config = loadconfig();
 
             layout = uigridlayout(app.UIFigure, [8 1], ...
@@ -159,10 +144,10 @@ classdef gui < matlab.apps.AppBase
 
             % execution modes in pipeline order
             labels = {'Record audio', 'Simulate filters', 'Optimize parameters', 'Noise reduction'};
-            tips = {'Record four seconds of audio from a microphone.', ...
+            tips = {'Record audio from a microphone.', ...
                 'Compare adaptive filter performance on simulated signals.', ...
                 'Find optimal filter parameters.', ...
-                'Reduce noise using the default speech signal or recording.'};
+                'Reduce noise using the default speech or a recording from the same run.'};
             for i = 1:numel(labels)
                 app.ModeCheckBoxes(i) = uicheckbox(layout, 'Text', labels{i}, 'Tooltip', tips{i});
             end
@@ -183,10 +168,10 @@ classdef gui < matlab.apps.AppBase
                 'ButtonPushedFcn', @(~, ~) app.closeApplication());
 
             % menu options
-            menu = uimenu(app.UIFigure, 'Text', 'Menu');
-            uimenu(menu, 'Text', 'Data', 'MenuSelectedFcn', @(~, ~) app.showDataDescriptions());
-            uimenu(menu, 'Text', 'Visuals', 'MenuSelectedFcn', @(~, ~) app.showVisuals());
-            uimenu(menu, 'Text', 'About', 'MenuSelectedFcn', @(~, ~) app.showAbout());
+            app.MenuBar = uimenu(app.UIFigure, 'Text', 'Menu');
+            uimenu(app.MenuBar, 'Text', 'Data', 'MenuSelectedFcn', @(~, ~) app.showDataDescriptions());
+            uimenu(app.MenuBar, 'Text', 'Visuals', 'MenuSelectedFcn', @(~, ~) app.showVisuals());
+            uimenu(app.MenuBar, 'Text', 'About', 'MenuSelectedFcn', @(~, ~) app.showAbout());
         end
     end
 
