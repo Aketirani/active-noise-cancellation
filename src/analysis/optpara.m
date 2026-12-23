@@ -2,17 +2,17 @@ function [opt_L, opt_mu] = optpara(T, Nexp, L_vec, mu_vec, Pw, alg, c)
 % Finds the optimal filter length and step size
 %
 % Inputs:
-%	T      : [1x1] number of iterations (positive integer)
-%	Nexp   : [1x1] number of experiments (positive integer)
-%	L_vec  : [1xM] filter length vector (positive integers)
-%	mu_vec : [1xN] step size vector (positive scalars)
-%   Pw     : [Lx1] impulse response of the system
+%   T      : [1x1] number of iterations (positive integer)
+%   Nexp   : [1x1] number of experiments (positive integer)
+%   L_vec  : [1xM] filter length vector (positive integers)
+%   mu_vec : [1xN] step size vector (positive scalars)
+%   Pw     : [Px1] impulse response of the primary path
 %   alg    : [char] algorithm type
 %   c      : [struct] containing configuration parameters
 %
 % Outputs:
-%	opt_L  : [1x1] optimal filter length for the lowest mean squared error (positive integer)
-%	opt_mu : [1x1] optimal step size for the lowest mean squared error (positive scalar)
+%   opt_L  : [1x1] optimal filter length for the lowest mean squared error (positive integer)
+%   opt_mu : [1x1] optimal step size for the lowest mean squared error (positive scalar)
 
 % validate inputs
 assert(nargin == 7, 'Invalid number of input arguments. The function requires 7 input arguments.')
@@ -30,12 +30,12 @@ assert(isrow(alg) && any(strcmpi(alg, {'w', 'lms', 'nlms', 'rls', 'fxlms', 'fxnl
 validateattributes(Pw, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
 Pw = Pw(:);
 
-% initializate parameters
+% initialize parameters
 mse_mat = zeros(length(L_vec),length(mu_vec)); % reserve memory
 
 % define algorithm parameters
 delta = 0.01;   % regularization parameter
-beta = 0.997;   % forget factor
+beta = 0.997;   % forgetting factor
 lambda = 0.1;   % regularization
 
 % compute mean square error for all experiments
@@ -45,7 +45,7 @@ for iL = 1:length(L_vec)
         mu = mu_vec(iMu);
         e = zeros(T,Nexp);    % reserve memory
         for i = 1:Nexp
-            % initializate parameters
+            % initialize parameters
             xn = randn(T,1);      % white noise x(n)
             d = filter(Pw,1,xn);  % filtered white noise d(n)
 

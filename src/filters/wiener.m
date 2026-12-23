@@ -1,10 +1,10 @@
 function [yhat, se] = wiener(x, y, L)
-% Performs the Weiner algorithm
+% Performs the Wiener algorithm
 %
 % Inputs:
-%   x    : [Nx1] input signal
-%   y    : [Nx1] desired signal
-%	L    : [1x1] filter length (positive integer)
+%   x : [Nx1] input signal
+%   y : [Nx1] desired signal
+%   L : [1x1] filter length (positive integer)
 %
 % Outputs:
 %   yhat : [Nx1] filter output
@@ -18,8 +18,8 @@ x = x(:);
 y = y(:);
 
 % perform algorithm
-rxx = xcorr(y,L-1,'biased');   % cross-correlation
-R = toeplitz(rxx(L:end));      % toeplitz matrix
+rxx = xcorr(y,L-1,'biased');   % autocorrelation of desired signal
+R = toeplitz(rxx(L:end));      % Toeplitz matrix
 rdx = xcorr(x,y,L-1,'biased'); % cross-correlation
 w = R\rdx(L:end);              % estimated weights
 yhat = filter(w,1,y);          % filters the data

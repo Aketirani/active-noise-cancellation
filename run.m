@@ -5,9 +5,9 @@
 %   Adjust the parameters and modes according to specific requirements
 %   Ensure the required data files are available before running the script
 
-% initializate settings
+% initialize settings
 clear, clc
-addpath(genpath('src'));
+addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'src')));
 rng('default')
 
 % run application

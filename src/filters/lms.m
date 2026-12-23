@@ -2,22 +2,22 @@ function [yhat, se, w, xn] = lms(x, y, L, mu)
 % Performs the Least Mean Squares (LMS) algorithm
 %
 % Inputs:
-%   x    : [Nx1] input signal
-%	y    : [Nx1] desired signal
-%	L    : [1x1] filter length (positive integer)
-%	mu   : [1x1] step size (positive scalar)
+%   x  : [Nx1] input signal
+%   y  : [Nx1] desired signal
+%   L  : [1x1] filter length (positive integer)
+%   mu : [1x1] step size (positive scalar)
 %
 % Outputs:
-%	yhat : [Nx1] filter output
-%	se   : [Nx1] squared error
-%   w    : [Lx1] weighting coefficients for the filtered reference signal
+%   yhat : [Nx1] filter output
+%   se   : [Nx1] squared error
+%   w    : [Lx1] adaptive filter weights
 %   xn   : [Lx1] delayed input signal
 
 % validate inputs
 assert(isnumeric(x) && isnumeric(y) && isvector(x) && isvector(y) && numel(x) == numel(y), ...
     'Input and desired signals must be numeric vectors of the same length')
 validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
-assert(mu>0, 'Step size must be a positive scalar')
+validateattributes(mu, {'numeric'}, {'scalar', 'real', 'finite', 'positive'});
 
 % initialize variables
 yhat = zeros(size(y));
@@ -27,11 +27,11 @@ xn = zeros(L,1);
 
 % perform algorithm
 for n = 1:length(y)
-    xn = [x(n); xn(1:L-1)]; % get xn
+    xn = [x(n); xn(1:L-1)]; % shift input signal
     yhat(n) = w'*xn;        % get filter output
     e(n) = y(n)-yhat(n);    % calculate error
-    w = w+mu*e(n)*xn;       % update iteration
+    w = w+mu*e(n)*xn;       % update weights
 end
 
 % calculate squared error
-se = e.^2; 
+se = e.^2;

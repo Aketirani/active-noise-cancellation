@@ -48,7 +48,7 @@ cd active-noise-cancellation
 
 ## 🚀 Execution
 
-Open [run.m](run.m) in MATLAB with the project root as the current folder and press **Run** to launch the graphical user interface.
+Open [run.m](run.m) in MATLAB and press **Run** to launch the graphical user interface.
 
 Select one or more operations:
 

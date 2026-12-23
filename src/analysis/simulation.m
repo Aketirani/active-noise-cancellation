@@ -1,17 +1,17 @@
 function Te = simulation(T, N, L, Pw, c)
-% Simulates adaptive filters and evaluate their performance
+% Simulates adaptive filters and evaluates their performance
 %
 % Inputs:
-%	T  : [1x1] number of iterations (positive integer)
-%	N  : [1x1] number of experiments (positive integer)
-%   Pw : [Lx1] impulse response of the system
-%	L  : [1x1] filter length (positive integer)
+%   T  : [1x1] number of iterations (positive integer)
+%   N  : [1x1] number of experiments (positive integer)
+%   L  : [1x1] filter length (positive integer)
+%   Pw : [Px1] impulse response of the primary path
 %   c  : [struct] containing configuration parameters
 %
 % Output:
-%	Te : [5x2] table containing the error for each adaptive filter algorithm
+%   Te : [7x2] table containing the error for each adaptive filter algorithm
 
-% check inputs
+% validate inputs
 assert(nargin == 5, 'Invalid number of input arguments. The function requires 5 input arguments.')
 validateattributes(T, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
 validateattributes(N, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
@@ -24,17 +24,17 @@ assert(isstruct(c), 'config must be a struct.')
 [eW, eLMS, eNLMS, eRLS, eFxLMS, eFxNLMS, eFxRLS] = deal(zeros(T,N));
 
 % define algorithm parameters
-mu_LMS = 0.05;  % lms step size
-mu_NLMS = 0.5;  % nlms step size
+mu_LMS = 0.05;  % LMS step size
+mu_NLMS = 0.5;  % NLMS step size
 delta = 0.01;   % regularization parameter
-beta = 0.997;   % forget factor
+beta = 0.997;   % forgetting factor
 lambda = 0.1;   % regularization
-mu_FxLMS = 0.1; % fxlms step size
-mu_FxNLMS = 1;  % fxnlms step size
+mu_FxLMS = 0.1; % FxLMS step size
+mu_FxNLMS = 1;  % FxNLMS step size
 
 % compute mean square error for all experiments
 for i = 1:N
-    % initializate parameters
+    % initialize parameters
     xn = randn(T,1);      % white noise x(n)
     d = filter(Pw,1,xn);  % filtered white noise d(n)
 

@@ -2,18 +2,18 @@ function anc(rec_mode, sim_mode, optpara_mode, ns_mode)
 % Active noise cancellation using filtered adaptive algorithms
 %
 % Inputs:
-%   - rec_mode     : [boolean] indicating whether to record audio
-%   - sim_mode     : [boolean] indicating whether to simulate filters
-%   - optpara_mode : [boolean] indicating whether to optimize parameters
-%   - ns_mode      : [boolean] indicating whether to perform noise reduction on noisy speech
+%   rec_mode     : [boolean] indicating whether to record audio
+%   sim_mode     : [boolean] indicating whether to simulate filters
+%   optpara_mode : [boolean] indicating whether to optimize parameters
+%   ns_mode      : [boolean] indicating whether to perform noise reduction on noisy speech
 
 log_file = -1;
 try
     % read config
-    c = loadconfig('config/config.txt');
+    c = loadconfig();
 
     % create log file
-    log_name = [c.log_path, c.log1, datestr(datetime('now'), c.log2), c.log3];
+    log_name = fullfile(c.log_path, [c.log1, datestr(datetime('now'), c.log2), c.log3]);
     log_file = fopen(log_name, 'w');
     if log_file == -1
         error('Unable to open log file: %s', log_name);
