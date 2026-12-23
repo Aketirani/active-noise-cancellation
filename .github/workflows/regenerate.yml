@@ -37,3 +37,5 @@ jobs:
           git add plots/*.png results/*.csv
           git diff --cached --quiet || git commit -m "Regenerate MATLAB plots and matching experiment results"
           git push origin HEAD:feature/plot-design
+
+# Regenerate after checking legend spacing and export margins.

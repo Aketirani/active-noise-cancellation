@@ -93,7 +93,9 @@ end
 plot(mu_vec(idx_v),10*log10(mse_min_v), 'ko', 'MarkerSize', 9, 'LineWidth', 2)
 hold off
 title(['Parameter Optimization - ', alg]); xlabel('Step Size'); ylabel('MSE (dB)')
-legend([strcat('L=', cellstr(num2str(L_vec'))); 'Optimal'])
+xticks(mu_vec); ylim('padded');
+legend([strcat('L=', cellstr(num2str(L_vec'))); 'Optimal'], ...
+    'Location', 'southoutside', 'NumColumns', 5, 'Box', 'off')
 
 % save figure
-exportgraphics(fig3, fullfile(c.plot_path, c.fig3), 'Resolution', 150);
+print(fig3, fullfile(c.plot_path, c.fig3), '-dpng', '-r150');
