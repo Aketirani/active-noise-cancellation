@@ -128,7 +128,7 @@ The adaptive filter takes the reference signal `x(n)` and generates an output `y
   <img src="images/FilteredSystem.svg" alt="Filtered adaptive noise cancellation system diagram" width="600" height="350" />
 </p>
 
-The diagram shows the secondary path `S(z)` and its estimated filter `ˆS(z)`, which compensates for secondary path effects. The secondary path is estimated offline using training data, for example by applying LMS to white noise. The estimated filter is described as the inverse of the secondary path impulse response, obtained by transforming it into the frequency domain, taking its inverse and transforming it back to the time domain.
+The diagram shows the secondary path `S(z)` and its estimated filter `ˆS(z)`, which compensates for secondary path effects. The secondary path is estimated offline using training data, for example by applying LMS to white noise. The estimated filter models the secondary path directly.
 
 The filtered reference signal `x′(n)` is used in the adaptation process, and the estimated error `e(n)` is calculated from the desired response `d(n)` and filtered output `y′(n)`.
 
@@ -142,11 +142,15 @@ The filtered reference signal `x′(n)` is used in the adaptation process, and t
 
 ### Simulation
 
+The simulation reports the average MSE over the final 100 iterations (or all iterations if fewer than 100).
+
 <p align="center">
   <img src="plots/SimulationPerformance.png" alt="Simulated adaptive filter performance comparison" width="750" height="450" />
 </p>
 
 ### Noisy Speech
+
+The noise reduction error is measured against the known clean speech, so the intended speech is not counted as residual noise.
 
 <p align="center">
   <img src="plots/NoisySpeechComparisons.png" alt="Noisy speech and noise-reduced signal comparisons" width="750" height="600" />
