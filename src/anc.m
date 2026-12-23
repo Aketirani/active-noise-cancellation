@@ -26,13 +26,13 @@ try
     if rec_mode && ~isfolder(c.data_path), mkdir(c.data_path); end
 
     % open daily log file
-    log_name = fullfile(c.log_path, [c.log1, datestr(datetime('now'), c.log2), c.log3]);
+    log_name = fullfile(c.log_path, [c.log1, char(datetime('now', 'Format', c.log2)), c.log3]);
     log_file = fopen(log_name, 'a');
     if log_file == -1
         error('Unable to open log file: %s', log_name);
     end
     log_cleanup = onCleanup(@() fclose(log_file));
-    fprintf(log_file, 'Application Started On %s \n', datestr(datetime('now')));
+    fprintf(log_file, 'Application Started On %s \n', char(datetime('now', 'Format', 'dd-MMM-yyyy HH:mm:ss')));
 
     % load data
     report('Loading Data...');
@@ -84,7 +84,7 @@ try
     end
 
     % finish execution
-    fprintf(log_file, 'Application Finished On %s \n', datestr(datetime('now')));
+    fprintf(log_file, 'Application Finished On %s \n', char(datetime('now', 'Format', 'dd-MMM-yyyy HH:mm:ss')));
 catch ME
     if log_file ~= -1
         try
