@@ -2,17 +2,17 @@ classdef gui < matlab.apps.AppBase
 % Graphical User Interface
 %
 % Properties:
-%   - UIFigure               : main figure window
-%   - InfoTextArea           : area for displaying information
-%   - RecordModeCheckBox     : checkbox for enabling record audio mode
-%   - SimulateModeCheckBox   : checkbox for enabling simulate filters mode
-%   - OptimizeModeCheckBox   : checkbox for enabling optimize parameters mode
-%   - ReductionModeCheckBox  : checkbox for enabling noise reduction mode
-%   - RunAppButton           : button for running the application
-%   - CloseAppButton         : button for closing the application
-%   - MenuBar                : menu bar for accessing different options
-%   - Config                 : configuration struct that holds user-defined settings
-%   - OutputTextArea         : area for displaying logs and output
+%   - UIFigure              : main figure window
+%   - InfoTextArea          : area for displaying information
+%   - RecordModeCheckBox    : checkbox for enabling record audio mode
+%   - SimulateModeCheckBox  : checkbox for enabling simulate filters mode
+%   - OptimizeModeCheckBox  : checkbox for enabling optimize parameters mode
+%   - ReductionModeCheckBox : checkbox for enabling noise reduction mode
+%   - RunAppButton          : button for running the application
+%   - CloseAppButton        : button for closing the application
+%   - MenuBar               : menu bar for accessing different options
+%   - Config                : configuration struct that holds user-defined settings
+%   - OutputTextArea        : area for displaying logs and output
 
     properties (Access = private)
         UIFigure               matlab.ui.Figure
@@ -20,7 +20,7 @@ classdef gui < matlab.apps.AppBase
         RecordModeCheckBox     matlab.ui.control.CheckBox
         SimulateModeCheckBox   matlab.ui.control.CheckBox
         OptimizeModeCheckBox   matlab.ui.control.CheckBox
-        ReductionModeCheckBox matlab.ui.control.CheckBox
+        ReductionModeCheckBox  matlab.ui.control.CheckBox
         RunAppButton           matlab.ui.control.Button
         CloseAppButton         matlab.ui.control.Button
         MenuBar                matlab.ui.container.Menu
@@ -57,7 +57,7 @@ classdef gui < matlab.apps.AppBase
         function showAbout(app)
             content = sprintf(['Active Noise Cancellation\n\n' ...
                 'Author:\nAria Forsing Ketirani\n\n' ...
-                'Description:\nThis project explores the applications of ANC methodology through implementation in MatLab.\n\n' ...
+                'Description:\nThis project explores the applications of ANC methodology through implementation in MATLAB.\n\n' ...
                 '© 2024']);
             position = app.updatePosition(230, 430);
             app.createWindow('About', content, position);
@@ -133,7 +133,7 @@ classdef gui < matlab.apps.AppBase
         function createComponents(app)
             try
                 % load configuration
-                app.Config = loadconfig('config/config.txt');
+                app.Config = loadconfig();
                 image_fullpath = fullfile(app.Config.image_path, app.Config.image1);
                 icon_run = fullfile(app.Config.image_path, app.Config.image2);
                 icon_exit = fullfile(app.Config.image_path, app.Config.image3);

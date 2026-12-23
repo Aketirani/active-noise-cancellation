@@ -1,7 +1,7 @@
 function plotlegend(ax, labels)
 % Creates a single-row legend, applying algorithm colors by default
 
-% Match lines to their plotting order
+% match lines to their plotting order
 lines = flipud(findobj(ax, 'Type', 'line'));
 if nargin < 2
     labels = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
@@ -12,7 +12,7 @@ if nargin < 2
     end
 end
 
-% Reserve space below the plot for an evenly spaced legend
+% reserve space below the plot for an evenly spaced legend
 fig = ancestor(ax, 'figure');
 set(ax, 'Units', 'normalized', 'Position', [0.13, 0.22, 0.775, 0.71]);
 legend_ax = axes('Parent', fig, 'Units', 'normalized', ...

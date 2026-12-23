@@ -2,13 +2,13 @@ function [yhat, se] = fxlms(x, y, L, mu, Sw, Shw, Shx)
 % Performs the Filtered Least Mean Squares (FxLMS) algorithm
 %
 % Inputs:
-%   x    : [Nx1] input signal
-%   y    : [Nx1] desired signal
-%   L    : [1x1] filter length (positive integer)
-%   mu   : [1x1] step size (positive scalar)
-%   Sw   : [Lx1] weighting coefficients for the reference signal (optional, default=zeros(L,1))
-%   Shw  : [Lx1] weighting coefficients for the filtered reference signal (optional, default=zeros(L,1))
-%   Shx  : [Lx1] delayed input signal (optional, default=zeros(L,1))
+%   x   : [Nx1] input signal
+%   y   : [Nx1] desired signal
+%   L   : [1x1] filter length (positive integer)
+%   mu  : [1x1] step size (positive scalar)
+%   Sw  : [Px1] secondary path coefficients (optional, default=zeros(L,1))
+%   Shw : [Lx1] estimated secondary path coefficients (optional, default=zeros(L,1))
+%   Shx : [Lx1] initial reference signal state (optional, default=zeros(L,1))
 %
 % Outputs:
 %   yhat : [Nx1] filter output
@@ -18,7 +18,7 @@ function [yhat, se] = fxlms(x, y, L, mu, Sw, Shw, Shx)
 assert(isnumeric(x) && isnumeric(y) && isvector(x) && isvector(y) && numel(x) == numel(y), ...
     'Input and desired signals must be numeric vectors of the same length')
 validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
-assert(mu>0, 'Step size must be a positive scalar')
+validateattributes(mu, {'numeric'}, {'scalar', 'real', 'finite', 'positive'});
 
 % set default values for optional inputs
 if nargin<5 || isempty(Sw)
@@ -47,14 +47,14 @@ Shy = zeros(L,1);
 
 % perform algorithm
 for n = 1:length(y)
-    Wx = [x(n); Wx(1:L-1)];           % get xn
-    Wy = double(Ww'*Wx);              % get filter output
-    Sx = [Wy; Sx(1:length(Sx)-1)];    % get yn
-    Sy(n) = Sw'*Sx;                   % get filter output
-    Shx = [x(n); Shx(1:L-1)];         % get xn
-    Shy = [Shw'*Shx; Shy(1:L-1)];     % get filter output
+    Wx = [x(n); Wx(1:L-1)];           % shift input signal
+    Wy = double(Ww'*Wx);              % controller output
+    Sx = [Wy; Sx(1:length(Sx)-1)];    % shift controller output
+    Sy(n) = Sw'*Sx;                   % secondary path output
+    Shx = [x(n); Shx(1:L-1)];         % shift input signal
+    Shy = [Shw'*Shx; Shy(1:L-1)];     % update filtered reference
     e(n) = y(n)-Sy(n);                % calculate error
-    Ww = Ww+mu*e(n)*Shy;              % update iteration
+    Ww = Ww+mu*e(n)*Shy;              % update weights
 end
 
 % calculate output variables

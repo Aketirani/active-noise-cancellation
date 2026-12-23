@@ -2,10 +2,10 @@ function Te = noisyspeech(s, x, L, Pw, c, play)
 % Noise reduction on noisy speech using different adaptive filters
 %
 % Inputs:
-%	s    : [1xN] vector of the clean speech signal
-%   x    : [1xN] vector of the noisy signal
-%	L    : [1x1] filter length (positive integer)
-%   Pw   : [Lx1] impulse response of the system
+%   s    : [Nx1] vector of the clean speech signal
+%   x    : [Nx1] vector of the reference noise signal
+%   L    : [1x1] filter length (positive integer)
+%   Pw   : [Px1] impulse response of the primary path
 %   c    : [struct] containing configuration parameters
 %   play : [string] indicating which audio to play, options are:
 %         - none   : play nothing
@@ -13,16 +13,16 @@ function Te = noisyspeech(s, x, L, Pw, c, play)
 %         - fx     : play filtered noise signal
 %         - d      : play noisy speech signal
 %         - dfx    : play ideal noise-free signal
-%         - w      : play noisy speech signal filtered using Wiener algorithm
-%         - lms    : play noisy speech signal filtered using LMS algorithm
-%         - nlms   : play noisy speech signal filtered using NLMS algorithm
-%         - rls    : play noisy speech signal filtered using RLS algorithm
-%         - fxlms  : play noisy speech signal filtered using FxLMS algorithm
-%         - fxnlms : play noisy speech signal filtered using FxNLMS algorithm
-%         - fxrls  : play noisy speech signal filtered using FxRLS algorithm
+%         - w      : play cleaned speech signal obtained using Wiener algorithm
+%         - lms    : play cleaned speech signal obtained using LMS algorithm
+%         - nlms   : play cleaned speech signal obtained using NLMS algorithm
+%         - rls    : play cleaned speech signal obtained using RLS algorithm
+%         - fxlms  : play cleaned speech signal obtained using FxLMS algorithm
+%         - fxnlms : play cleaned speech signal obtained using FxNLMS algorithm
+%         - fxrls  : play cleaned speech signal obtained using FxRLS algorithm
 %
 % Output:
-%	Te   : [6x2] table containing the error for each adaptive filter algorithm
+%   Te : [7x2] table containing the error for each adaptive filter algorithm
 
 % validate inputs
 assert(nargin == 6, 'Invalid number of input arguments. The function requires 6 input arguments.')
@@ -42,7 +42,7 @@ s = s(:);
 x = x(:);
 Pw = Pw(:);
 
-% initializate parameters
+% initialize parameters
 fs = 8000;                 % sample rate
 T = length(s);             % number of observations
 fx = filter(Pw,1,x);       % filtered noise
@@ -51,11 +51,11 @@ time = T/fs;               % total time of audio
 tv = 0:time/T:time-time/T; % time vector
 
 % define algorithm parameters
-mu_LMS = 0.05;  % lms step size
+mu_LMS = 0.05;  % LMS and NLMS step size
 delta = 0.1;    % regularization parameter
-beta = 0.997;   % forget factor
+beta = 0.997;   % forgetting factor
 lambda = 0.1;   % regularization
-mu_FxLMS = 0.3; % fxlms step size
+mu_FxLMS = 0.3; % FxLMS and FxNLMS step size
 
 % LMS on white noise - used for filtered algorithms
 Sw = Pw*0.9;          % secondary path weights

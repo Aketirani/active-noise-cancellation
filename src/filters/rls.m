@@ -1,12 +1,12 @@
-function [yhat, se] = rls(x, y, L, beta, lam)
-% Performs the Filtered Recursive Least Squares (RLS) algorithm
+function [yhat, se] = rls(x, y, L, beta, lambda)
+% Performs the Recursive Least Squares (RLS) algorithm
 %
 % Inputs:
-%   x    : [Nx1] input signal
-%   y    : [Nx1] desired signal
-%	L    : [1x1] filter length (positive integer)
-%	beta : [1x1] forget factor (positive scalar)
-%   lam  : [1x1] regularization (positive scalar)
+%   x      : [Nx1] input signal
+%   y      : [Nx1] desired signal
+%   L      : [1x1] filter length (positive integer)
+%   beta   : [1x1] forgetting factor (0 < beta < 1)
+%   lambda : [1x1] regularization (positive scalar)
 %
 % Outputs:
 %   yhat : [Nx1] filter output
@@ -16,25 +16,25 @@ function [yhat, se] = rls(x, y, L, beta, lam)
 assert(isnumeric(x) && isnumeric(y) && isvector(x) && isvector(y) && numel(x) == numel(y), ...
     'Input and desired signals must be numeric vectors of the same length')
 validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
-assert(beta>0 && beta<1, 'Forget factor must be a scalar between 0 and 1')
-assert(lam>0, 'Regularization must be a positive scalar')
+validateattributes(beta, {'numeric'}, {'scalar', 'real', 'finite', '>', 0, '<', 1});
+validateattributes(lambda, {'numeric'}, {'scalar', 'real', 'finite', 'positive'});
 
 % initialize variables
 yhat = zeros(size(y));
 e = zeros(size(y));
 w = zeros(L,1);
 xn = zeros(L,1);
-Pn = 1/lam*eye(L);
+Pn = 1/lambda*eye(L);
 
 % perform algorithm
 for n = 1:length(y)
-    xn = [x(n); xn(1:L-1)];      % get xn
+    xn = [x(n); xn(1:L-1)];      % shift input signal
     yhat(n) = w'*xn;             % get filter output
     e(n) = y(n)-yhat(n);         % calculate error
-    zn = Pn*xn;                  % update iteration
-    Kn = zn/(beta+xn'*zn);       % kalman gain, this term may be unstable
-    w = w+Kn*e(n);               % update iteration
-    Pn = beta^-1*(Pn-Kn*xn'*Pn); % update iteration
+    zn = Pn*xn;                  % calculate intermediate vector
+    Kn = zn/(beta+xn'*zn);       % Kalman gain, this term may be unstable
+    w = w+Kn*e(n);               % update weights
+    Pn = beta^-1*(Pn-Kn*xn'*Pn); % update inverse correlation matrix
 end
 
 % calculate squared error

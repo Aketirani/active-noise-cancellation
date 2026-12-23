@@ -10,11 +10,11 @@ function rec = recorder(d, c, p)
 %   rec : [Nx1] recorded audio data
 
 % validate inputs
-assert(isnumeric(d) && isscalar(d) && d > 0, 'duration must be a positive scalar.');
+validateattributes(d, {'numeric'}, {'scalar', 'real', 'finite', 'positive'});
 assert(isstruct(c), 'config must be a struct.')
 assert(isscalar(p) && (p == 0 || p == 1), 'play must be 0 or 1.');
 
-% initializate parameters
+% initialize parameters
 fs = 8000; % sample rate
 bits = 16; % bits per sample
 mono = 1;  % audio channels
