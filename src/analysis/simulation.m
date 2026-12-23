@@ -21,11 +21,7 @@ Pw = Pw(:);
 assert(isstruct(c), 'config must be a struct.')
 
 % initialize variables
-e = struct();
-fields = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
-for i = 1:length(fields)
-    e.(fields{i}) = zeros(T, N);
-end
+[eW, eLMS, eNLMS, eRLS, eFxLMS, eFxNLMS, eFxRLS] = deal(zeros(T,N));
 
 % define algorithm parameters
 mu_LMS = 0.05;  % lms step size

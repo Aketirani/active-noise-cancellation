@@ -32,8 +32,6 @@ Pw = Pw(:);
 
 % initializate parameters
 mse_mat = zeros(length(L_vec),length(mu_vec)); % reserve memory
-c1 = 1;         % counter 1
-c2 = 1;         % counter 2
 
 % define algorithm parameters
 delta = 0.01;   % regularization parameter
@@ -41,44 +39,45 @@ beta = 0.997;   % forget factor
 lambda = 0.1;   % regularization
 
 % compute mean square error for all experiments
-for L = L_vec
-    for mu = mu_vec
-        eLMS = zeros(T,Nexp);    % reserve memory
+for iL = 1:length(L_vec)
+    L = L_vec(iL);
+    for iMu = 1:length(mu_vec)
+        mu = mu_vec(iMu);
+        e = zeros(T,Nexp);    % reserve memory
         for i = 1:Nexp
             % initializate parameters
             xn = randn(T,1);      % white noise x(n)
             d = filter(Pw,1,xn);  % filtered white noise d(n)
 
             % LMS on white noise used for filtered algorithms
-            Sw = Pw*0.9;          % secondary path weights
-            wn = randn(T,1);      % white noise
-            yn = filter(Sw,1,wn); % desired signal
-            mu_wn = 0.1;          % step size
-            [~, ~, Shw, Shx] = lms(wn, yn, L, mu_wn);
+            wn = randn(T,1);      % preserve the random sequence for all algorithms
+            if startsWith(lower(alg),'fx')
+                Sw = Pw*0.9;          % secondary path weights
+                yn = filter(Sw,1,wn); % desired signal
+                mu_wn = 0.1;          % step size
+                [~, ~, Shw, Shx] = lms(wn, yn, L, mu_wn);
+            end
 
             % algorithms
             if strcmpi(alg,'w')
-                [~, eLMS(:,i)] = wiener(xn, d, L);
+                [~, e(:,i)] = wiener(xn, d, L);
             elseif strcmpi(alg,'lms')
-                [~, eLMS(:,i)] = lms(xn, d, L, mu);
+                [~, e(:,i)] = lms(xn, d, L, mu);
             elseif strcmpi(alg,'nlms')
-                [~, eLMS(:,i)] = nlms(xn, d, L, mu, delta);
+                [~, e(:,i)] = nlms(xn, d, L, mu, delta);
             elseif strcmpi(alg,'rls')
-                [~, eLMS(:,i)] = rls(xn, d, L, beta, lambda);
+                [~, e(:,i)] = rls(xn, d, L, beta, lambda);
             elseif strcmpi(alg,'fxlms')
-                [~, eLMS(:,i)] = fxlms(xn, d, L, mu, Sw, Shw, Shx);
+                [~, e(:,i)] = fxlms(xn, d, L, mu, Sw, Shw, Shx);
             elseif strcmpi(alg,'fxnlms')
-                [~, eLMS(:,i)] = fxnlms(xn, d, L, mu, Sw, Shw, Shx, delta);
+                [~, e(:,i)] = fxnlms(xn, d, L, mu, Sw, Shw, Shx, delta);
             elseif strcmpi(alg,'fxrls')
-                [~, eLMS(:,i)] = fxrls(xn, d, L, beta, lambda, Sw, Shw, Shx);
+                [~, e(:,i)] = fxrls(xn, d, L, beta, lambda, Sw, Shw, Shx);
             end
         end
-        mse_lms = sum(eLMS,2)/Nexp;
-        mse_mat(c2,c1) = mean(mse_lms);
-        c1 = c1+1;
+        mse = sum(e,2)/Nexp;
+        mse_mat(iL,iMu) = mean(mse);
     end
-    c1 = 1;
-    c2 = c2+1;
 end
 
 % find the value of the lowest mean square error and its index

@@ -142,10 +142,10 @@ ax = gobjects(length(signals), 1);
 peak = -Inf;
 for i = 1:length(signals)
     ax(i) = nexttile(layout);
-    [S, F, T] = spectrogram(signals{i}, hw, np, [], fs);
+    [S, F, ts] = spectrogram(signals{i}, hw, np, [], fs);
     magnitude = 20*log10(abs(S));
     peak = max(peak, max(magnitude(:)));
-    imagesc(ax(i), T, F, magnitude);
+    imagesc(ax(i), ts, F, magnitude);
     set(ax(i), 'YDir', 'normal');
     grid(ax(i), 'off')
     title(ax(i), titles(i));
