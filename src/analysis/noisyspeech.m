@@ -51,10 +51,10 @@ time = T/fs;               % total time of audio
 tv = 0:time/T:time-time/T; % time vector
 
 % define algorithm parameters
-mu_LMS = 0.05;   % LMS and NLMS step size
-delta = 0.1;     % regularization parameter
-beta = 0.997;    % forgetting factor
-lambda = 0.1;    % regularization
+mu_LMS = 0.05;    % LMS and NLMS step size
+delta = 0.1;      % regularization parameter
+beta = 0.997;     % forgetting factor
+lambda = 0.1;     % regularization
 mu_FxLMS = 0.3;   % FxLMS step size
 mu_FxNLMS = 0.09; % FxNLMS step size
 

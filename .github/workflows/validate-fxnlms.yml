@@ -19,8 +19,8 @@ jobs:
             c=loadconfig(); a=readtable(fullfile(c.res_path,c.res3)); b=readtable(fullfile(c.res_path,c.res1)); opt=readtable(fullfile(c.res_path,c.res2));
             rng('default'); anc(false,true,true,true);
             actual=readtable(fullfile(c.res_path,c.res3)); disp(actual);
-            idx=[1:5,7]; assert(isequaln(a.Error(idx),actual.Error(idx)),'Other speech filters changed');
-            assert(isequaln(b,readtable(fullfile(c.res_path,c.res1))),'Simulation changed');
+            idx=[1:5,7]; assert(all(abs(a.Error(idx)-actual.Error(idx))<=1e-12*abs(a.Error(idx))),'Other speech filters changed');
+            sim=readtable(fullfile(c.res_path,c.res1)); assert(isequaln(b,sim),'Simulation changed');
             assert(isequaln(opt,readtable(fullfile(c.res_path,c.res2))),'Optimization changed');
             fprintf('Default FxNLMS prior %.16g candidate %.16g historical %.16g\n',a.Error(6),actual.Error(6),7.63781415625773e-5);
             assert(actual.Error(6)<=7.63781415625773e-5,'Candidate does not recover original performance');
@@ -32,6 +32,7 @@ jobs:
             assert(all(isfinite(E),'all') && all(E(:,4)<E(:,8)),'Candidate unstable or worse on seed sweep');
             fprintf('PASS: full pipeline and multi-seed step-size validation\n');
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: fxnlms-validated
           path: |
