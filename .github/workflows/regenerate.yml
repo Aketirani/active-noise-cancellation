@@ -43,3 +43,5 @@ jobs:
 # Regenerate with single-row legends.
 
 # Shorten legend icons using the supported MATLAB property.
+
+# Use a fixed-width horizontal legend.

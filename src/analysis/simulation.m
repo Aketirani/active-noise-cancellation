@@ -80,17 +80,17 @@ fig1 = plotstyle(1, [1000, 600]);
 plot(1:T,10*log10(mse_w),1:T,10*log10(mse_lms),1:T,10*log10(mse_nlms),1:T,10*log10(mse_rls),...
     1:T,10*log10(mse_fxlms),1:T,10*log10(mse_fxnlms),1:T,10*log10(mse_fxrls))
 lgd = legend('W','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS', 'Location', 'southoutside', 'NumColumns', 7, 'Orientation', 'horizontal', 'Box', 'off', 'FontSize', 11);
-if isprop(lgd, 'IconColumnWidth')
-    lgd.IconColumnWidth = 12;
-end
+drawnow;
+lgd.Units = 'normalized';
+lgd.Position = [0.15, 0.08, 0.70, 0.045];
 title('Simulation Performance'); xlabel('Iterations'); ylabel('MSE (dB)')
 fig2 = plotstyle(2, [1000, 600]);
 plot(1:T,d-yW,1:T,d-yLMS,1:T,d-yNLMS,1:T,d-yRLS,...
     1:T,d-yFxLMS,1:T,d-yFxNLMS,1:T,d-yFxRLS)
 lgd = legend('W','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS', 'Location', 'southoutside', 'NumColumns', 7, 'Orientation', 'horizontal', 'Box', 'off', 'FontSize', 11);
-if isprop(lgd, 'IconColumnWidth')
-    lgd.IconColumnWidth = 12;
-end
+drawnow;
+lgd.Units = 'normalized';
+lgd.Position = [0.15, 0.08, 0.70, 0.045];
 title('Simulation Convergence'); xlabel('Iterations'); ylabel('Error')
 
 % save figures

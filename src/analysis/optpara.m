@@ -96,9 +96,9 @@ title(['Parameter Optimization - ', alg]); xlabel('Step Size'); ylabel('MSE (dB)
 xticks(mu_vec); ylim('padded');
 lgd = legend([strcat('L=', cellstr(num2str(L_vec'))); 'Optimal'], ...
     'Location', 'southoutside', 'NumColumns', 5, 'Orientation', 'horizontal', 'Box', 'off', 'FontSize', 11);
-if isprop(lgd, 'IconColumnWidth')
-    lgd.IconColumnWidth = 12;
-end
+drawnow;
+lgd.Units = 'normalized';
+lgd.Position = [0.15, 0.08, 0.70, 0.045];
 
 % save figure
 print(fig3, fullfile(c.plot_path, c.fig3), '-dpng', '-r150');
