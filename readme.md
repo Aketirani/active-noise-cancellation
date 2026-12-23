@@ -113,8 +113,6 @@ The algorithm parameters can be modified in [src/anc.m](src/anc.m):
 | `alg` | Algorithm type | `'LMS'` |
 | `play` | Audio to play | `'none'` |
 
-For Wiener, RLS and FxRLS, parameter optimization searches filter lengths only; RLS and FxRLS retain the fixed forgetting factor and regularization values.
-
 ## 🧠 Methodology
 
 ### Adaptive Algorithms
