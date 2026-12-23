@@ -50,12 +50,14 @@ cd active-noise-cancellation
 
 Open [run.m](run.m) in MATLAB with the project root as the current folder and press **Run** to launch the graphical user interface.
 
-Select the desired operation:
+Select one or more operations:
 
 - Record audio
 - Simulate adaptive filters
 - Optimize parameters
 - Perform noise reduction
+
+Click **Run Application** to start the selected operations.
 
 ## 📂 Structure
 
@@ -99,7 +101,7 @@ The algorithm parameters can be modified in [src/anc.m](src/anc.m):
 
 | Parameter | Description | Default |
 | --- | --- | --- |
-| `d` | Recording duration | `4` |
+| `d` | Recording duration (seconds) | `4` |
 | `p` | Play recorded audio | `0` |
 | `T` | Number of iterations | `2000` |
 | `N` | Number of experiments | `200` |
@@ -118,7 +120,7 @@ The algorithm parameters can be modified in [src/anc.m](src/anc.m):
   <img src="images/AdaptiveSystem.png" alt="Adaptive noise cancellation system diagram" />
 </p>
 
-The concept of an adaptive system is illustrated above, which comprises an adjustable filter that takes a reference signal input `x(n)` and generates an anti-noise filter output `y(n)`. The objective is to minimize the estimated error `e(n)`, which signifies the difference between the desired response signal `d(n)` and the generated `y(n)`. Once the difference is calculated, the algorithm adapts the filter coefficients based on the difference. In this context, `P(z)` and `W(z)` represent the impulse response of the primary path and the estimated filter weights, respectively.
+The adaptive filter takes the reference signal `x(n)` and generates an output `y(n)`. Its coefficients are adjusted to minimize the error `e(n) = d(n) - y(n)`, where `d(n)` is the desired response. `P(z)` represents the primary path impulse response and `W(z)` represents the estimated filter weights.
 
 ### Filtered Adaptive Algorithms
 
@@ -126,7 +128,9 @@ The concept of an adaptive system is illustrated above, which comprises an adjus
   <img src="images/FilteredSystem.png" alt="Filtered adaptive noise cancellation system diagram" />
 </p>
 
-The above diagram depicts the impulse response filter of the secondary path, denoted by `S(z)`, and its estimated filter, `ˆS(z)`, which compensates for secondary path effects. The impulse response filter of the secondary path can be estimated by inputting a sequence of training data. In order to obtain `S(z)`, the system needs to be tested offline before implementing ANC. One way to achieve this is by utilizing the LMS algorithm and feeding white noise as input to the system. The estimated filter, `ˆS(z)`, is the inverse of the impulse response filter, obtained by transforming the impulse response of the secondary path into the frequency domain, taking its inverse, and then bringing it back into the time domain. Subsequently, the algorithm processes a filtered reference signal input, denoted as `x′(n)`, and computes the estimated error, `e(n)`, which is the difference between the desired response signal, `d(n)`, and the anti-noise filtered output, `y′(n)`.
+The diagram shows the secondary path `S(z)` and its estimated filter `ˆS(z)`, which compensates for secondary path effects. The secondary path is estimated offline using training data, for example by applying LMS to white noise. The estimated filter is described as the inverse of the secondary path impulse response, obtained by transforming it into the frequency domain, taking its inverse and transforming it back to the time domain.
+
+The filtered reference signal `x′(n)` is used in the adaptation process, and the estimated error `e(n)` is calculated from the desired response `d(n)` and filtered output `y′(n)`.
 
 ## 🔁 Flowchart
 
@@ -135,8 +139,6 @@ The above diagram depicts the impulse response filter of the secondary path, den
 </p>
 
 ## 📈 Results
-
-The following plots are from the existing experiments included in the repository.
 
 ### Simulation
 
@@ -152,4 +154,4 @@ The following plots are from the existing experiments included in the repository
 
 ## 💡 Conclusion
 
-Obtaining the most feasible result of the adaptive algorithms is contingent upon identifying the optimal parameter values, which can prove challenging, considering the multitude of variables that must be considered. The selection of the appropriate algorithm hinges on the desired outcome. While filtered adaptive algorithms demonstrate improved error floor performance, their convergence speed is slower when compared to non-filtered adaptive algorithms.
+The choice of adaptive algorithm depends on the desired outcome and parameter selection. Filtered adaptive algorithms achieve lower error floors but converge more slowly than non-filtered adaptive algorithms.
