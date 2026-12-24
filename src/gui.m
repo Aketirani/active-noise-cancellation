@@ -371,20 +371,22 @@ classdef gui < matlab.apps.AppBase
             app.AboutMenu = uimenu(app.UIFigure, 'Text', 'About', ...
                 'MenuSelectedFcn', @(~, ~) app.showAbout());
 
-            layout = uigridlayout(app.UIFigure, [11 1], ...
-                'RowHeight', {150, 24, 22, 48, 22, 48, 30, '1x', 26, 22, 34}, ...
+            layout = uigridlayout(app.UIFigure, [12 1], ...
+                'RowHeight', {36, 106, 32, 22, 48, 22, 48, 30, '1x', 26, 22, 34}, ...
                 'Padding', [16 16 16 16], 'RowSpacing', 8, 'BackgroundColor', [1 1 1], ...
                 'Scrollable', 'on');
 
             if app.UIFigure.Position(4) < 640
-                layout.RowHeight{8} = 100;
+                layout.RowHeight{9} = 100;
             end
 
             if app.UIFigure.Position(3) < 850
                 layout.ColumnWidth = {818};
             end
 
-            % display header image and information
+            % display header title, image and information
+            uilabel(layout, 'Text', 'Active Noise Cancellation', 'FontSize', 22, ...
+                'FontWeight', 'bold', 'HorizontalAlignment', 'center', 'FontColor', [0.12 0.16 0.23]);
             header = uiimage(layout, 'ScaleMethod', 'fit');
             try
                 header.ImageSource = fullfile(app.Config.image_path, app.Config.image1);
@@ -392,7 +394,8 @@ classdef gui < matlab.apps.AppBase
                 warning('Failed to load ANC header image.');
             end
             uilabel(layout, 'Text', 'Evaluate active noise cancellation algorithms using simulations and noisy speech.', ...
-                'WordWrap', 'off', 'HorizontalAlignment', 'center', 'FontColor', [0.25 0.30 0.35]);
+                'WordWrap', 'off', 'HorizontalAlignment', 'center', 'FontSize', 15, ...
+                'FontColor', [0.12 0.16 0.23]);
 
             % execution modes in pipeline order
             uilabel(layout, 'Text', 'Execution Modes', 'FontWeight', 'bold', 'FontSize', 14);
