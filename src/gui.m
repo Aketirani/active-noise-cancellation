@@ -22,6 +22,7 @@ classdef gui < matlab.apps.AppBase
 %   - StageCount        : number of selected stages
 %   - StageIndex        : current stage number
 %   - Config            : configuration struct
+%   - Parameters        : applied execution parameters
 %   - IconPath          : directory containing GUI icons
 %   - OutputTextArea    : area for displaying logs and output
 %   - MainPanel         : persistent execution screen
@@ -50,6 +51,7 @@ classdef gui < matlab.apps.AppBase
         StageCount        double = 0
         StageIndex        double = 0
         Config            struct
+        Parameters        struct
         IconPath          char
         OutputTextArea    matlab.ui.control.TextArea
         MainPanel         matlab.ui.container.Panel
@@ -120,6 +122,134 @@ classdef gui < matlab.apps.AppBase
                        'Description', 'This project explores the applications of ANC methodology through implementation in MATLAB.'; ...
                        'Copyright',   '© 2024'};
             app.showInfo('About', content);
+        end
+
+        % display editable execution parameters
+        function showParameters(app)
+            if app.Running
+                return
+            end
+            page = app.createPage('Parameters');
+            layout = uigridlayout(page, [3 1], 'RowHeight', {'1x', 22, 36}, ...
+                'Padding', [0 0 0 0], 'RowSpacing', 6, 'BackgroundColor', [1 1 1]);
+
+            rows = {
+                'Audio Recording', '', '';
+                'd', 'Recording Duration (s)', 'Length of the audio recording.';
+                'p', 'Play Recording', 'Play the audio after recording.';
+                'Simulation & Noise Reduction', '', '';
+                'T', 'Iterations', 'Number of samples per simulation or optimization experiment.';
+                'N', 'Experiments', 'Number of repeated simulation or optimization experiments.';
+                'L', 'Filter Length', 'Number of adaptive filter coefficients.';
+                'Parameter Optimization', '', '';
+                'alg', 'Algorithm', 'Algorithm to optimize.';
+                'L_vec', 'Filter Lengths', 'Candidate filter lengths (comma separated).';
+                'mu_vec', 'Step Sizes', 'Candidate step sizes (LMS and NLMS variants only).';
+                'Audio Playback', '', '';
+                'play', 'Playback Signal', 'Signal to play after noise reduction.'
+            };
+            heights = repmat({44}, 1, size(rows, 1));
+            heights(cellfun('isempty', rows(:, 2))) = {24};
+            form = uigridlayout(layout, [size(rows, 1) 2], ...
+                'RowHeight', heights, 'ColumnWidth', {'1x', 240}, ...
+                'Padding', [8 4 8 4], 'RowSpacing', 4, 'Scrollable', 'on', ...
+                'BackgroundColor', [0.94 0.96 0.98]);
+
+            message = uilabel(layout, 'Text', 'Changes take effect when you click Apply.', ...
+                'FontColor', [0.25 0.30 0.35], 'HorizontalAlignment', 'center');
+            fields = struct();
+            for i = 1:size(rows, 1)
+                key = rows{i, 1};
+                if isempty(rows{i, 2})
+                    heading = uilabel(form, 'Text', key, 'FontWeight', 'bold', ...
+                        'FontSize', 14, 'FontColor', [0.20 0.36 0.50]);
+                    heading.Layout.Row = i;
+                    heading.Layout.Column = [1 2];
+                    continue
+                end
+                info = uigridlayout(form, [2 1], 'RowHeight', {18, '1x'}, ...
+                    'Padding', [0 0 0 0], 'RowSpacing', 0, 'BackgroundColor', form.BackgroundColor);
+                info.Layout.Row = i;
+                info.Layout.Column = 1;
+                uilabel(info, 'Text', rows{i, 2}, 'FontWeight', 'bold');
+                uilabel(info, 'Text', rows{i, 3}, 'FontSize', 11, ...
+                    'WordWrap', 'on', 'FontColor', [0.25 0.30 0.35]);
+                switch key
+                    case 'p'
+                        field = uidropdown(form, 'Items', {'Off', 'On'}, 'ItemsData', [0 1]);
+                    case 'alg'
+                        field = uidropdown(form, ...
+                            'Items', {'Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'}, ...
+                            'ItemsData', {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'});
+                    case 'play'
+                        field = uidropdown(form, 'Items', {'None', 'Speech', 'Noise', 'Noisy Speech', ...
+                            'Ideal Noise-Free', 'Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'}, ...
+                            'ItemsData', {'none', 's', 'fx', 'd', 'dfx', 'w', 'lms', 'nlms', 'rls', 'fxlms', 'fxnlms', 'fxrls'});
+                    case {'L_vec', 'mu_vec'}
+                        field = uieditfield(form, 'text');
+                    otherwise
+                        field = uieditfield(form, 'numeric');
+                end
+                field.Layout.Row = i;
+                field.Layout.Column = 2;
+                field.Tooltip = rows{i, 3};
+                field.ValueChangedFcn = @(~, ~) set(message, 'Text', 'Changes not applied.');
+                fields.(key) = field;
+            end
+            app.fillParameters(fields, app.Parameters);
+
+            buttons = uigridlayout(layout, [1 2], 'ColumnWidth', {'1x', '1x'}, ...
+                'Padding', [0 0 0 0], 'BackgroundColor', [1 1 1]);
+            uibutton(buttons, 'Text', 'Restore Defaults', 'BackgroundColor', [0.96 0.97 0.98], ...
+                'FontColor', [0.20 0.36 0.50], ...
+                'ButtonPushedFcn', @(~, ~) app.restoreParameters(fields, message));
+            uibutton(buttons, 'Text', 'Apply', 'BackgroundColor', [0.16 0.45 0.27], ...
+                'FontColor', [1 1 1], 'FontWeight', 'bold', ...
+                'ButtonPushedFcn', @(~, ~) app.applyParameters(fields, message));
+        end
+
+        % populate parameter fields using current or default values
+        function fillParameters(~, fields, values)
+            names = fieldnames(fields);
+            for i = 1:numel(names)
+                name = names{i};
+                value = values.(name);
+                if any(strcmp(name, {'L_vec', 'mu_vec'}))
+                    value = strrep(erase(mat2str(value), {'[', ']'}), ' ', ', ');
+                end
+                fields.(name).Value = value;
+            end
+        end
+
+        % restore defaults in the form without applying them
+        function restoreParameters(app, fields, message)
+            app.fillParameters(fields, parameters());
+            message.Text = 'Defaults restored. Click Apply to use them.';
+        end
+
+        % validate and apply parameters for subsequent runs
+        function applyParameters(app, fields, message)
+            try
+                values = struct();
+                names = fieldnames(fields);
+                for i = 1:numel(names)
+                    name = names{i};
+                    value = fields.(name).Value;
+                    if any(strcmp(name, {'L_vec', 'mu_vec'}))
+                        value = strtrim(value);
+                        if startsWith(value, '[') && endsWith(value, ']')
+                            value = strtrim(value(2:end-1));
+                        end
+                        value = str2double(regexp(value, '[,\s]+', 'split'));
+                    end
+                    values.(name) = value;
+                end
+                app.Parameters = parameters(values);
+                message.Text = 'Parameters applied.';
+            catch ME
+                message.Text = 'Parameters not applied.';
+                uialert(app.UIFigure, ME.message, 'Invalid Parameters', 'Icon', 'error');
+            end
         end
 
         % display configured plots in numerical order
@@ -245,7 +375,7 @@ classdef gui < matlab.apps.AppBase
                 app.setRunning(true);
                 app.Config = loadconfig();
                 anc(modes(1), modes(2), modes(3), modes(4), ...
-                    @(message) app.reportProgress(message), @() app.checkStop());
+                    @(message) app.reportProgress(message), @() app.checkStop(), app.Parameters);
                 app.StopAppButton.Enable = 'off';
                 app.setProgress(app.StageCount);
                 app.StageLabel.Text = sprintf('%d/%d Stages Completed', app.StageCount, app.StageCount);
@@ -396,6 +526,7 @@ classdef gui < matlab.apps.AppBase
             app.UIFigure = windowstyle('ANC GUI', [760 650]);
             app.UIFigure.CloseRequestFcn = @(~, ~) app.closeApplication();
             app.Config = loadconfig();
+            app.Parameters = parameters();
             app.IconPath = fullfile(app.Config.image_path, 'icons');
             minimum = min([740 640], app.UIFigure.Position(3:4));
             app.AboutMenu = uimenu(app.UIFigure, 'Text', 'About', ...
@@ -452,12 +583,12 @@ classdef gui < matlab.apps.AppBase
 
             % navigation for project resources
             section = app.createSection(layout, 'Project Resources');
-            navigation = uigridlayout(section, [1 3], 'Padding', [0 0 0 0], ...
-                'ColumnWidth', {'1x', '1x', '1x'}, 'BackgroundColor', section.BackgroundColor);
-            names = {'Data', 'Results', 'Plots'};
-            menuIcons = {'data.svg', 'results.svg', 'plots.svg'};
-            callbacks = {@(~, ~) app.showDataDescriptions(), @(~, ~) app.showResults(), ...
-                @(~, ~) app.showVisuals()};
+            navigation = uigridlayout(section, [1 4], 'Padding', [0 0 0 0], ...
+                'ColumnWidth', {'1x', '1x', '1x', '1x'}, 'BackgroundColor', section.BackgroundColor);
+            names = {'Data', 'Parameters', 'Results', 'Plots'};
+            menuIcons = {'data.svg', 'parameters.svg', 'results.svg', 'plots.svg'};
+            callbacks = {@(~, ~) app.showDataDescriptions(), @(~, ~) app.showParameters(), ...
+                @(~, ~) app.showResults(), @(~, ~) app.showVisuals()};
             for i = 1:numel(names)
                 app.NavigationButtons(i) = uibutton(navigation, 'Text', names{i}, ...
                     'Icon', fullfile(app.IconPath, menuIcons{i}), 'IconAlignment', 'top', ...
