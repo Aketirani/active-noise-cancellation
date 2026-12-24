@@ -39,6 +39,8 @@ beta = 0.997;    % forgetting factor
 lambda = 0.1;    % regularization
 mu_FxLMS = 0.1;  % FxLMS step size
 mu_FxNLMS = 0.3; % FxNLMS step size
+Sw = Pw*0.9;     % secondary path weights
+mu_wn = 0.1;     % secondary path step size
 
 % compute mean square error for all experiments
 for i = 1:N
@@ -48,20 +50,18 @@ for i = 1:N
     d = filter(Pw,1,xn); % filtered white noise d(n)
 
     % LMS on white noise used for filtered algorithms
-    Sw = Pw*0.9;          % secondary path weights
     wn = randn(T,1);      % white noise
     yn = filter(Sw,1,wn); % desired signal
-    mu_wn = 0.1;          % step size
-    [~, ~, Shw, Shx] = lms(wn, yn, L, mu_wn);
+    [~, ~, Shw, Shx] = lms(wn, yn, L, mu_wn, checkpoint);
 
     % algorithms
     [yW, eW] = wiener(xn, d, L);
-    [yLMS, eLMS] = lms(xn, d, L, mu_LMS);
-    [yNLMS, eNLMS] = nlms(xn, d, L, mu_NLMS, delta);
-    [yRLS, eRLS] = rls(xn, d, L, beta, lambda);
-    [yFxLMS, eFxLMS] = fxlms(xn, d, L, mu_FxLMS, Sw, Shw, Shx);
-    [yFxNLMS, eFxNLMS] = fxnlms(xn, d, L, mu_FxNLMS, Sw, Shw, Shx, delta);
-    [yFxRLS, eFxRLS] = fxrls(xn, d, L, beta, lambda, Sw, Shw, Shx);
+    [yLMS, eLMS] = lms(xn, d, L, mu_LMS, checkpoint);
+    [yNLMS, eNLMS] = nlms(xn, d, L, mu_NLMS, delta, checkpoint);
+    [yRLS, eRLS] = rls(xn, d, L, beta, lambda, checkpoint);
+    [yFxLMS, eFxLMS] = fxlms(xn, d, L, mu_FxLMS, Sw, Shw, Shx, checkpoint);
+    [yFxNLMS, eFxNLMS] = fxnlms(xn, d, L, mu_FxNLMS, Sw, Shw, Shx, delta, checkpoint);
+    [yFxRLS, eFxRLS] = fxrls(xn, d, L, beta, lambda, Sw, Shw, Shx, checkpoint);
     errors = errors+[eW,eLMS,eNLMS,eRLS,eFxLMS,eFxNLMS,eFxRLS];
 end
 
@@ -69,6 +69,7 @@ checkpoint();
 
 % compute average mean square error for all experiments
 mse = errors/N;
+assert(all(isfinite(mse(:))), 'Simulation produced nonfinite errors. Review the filter parameters.');
 
 % create table
 methods = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
@@ -107,4 +108,5 @@ plotlegend(ax);
 
 % save figures
 exportgraphics(fig1, fullfile(c.plot_path, c.fig1), 'Resolution', 150, 'Padding', 'figure');
+checkpoint();
 exportgraphics(fig2, fullfile(c.plot_path, c.fig2), 'Resolution', 150, 'Padding', 'figure');

@@ -52,7 +52,7 @@ To update an existing clone, run `git pull --ff-only` from the project directory
 
 ## 🚀 Execution
 
-Open [run.m](run.m) in MATLAB and press **Run** to launch the graphical user interface.
+Set the MATLAB current folder to the repository root, open [run.m](run.m) and press **Run** to launch the graphical user interface.
 
 ### Execution Modes
 
@@ -77,7 +77,7 @@ Recording requires a microphone. Click **Record Audio** to check device availabi
 
 Resources open within the same application window. Select **Back** to return to the execution screen without losing selections or log output. Plots are saved in the background without opening separate figure windows.
 
-In **Parameters**, review the descriptions and current values, then select **Apply** to validate and use the settings for subsequent runs. **Restore Defaults** resets the form; select **Apply** to confirm. Unapplied changes are discarded when returning to the execution screen. Parameters are logged with each run and retained in the GUI session without modifying configuration files. Optimization reports the best candidate without automatically changing the active settings.
+In **Parameters**, review the descriptions and current values, then select **Apply** to validate and use the settings for subsequent runs. **Restore Defaults** resets the form; select **Apply** to confirm. Unapplied changes are discarded when returning to the execution screen. Parameters are logged with each run and retained in the GUI session without modifying configuration files. Identical settings and selected modes use the same random seed. Results and plots display their file modification times. Optimization reports the best candidate without automatically changing the active settings.
 
 ## 📂 Structure
 
@@ -108,7 +108,8 @@ active-noise-cancellation/
 | `data/speech.mat` | Speech signal |
 | `data/noise.mat` | Noise signal |
 | `data/bpir.mat` | Primary path impulse response |
-| `data/rec.mat` | Recorded audio, which can be updated by the user |
+| `data/rec.mat` | Bundled example recording |
+| `data/recording.mat` | Personal recording, generated locally and ignored by Git |
 
 The noise reference `x(n)` should be uncorrelated with the speech signal, otherwise the adaptive algorithms may inadvertently remove portions of the speech. The speech signal contributes to the desired response `d(n)`; the primary path impulse response `P(z)` is derived from `bpir.mat`.
 
@@ -126,7 +127,7 @@ Execution parameters can be modified directly in the GUI. Defaults and validatio
 | `N` | Number of experiments | `200` |
 | `L` | Filter length | `10` |
 | `L_vec` | Filter length vector | `[10, 12, 14, 16]` |
-| `mu_vec` | Step size vector | `[0.01, 0.03, 0.05, 0.08, 0.1]` |
+| `mu_vec` | Step size vector | `[0.01, 0.03, 0.05, 0.07, 0.1]` |
 | `alg` | Optimization algorithm | `'LMS'` |
 | `play` | Audio to play | `'none'` |
 
@@ -163,6 +164,8 @@ The filtered reference signal `x′(n)` is used in the adaptation process, and t
 <p align="center">
   <img src="plots/SimulationPerformance.png" alt="Simulated adaptive filter performance comparison" width="750" height="450" />
 </p>
+
+The simulation performance averages all experiments; the convergence plot shows the final experiment.
 
 ### Noisy Speech
 

@@ -37,7 +37,9 @@ validateattributes(Pw, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
 Pw = Pw(:);
 
 % initialize parameters
-usesMu = any(strcmpi(alg, {'lms', 'nlms', 'fxlms', 'fxnlms'}));
+algorithm = lower(alg);
+usesMu = any(strcmp(algorithm, {'lms', 'nlms', 'fxlms', 'fxnlms'}));
+usesFx = startsWith(algorithm, 'fx');
 if usesMu
     validateattributes(mu_vec, {'numeric'}, {'vector', 'real', 'positive', 'finite', 'nonempty'});
     mu_vec = mu_vec(:)';
@@ -50,6 +52,8 @@ mse_mat = inf(length(L_vec),length(mu_vec));
 delta = 0.01; % regularization parameter
 beta = 0.997; % forgetting factor
 lambda = 0.1; % regularization
+Sw = Pw*0.9;  % secondary path weights
+mu_wn = 0.1;  % secondary path step size
 
 % compute mean square error for all experiments
 for iL = 1:length(L_vec)
@@ -65,29 +69,27 @@ for iL = 1:length(L_vec)
 
             % LMS on white noise used for filtered algorithms
             wn = randn(T,1); % preserve the random sequence for all algorithms
-            if startsWith(lower(alg),'fx')
-                Sw = Pw*0.9;          % secondary path weights
+            if usesFx
                 yn = filter(Sw,1,wn); % desired signal
-                mu_wn = 0.1;          % step size
-                [~, ~, Shw, Shx] = lms(wn, yn, L, mu_wn);
+                [~, ~, Shw, Shx] = lms(wn, yn, L, mu_wn, checkpoint);
             end
 
             % algorithms
-            switch lower(alg)
+            switch algorithm
                 case 'w'
                     [~, e] = wiener(xn, d, L);
                 case 'lms'
-                    [~, e] = lms(xn, d, L, mu);
+                    [~, e] = lms(xn, d, L, mu, checkpoint);
                 case 'nlms'
-                    [~, e] = nlms(xn, d, L, mu, delta);
+                    [~, e] = nlms(xn, d, L, mu, delta, checkpoint);
                 case 'rls'
-                    [~, e] = rls(xn, d, L, beta, lambda);
+                    [~, e] = rls(xn, d, L, beta, lambda, checkpoint);
                 case 'fxlms'
-                    [~, e] = fxlms(xn, d, L, mu, Sw, Shw, Shx);
+                    [~, e] = fxlms(xn, d, L, mu, Sw, Shw, Shx, checkpoint);
                 case 'fxnlms'
-                    [~, e] = fxnlms(xn, d, L, mu, Sw, Shw, Shx, delta);
+                    [~, e] = fxnlms(xn, d, L, mu, Sw, Shw, Shx, delta, checkpoint);
                 case 'fxrls'
-                    [~, e] = fxrls(xn, d, L, beta, lambda, Sw, Shw, Shx);
+                    [~, e] = fxrls(xn, d, L, beta, lambda, Sw, Shw, Shx, checkpoint);
             end
             errors = errors+e;
         end
@@ -95,9 +97,9 @@ for iL = 1:length(L_vec)
             candidate = mean(errors/Nexp);
             if isfinite(candidate), mse_mat(iL,iMu) = candidate; end
         end
+        progress(sprintf('Parameter Combinations Completed: %d/%d', ...
+            (iL-1)*length(mu_vec)+iMu, numel(mse_mat)));
     end
-    progress(sprintf('Parameter Combinations Completed: %d/%d', ...
-        iL*length(mu_vec), numel(mse_mat)));
 end
 
 checkpoint();
@@ -125,12 +127,14 @@ if usesMu
         plot(ax, mu_vec,10*log10(mse_mat(i,:)), '-o', 'MarkerSize', 4); hold(ax, 'on')
     end
     plot(ax, opt_mu,10*log10(max(mse_min,realmin)), 'ko', 'MarkerSize', 9, 'LineWidth', 2)
-    xlabel(ax, 'Step Size'); xticks(ax, sort(unique(mu_vec)));
+    xlabel(ax, 'Step Size');
+    if numel(mu_vec) <= 10, xticks(ax, sort(unique(mu_vec))); end
     labels = [strcat('L=', cellstr(num2str(L_vec'))); 'Optimal'];
 else
     plot(ax, L_vec,10*log10(mse_mat), '-o', 'MarkerSize', 4); hold(ax, 'on')
     plot(ax, opt_L,10*log10(max(mse_min,realmin)), 'ko', 'MarkerSize', 9, 'LineWidth', 2)
-    xlabel(ax, 'Filter Length'); xticks(ax, sort(unique(L_vec)));
+    xlabel(ax, 'Filter Length');
+    if numel(L_vec) <= 10, xticks(ax, sort(unique(L_vec))); end
     labels = {'MSE', 'Optimal'};
 end
 hold(ax, 'off')

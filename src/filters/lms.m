@@ -1,11 +1,12 @@
-function [yhat, se, w, xn] = lms(x, y, L, mu)
+function [yhat, se, w, xn] = lms(x, y, L, mu, checkpoint)
 % Performs the Least Mean Squares (LMS) algorithm
 %
 % Inputs:
-%   x  : [Nx1] input signal
-%   y  : [Nx1] desired signal
-%   L  : [1x1] filter length (positive integer)
-%   mu : [1x1] step size (positive scalar)
+%   x          : [Nx1] input signal
+%   y          : [Nx1] desired signal
+%   L          : [1x1] filter length (positive integer)
+%   mu         : [1x1] step size (positive scalar)
+%   checkpoint : [function handle] optional cancellation callback
 %
 % Outputs:
 %   yhat : [Nx1] filter output
@@ -25,6 +26,9 @@ xn = zeros(L,1);
 
 % perform algorithm
 for n = 1:length(y)
+    if nargin >= 5 && mod(n, 1024) == 0
+        checkpoint();
+    end
     xn = [x(n); xn(1:L-1)]; % shift input signal
     yhat(n) = w'*xn;        % get filter output
     e(n) = y(n)-yhat(n);    % calculate error
@@ -32,4 +36,6 @@ for n = 1:length(y)
 end
 
 % calculate squared error
-se = e.^2;
+if nargout > 1
+    se = e.^2;
+end

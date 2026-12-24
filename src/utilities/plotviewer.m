@@ -48,6 +48,8 @@ parent.Visible = 'on';
         counter.Text = sprintf('Plot %d of %d', figIndex, numPlots);
         try
             plotImage.ImageSource = imread(files{figIndex});
+            info = dir(files{figIndex});
+            counter.Text = sprintf('Plot %d of %d | File Updated: %s', figIndex, numPlots, info.date);
         catch
             plotImage.ImageSource = '';
             counter.Text = sprintf('Plot %d of %d - Unavailable', figIndex, numPlots);

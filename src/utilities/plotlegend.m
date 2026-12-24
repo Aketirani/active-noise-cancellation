@@ -12,6 +12,12 @@ if nargin < 2
     end
 end
 
+% use a wrapped native legend for unusually large custom grids
+if numel(labels) > 7 || any(strlength(string(labels)) > 9)
+    legend(ax, lines, labels, 'Location', 'southoutside', 'NumColumns', min(5,numel(labels)));
+    return
+end
+
 % reserve space below the plot for an evenly spaced legend
 fig = ancestor(ax, 'figure');
 set(ax, 'Units', 'normalized', 'Position', [0.13, 0.22, 0.775, 0.71]);

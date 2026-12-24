@@ -19,6 +19,7 @@ assert(isscalar(p) && (p == 0 || p == 1), 'play must be 0 or 1.');
 fs = c.fs; % sample rate
 bits = 16; % bits per sample
 mono = 1;  % audio channels
+assert(audiodevinfo(1) > 0, 'No audio input device found on this system.');
 recObj = audiorecorder(fs, bits, mono);
 
 % record
@@ -40,9 +41,15 @@ disp('Recording Finished.');
 % save recording
 rec = getaudiodata(recObj);
 rec = rec(1:min(end, round(d*fs)));
+validateattributes(rec, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
+assert(numel(rec) >= 2, 'Recording must contain at least two samples.');
 save(fullfile(c.data_path, c.data4), 'rec');
 
 % play recording
 if p == 1
-    sound(rec, fs);
+    try
+        sound(rec, fs);
+    catch ME
+        warning('Audio playback unavailable: %s', ME.message);
+    end
 end

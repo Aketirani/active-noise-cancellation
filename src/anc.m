@@ -1,4 +1,4 @@
-function anc(rec_mode, sim_mode, optpara_mode, ns_mode, progress, checkpoint, params)
+function anc(rec_mode, sim_mode, optpara_mode, ns_mode, progress, checkpoint, params, c)
 % Active noise cancellation using filtered adaptive algorithms
 %
 % Inputs:
@@ -9,6 +9,7 @@ function anc(rec_mode, sim_mode, optpara_mode, ns_mode, progress, checkpoint, pa
 %   progress     : [function handle] optional callback for status messages
 %   checkpoint   : [function handle] optional cancellation callback
 %   params       : [struct] optional execution parameters (defaults in parameters.m)
+%   c            : [struct] optional configuration (defaults in config.txt)
 
 if nargin < 5
     progress = @(~) [];
@@ -25,7 +26,9 @@ set(groot, 'DefaultFigureVisible', 'off');
 log_file = -1;
 try
     % read config
-    c = loadconfig();
+    if nargin < 8
+        c = loadconfig();
+    end
 
     % create output directories
     if ~isfolder(c.log_path), mkdir(c.log_path); end
@@ -72,6 +75,10 @@ try
 
     % run record audio
     if rec_mode == true
+        if ns_mode
+            assert(round(params.d*c.fs) >= max(2, params.L), ...
+                'Recording duration is too short for the selected filter length.');
+        end
         report('Running Record Audio...');
         src = recorder(params.d, c, params.p, checkpoint);
     end
