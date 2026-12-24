@@ -27,7 +27,7 @@
 
 ## 🔍 Overview
 
-Active Noise Cancellation (ANC) uses adaptive signal processing to reduce unwanted noise by generating an opposing signal. This project explores the implementation and evaluation of ANC systems in MATLAB using simulated signals and noisy speech.
+Active Noise Cancellation (ANC) uses adaptive signal processing to reduce unwanted noise by generating an opposing signal. This project implements and evaluates ANC algorithms in MATLAB using simulated signals and noisy speech. It is a simulation-based study, not a real-time physical ANC system.
 
 - Adaptive algorithms: LMS, NLMS and RLS.
 - Filtered adaptive algorithms: FxLMS, FxNLMS and FxRLS.
@@ -60,7 +60,7 @@ Select one or more modes. Selected modes are highlighted.
 
 - **Record Audio** — record speech from a microphone.
 - **Simulate Filters** — compare adaptive filter performance.
-- **Optimize Parameters** — evaluate filter lengths and step sizes.
+- **Optimize Parameters** — evaluate filter lengths and, where applicable, step sizes.
 - **Noise Reduction** — reduce noise in speech or recorded audio.
 
 Click **Run** to start a new execution and **Stop** to cancel at the next safe point. The execution log, elapsed time and progress bar track progress. Use the trash icon to clear the displayed log.
@@ -137,6 +137,13 @@ Execution parameters can be modified directly in the GUI. Defaults and validatio
 
 See [Mathematical Formulation](docs/algorithms.md) for the equations, assumptions and validation of all seven filters.
 
+To run the independent filter validation from the repository root in MATLAB:
+
+```matlab
+addpath('tests');
+validatefilters
+```
+
 ### Adaptive Algorithms
 
 <p align="center">
@@ -151,7 +158,7 @@ The adaptive filter takes the reference signal `x(n)` and generates an output `y
   <img src="assets/FilteredSystem.svg" alt="Filtered adaptive noise cancellation system diagram" width="600" height="350" />
 </p>
 
-The diagram shows the secondary path `S(z)` and its estimated filter `ˆS(z)`, which compensates for secondary path effects. The secondary path is estimated offline using training data, for example by applying LMS to white noise. The estimated filter models the secondary path directly.
+The diagram shows the secondary path `S(z)` and its estimate, which accounts for secondary path effects during adaptation. In these experiments, `S(z) = 0.9P(z)` is a simulated path, estimated offline using LMS and white-noise training data. Results depend on the modeled paths and selected parameters.
 
 The filtered reference signal `x′(n)` is used in the adaptation process, and the estimated error `e(n)` is calculated from the desired response `d(n)` and filtered output `y′(n)`.
 
