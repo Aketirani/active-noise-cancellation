@@ -9,12 +9,16 @@ function plotviewer(window, files)
 layout = uigridlayout(window, [3 1], 'RowHeight', {'1x', 24, 34}, ...
     'Padding', [15 15 15 15], 'BackgroundColor', [1 1 1]);
 plotImage = uiimage(layout, 'ScaleMethod', 'fit');
-counter = uilabel(layout, 'HorizontalAlignment', 'center');
+counter = uilabel(layout, 'HorizontalAlignment', 'center', ...
+    'FontColor', [0.25 0.30 0.35]);
 nav = uigridlayout(layout, [1 3], 'Padding', [0 0 0 0], ...
     'ColumnWidth', {'1x', '1x', '1x'}, 'BackgroundColor', [1 1 1]);
 previous = uibutton(nav, 'Text', 'Previous', 'ButtonPushedFcn', @(~, ~) showImage(-1));
 next = uibutton(nav, 'Text', 'Next', 'ButtonPushedFcn', @(~, ~) showImage(1));
-uibutton(nav, 'Text', 'Close', 'ButtonPushedFcn', @(~, ~) close(window));
+uibutton(nav, 'Text', 'Close', 'BackgroundColor', [0.93 0.94 0.95], ...
+    'ButtonPushedFcn', @(~, ~) close(window));
+
+set([previous, next], 'BackgroundColor', [0.93 0.94 0.95]);
 
 % initialize plot navigation
 figIndex = 1;
