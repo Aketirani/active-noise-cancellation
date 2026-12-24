@@ -30,6 +30,10 @@ assert(ischar(p.alg) && isrow(p.alg) && any(strcmpi(p.alg, ...
 assert(ischar(p.play) && isrow(p.play) && any(strcmpi(p.play, ...
     {'none', 's', 'fx', 'd', 'dfx', 'w', 'lms', 'nlms', 'rls', 'fxlms', 'fxnlms', 'fxrls'})), 'Invalid playback signal.');
 
+if any(strcmpi(p.alg, {'NLMS', 'FxNLMS'}))
+    assert(all(p.mu_vec < 2), 'Normalized LMS step sizes must be less than 2.');
+end
+
 p.L_vec = p.L_vec(:)';
 p.mu_vec = p.mu_vec(:)';
 end

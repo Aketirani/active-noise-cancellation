@@ -74,7 +74,7 @@ Sw = Pw*0.9;          % secondary path weights
 wn = randn(T,1);      % white noise
 yn = filter(Sw,1,wn); % desired signal
 mu_wn = 0.1;          % step size
-[~, ~, Shw, Shx] = lms(wn, yn, L, mu_wn, checkpoint);
+[~, ~, Shw] = lms(wn, yn, L, mu_wn, checkpoint);
 
 % algorithms
 checkpoint();
@@ -86,11 +86,11 @@ yNLMS = nlms(x, d, L, mu_LMS, delta, checkpoint);
 checkpoint();
 yRLS = rls(x, d, L, beta, lambda, checkpoint);
 checkpoint();
-yFxLMS = fxlms(x, d, L, mu_FxLMS, Sw, Shw, Shx, checkpoint);
+yFxLMS = fxlms(x, d, L, mu_FxLMS, Sw, Shw, [], checkpoint);
 checkpoint();
-yFxNLMS = fxnlms(x, d, L, mu_FxNLMS, Sw, Shw, Shx, delta, checkpoint);
+yFxNLMS = fxnlms(x, d, L, mu_FxNLMS, Sw, Shw, [], delta, checkpoint);
 checkpoint();
-yFxRLS = fxrls(x, d, L, beta, lambda, Sw, Shw, Shx, checkpoint);
+yFxRLS = fxrls(x, d, L, beta, lambda, Sw, Shw, [], checkpoint);
 
 checkpoint();
 

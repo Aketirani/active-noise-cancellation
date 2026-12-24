@@ -52,16 +52,16 @@ for i = 1:N
     % LMS on white noise used for filtered algorithms
     wn = randn(T,1);      % white noise
     yn = filter(Sw,1,wn); % desired signal
-    [~, ~, Shw, Shx] = lms(wn, yn, L, mu_wn, checkpoint);
+    [~, ~, Shw] = lms(wn, yn, L, mu_wn, checkpoint);
 
     % algorithms
     [yW, eW] = wiener(xn, d, L);
     [yLMS, eLMS] = lms(xn, d, L, mu_LMS, checkpoint);
     [yNLMS, eNLMS] = nlms(xn, d, L, mu_NLMS, delta, checkpoint);
     [yRLS, eRLS] = rls(xn, d, L, beta, lambda, checkpoint);
-    [yFxLMS, eFxLMS] = fxlms(xn, d, L, mu_FxLMS, Sw, Shw, Shx, checkpoint);
-    [yFxNLMS, eFxNLMS] = fxnlms(xn, d, L, mu_FxNLMS, Sw, Shw, Shx, delta, checkpoint);
-    [yFxRLS, eFxRLS] = fxrls(xn, d, L, beta, lambda, Sw, Shw, Shx, checkpoint);
+    [yFxLMS, eFxLMS] = fxlms(xn, d, L, mu_FxLMS, Sw, Shw, [], checkpoint);
+    [yFxNLMS, eFxNLMS] = fxnlms(xn, d, L, mu_FxNLMS, Sw, Shw, [], delta, checkpoint);
+    [yFxRLS, eFxRLS] = fxrls(xn, d, L, beta, lambda, Sw, Shw, [], checkpoint);
     errors = errors+[eW,eLMS,eNLMS,eRLS,eFxLMS,eFxNLMS,eFxRLS];
 end
 

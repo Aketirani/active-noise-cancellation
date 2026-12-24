@@ -42,6 +42,9 @@ usesMu = any(strcmp(algorithm, {'lms', 'nlms', 'fxlms', 'fxnlms'}));
 usesFx = startsWith(algorithm, 'fx');
 if usesMu
     validateattributes(mu_vec, {'numeric'}, {'vector', 'real', 'positive', 'finite', 'nonempty'});
+    if any(strcmp(algorithm, {'nlms', 'fxnlms'}))
+        assert(all(mu_vec < 2), 'Normalized LMS step sizes must be less than 2.');
+    end
     mu_vec = mu_vec(:)';
 else
     mu_vec = NaN;
@@ -71,7 +74,7 @@ for iL = 1:length(L_vec)
             wn = randn(T,1); % preserve the random sequence for all algorithms
             if usesFx
                 yn = filter(Sw,1,wn); % desired signal
-                [~, ~, Shw, Shx] = lms(wn, yn, L, mu_wn, checkpoint);
+                [~, ~, Shw] = lms(wn, yn, L, mu_wn, checkpoint);
             end
 
             % algorithms
@@ -85,11 +88,11 @@ for iL = 1:length(L_vec)
                 case 'rls'
                     [~, e] = rls(xn, d, L, beta, lambda, checkpoint);
                 case 'fxlms'
-                    [~, e] = fxlms(xn, d, L, mu, Sw, Shw, Shx, checkpoint);
+                    [~, e] = fxlms(xn, d, L, mu, Sw, Shw, [], checkpoint);
                 case 'fxnlms'
-                    [~, e] = fxnlms(xn, d, L, mu, Sw, Shw, Shx, delta, checkpoint);
+                    [~, e] = fxnlms(xn, d, L, mu, Sw, Shw, [], delta, checkpoint);
                 case 'fxrls'
-                    [~, e] = fxrls(xn, d, L, beta, lambda, Sw, Shw, Shx, checkpoint);
+                    [~, e] = fxrls(xn, d, L, beta, lambda, Sw, Shw, [], checkpoint);
             end
             errors = errors+e;
         end
