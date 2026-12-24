@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="650" height="124" viewBox="0 42 650 124" role="img" aria-labelledby="title description">
+  <title id="title">Active Noise Cancellation</title>
+  <desc id="description">Conceptual illustration of a noisy waveform passing through adaptive filtering to produce a cleaner signal.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#334155"/></marker>
+  </defs>
+  <rect y="42" width="650" height="124" rx="12" fill="#FFFFFF"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <rect x="13" y="44" width="190" height="120" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect x="238" y="44" width="174" height="120" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect x="447" y="44" width="190" height="120" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <g fill="#1E293B" font-size="13" font-weight="600" text-anchor="middle">
+      <text x="108" y="65">Noisy Input</text>
+      <text x="325" y="65">Adaptive Filter</text>
+      <text x="542" y="65">Reduced Noise</text>
+    </g>
+    <g fill="none" stroke="#CBD5E1" stroke-width="1">
+      <path d="M28 117 H188 M462 117 H622" stroke-dasharray="4 4"/>
+    </g>
+    <path d="M28 117 L32 106 L36 129 L40 88 L44 103 L48 78 L52 96 L56 85 L60 113 L64 96 L68 129 L72 117 L76 148 L80 135 L84 153 L88 126 L92 143 L96 116 L100 105 L104 125 L108 84 L112 96 L116 74 L120 92 L124 80 L128 104 L132 94 L136 125 L140 113 L144 153 L148 132 L152 147 L156 125 L160 139 L164 109 L168 124 L172 98 L176 113 L180 101 L184 126 L188 117" stroke="#DC4C4C" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M462 117 C469 115 471 95 482 95 S495 139 509 139 S524 95 537 95 S551 139 565 139 S578 95 592 95 S605 136 615 127 L622 117" fill="none" stroke="#229454" stroke-width="2.6" stroke-linecap="round"/>
+    <g stroke="#334155" stroke-width="2" fill="none" stroke-linecap="round" marker-end="url(#arrow)">
+      <path d="M208 111 H232"/>
+      <path d="M417 111 H441"/>
+    </g>
+    <g fill="#FFFFFF" stroke="#CA8A04" stroke-width="1.5">
+      <rect x="270" y="82" width="110" height="64" rx="6"/>
+      <path d="M282 98 H368 M282 114 H368 M282 130 H368" stroke="#D6B66C"/>
+    </g>
+    <g fill="#CA8A04">
+      <circle cx="307" cy="98" r="4.5"/>
+      <circle cx="344" cy="114" r="3.5"/>
+      <circle cx="326" cy="130" r="3.5"/>
+    </g>
+  </g>
+</svg>

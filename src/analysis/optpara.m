@@ -1,21 +1,29 @@
-function [opt_L, opt_mu] = optpara(T, Nexp, L_vec, mu_vec, Pw, alg, c)
+function [opt_L, opt_mu] = optpara(T, Nexp, L_vec, mu_vec, Pw, alg, c, checkpoint, progress)
 % Finds the optimal filter length and applicable step size
 %
 % Inputs:
-%   T      : [1x1] number of iterations (positive integer)
-%   Nexp   : [1x1] number of experiments (positive integer)
-%   L_vec  : [1xM] filter length vector (positive integers)
-%   mu_vec : [1xN] step size vector (positive scalars)
-%   Pw     : [Px1] impulse response of the primary path
-%   alg    : [char] algorithm type
-%   c      : [struct] containing configuration parameters
+%   T          : [1x1] number of iterations (positive integer)
+%   Nexp       : [1x1] number of experiments (positive integer)
+%   L_vec      : [1xM] filter length vector (positive integers)
+%   mu_vec     : [1xN] step size vector (positive scalars)
+%   Pw         : [Px1] impulse response of the primary path
+%   alg        : [char] algorithm type
+%   c          : [struct] containing configuration parameters
+%   checkpoint : [function handle] optional cancellation callback
+%   progress   : [function handle] optional status callback
 %
 % Outputs:
 %   opt_L  : [1x1] optimal filter length for the lowest mean squared error (positive integer)
 %   opt_mu : [1x1] optimal step size for the lowest mean squared error (NaN if not applicable)
 
 % validate inputs
-assert(nargin == 7, 'Invalid number of input arguments. The function requires 7 input arguments.')
+narginchk(7, 9)
+if nargin < 8
+    checkpoint = @() [];
+end
+if nargin < 9
+    progress = @(~) [];
+end
 validateattributes(T, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
 validateattributes(Nexp, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
 validateattributes(L_vec, {'numeric'}, {'vector', 'integer', 'positive', 'finite', 'nonempty', '<=', T});
@@ -50,6 +58,7 @@ for iL = 1:length(L_vec)
         mu = mu_vec(iMu);
         errors = zeros(T,1);
         for i = 1:Nexp
+            checkpoint();
             % initialize parameters
             xn = randn(T,1);     % white noise x(n)
             d = filter(Pw,1,xn); % filtered white noise d(n)
@@ -87,7 +96,11 @@ for iL = 1:length(L_vec)
             if isfinite(candidate), mse_mat(iL,iMu) = candidate; end
         end
     end
+    progress(sprintf('Parameter Combinations Completed: %d/%d', ...
+        iL*length(mu_vec), numel(mse_mat)));
 end
+
+checkpoint();
 
 % find the lowest finite mean squared error
 [mse_min, idx] = min(mse_mat(:));
@@ -97,6 +110,7 @@ opt_L = L_vec(idxL);
 opt_mu = mu_vec(idxMu);
 
 % write table
+progress('Saving Optimization Results and Plot...');
 Te = table({alg}, opt_L, opt_mu, 'VariableNames', {'Algorithm', 'Filter Length', 'Step Size'});
 writetable(Te, fullfile(c.res_path, c.res2));
 
@@ -104,23 +118,25 @@ writetable(Te, fullfile(c.res_path, c.res2));
 mse_mat(mse_mat == 0) = realmin;
 mse_mat(~isfinite(mse_mat)) = NaN;
 fig3 = plotstyle(3, [1000, 750]);
+fig3_cleanup = onCleanup(@() delete(fig3));
+ax = axes(fig3);
 if usesMu
     for i = 1:length(L_vec)
-        plot(mu_vec,10*log10(mse_mat(i,:)), '-o', 'MarkerSize', 4); hold on
+        plot(ax, mu_vec,10*log10(mse_mat(i,:)), '-o', 'MarkerSize', 4); hold(ax, 'on')
     end
-    plot(opt_mu,10*log10(max(mse_min,realmin)), 'ko', 'MarkerSize', 9, 'LineWidth', 2)
-    xlabel('Step Size'); xticks(sort(unique(mu_vec)));
+    plot(ax, opt_mu,10*log10(max(mse_min,realmin)), 'ko', 'MarkerSize', 9, 'LineWidth', 2)
+    xlabel(ax, 'Step Size'); xticks(ax, sort(unique(mu_vec)));
     labels = [strcat('L=', cellstr(num2str(L_vec'))); 'Optimal'];
 else
-    plot(L_vec,10*log10(mse_mat), '-o', 'MarkerSize', 4); hold on
-    plot(opt_L,10*log10(max(mse_min,realmin)), 'ko', 'MarkerSize', 9, 'LineWidth', 2)
-    xlabel('Filter Length'); xticks(sort(unique(L_vec)));
+    plot(ax, L_vec,10*log10(mse_mat), '-o', 'MarkerSize', 4); hold(ax, 'on')
+    plot(ax, opt_L,10*log10(max(mse_min,realmin)), 'ko', 'MarkerSize', 9, 'LineWidth', 2)
+    xlabel(ax, 'Filter Length'); xticks(ax, sort(unique(L_vec)));
     labels = {'MSE', 'Optimal'};
 end
-hold off
-title(['Parameter Optimization - ', alg]); ylabel('MSE (dB)')
-ylim('padded');
-plotlegend(gca, labels);
+hold(ax, 'off')
+title(ax, ['Parameter Optimization - ', alg]); ylabel(ax, 'MSE (dB)')
+ylim(ax, 'padded');
+plotlegend(ax, labels);
 
 % save figure
-print(fig3, fullfile(c.plot_path, c.fig3), '-dpng', '-r150');
+exportgraphics(fig3, fullfile(c.plot_path, c.fig3), 'Resolution', 150, 'Padding', 'figure');

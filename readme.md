@@ -59,13 +59,13 @@ Select one or more operations:
 - Optimize parameters
 - Perform noise reduction
 
-Click **Run Application** to start the selected operations. If recording and noise reduction are selected together, the new recording is used instead of the bundled speech. Signals of different lengths are trimmed to the shorter signal.
+Click the execution modes to select or deselect them. Selected modes are highlighted. Click **Run** to start the selected operations and **Stop** to stop at the next safe point. The execution log, elapsed time and progress bar track the selected stages. Use the trash icon to clear the displayed log and **Results** or **Plots** under Project Resources to view saved output. Plots are generated and saved in the background without opening figure windows. Recording is disabled if no microphone is detected; click the Record Audio label to check again. Clicking the window close button during execution requests a safe stop. If recording and noise reduction are selected together, the new recording is used instead of the bundled speech. Signals of different lengths are trimmed to the shorter signal.
 
 ## 📂 Structure
 
 ```text
 active-noise-cancellation/
-├── assets/                  # Images, diagrams and flowchart source
+├── assets/                  # Images, icons, diagrams and flowchart source
 ├── config/                  # Configuration
 ├── data/                    # MATLAB signal data
 ├── logs/                    # Execution logs
@@ -108,7 +108,7 @@ The algorithm parameters can be modified in [src/anc.m](src/anc.m):
 | `N` | Number of experiments | `200` |
 | `L` | Filter length | `10` |
 | `L_vec` | Filter length vector | `[10, 12, 14, 16]` |
-| `mu_vec` | Step size vector | `[0.01, 0.03, 0.05, 0.07, 0.09]` |
+| `mu_vec` | Step size vector | `[0.01, 0.03, 0.05, 0.08, 0.1]` |
 | `alg` | Algorithm type | `'LMS'` |
 | `play` | Audio to play | `'none'` |
 

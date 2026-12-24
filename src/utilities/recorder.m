@@ -1,10 +1,11 @@
-function rec = recorder(d, c, p)
+function rec = recorder(d, c, p, checkpoint)
 % Record audio and save it to a file
 %
 % Inputs:
-%   d : [1x1] recording duration in seconds
-%   c : [struct] containing configuration parameters
-%   p : [0,1] whether to play the recorded audio
+%   d          : [1x1] recording duration in seconds
+%   c          : [struct] containing configuration parameters
+%   p          : [0,1] whether to play the recorded audio
+%   checkpoint : [function handle] optional cancellation callback
 %
 % Output:
 %   rec : [Nx1] recorded audio data
@@ -22,11 +23,23 @@ recObj = audiorecorder(fs, bits, mono);
 
 % record
 disp('Recording Started...');
-recordblocking(recObj, d);
+if nargin < 4
+    recordblocking(recObj, d);
+else
+    checkpoint();
+    record(recObj, d);
+    recordCleanup = onCleanup(@() stop(recObj));
+    while isrecording(recObj)
+        pause(0.05);
+        checkpoint();
+    end
+    checkpoint();
+end
 disp('Recording Finished.');
 
 % save recording
 rec = getaudiodata(recObj);
+rec = rec(1:min(end, round(d*fs)));
 save(fullfile(c.data_path, c.data4), 'rec');
 
 % play recording

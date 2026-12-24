@@ -30,5 +30,6 @@ position = max(screen(1:2)+margin, ...
 
 % create window; caller displays it after creating components
 fig = uifigure('Name', title, 'Position', [position, dimensions], ...
-    'Color', [1 1 1], 'Resize', 'off', 'Visible', 'off');
+    'Color', [1 1 1], 'Resize', 'on', 'Visible', 'off');
+theme(fig, 'light');
 end

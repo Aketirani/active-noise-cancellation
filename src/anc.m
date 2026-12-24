@@ -1,4 +1,4 @@
-function anc(rec_mode, sim_mode, optpara_mode, ns_mode, progress)
+function anc(rec_mode, sim_mode, optpara_mode, ns_mode, progress, checkpoint)
 % Active noise cancellation using filtered adaptive algorithms
 %
 % Inputs:
@@ -7,10 +7,19 @@ function anc(rec_mode, sim_mode, optpara_mode, ns_mode, progress)
 %   optpara_mode : [boolean] indicating whether to optimize parameters
 %   ns_mode      : [boolean] indicating whether to perform noise reduction on noisy speech
 %   progress     : [function handle] optional callback for status messages
+%   checkpoint   : [function handle] optional cancellation callback
 
 if nargin < 5
     progress = @(~) [];
 end
+if nargin < 6
+    checkpoint = @() [];
+end
+
+% keep graphics hidden throughout execution and restore MATLAB's previous setting
+visibility = get(groot, 'DefaultFigureVisible');
+figure_cleanup = onCleanup(@() set(groot, 'DefaultFigureVisible', visibility));
+set(groot, 'DefaultFigureVisible', 'off');
 
 log_file = -1;
 try
@@ -55,40 +64,46 @@ try
     N = 200;                                 % number of experiments
     L = 10;                                  % filter length
     L_vec = [10, 12, 14, 16];                % filter length vector
-    mu_vec = [0.01, 0.03, 0.05, 0.07, 0.09]; % step size vector
+    mu_vec = [0.01, 0.03, 0.05, 0.08, 0.1];  % step size vector
     alg = 'LMS';                             % algorithm type
     play = 'none';                           % audio to play
 
     % run record audio
     if rec_mode == true
         report('Running Record Audio...');
-        src = recorder(d, c, p);
+        src = recorder(d, c, p, checkpoint);
     end
 
     % run simulate adaptive filters
     if sim_mode == true
         report('Running Simulate Adaptive Filters...');
-        simulation(T, N, L, Pw.bpir, c);
+        simulation(T, N, L, Pw.bpir, c, checkpoint, @report);
     end
 
     % run optimize parameters
     if optpara_mode == true
         report('Running Optimize Parameters...');
-        optpara(T, N, L_vec, mu_vec, Pw.bpir, alg, c);
+        optpara(T, N, L_vec, mu_vec, Pw.bpir, alg, c, checkpoint, @report);
     end
 
     % run noise reduction on noisy speech or recording
     if ns_mode == true
         report('Running Noise Reduction On Noisy Speech...');
-        noisyspeech(src, x.noise, L, Pw.bpir, c, play);
+        noisyspeech(src, x.noise, L, Pw.bpir, c, play, checkpoint, @report);
     end
+
+    checkpoint();
 
     % finish execution
     fprintf(log_file, 'Application Finished On %s \n', char(datetime('now', 'Format', 'dd-MMM-yyyy HH:mm:ss')));
 catch ME
     if log_file ~= -1
         try
-            fprintf(log_file, 'Error: %s\n', ME.message);
+            if strcmp(ME.identifier, 'ANC:Stopped')
+                fprintf(log_file, '%s\n', ME.message);
+            else
+                fprintf(log_file, 'Error: %s\n', ME.message);
+            end
         catch
             % preserve the original error if logging fails
         end
@@ -98,7 +113,9 @@ end
 
     % log and report the current execution stage
     function report(message)
+        checkpoint();
         fprintf(log_file, '%s\n', message);
         progress(message);
+        checkpoint();
     end
 end

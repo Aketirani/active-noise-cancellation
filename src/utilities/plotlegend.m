@@ -33,5 +33,4 @@ for i = 1:length(labels)
     text(legend_ax, x+0.31, 0.5, labels{i}, 'FontSize', 11, ...
         'Color', [0.2, 0.2, 0.2], 'VerticalAlignment', 'middle');
 end
-axes(ax);
 end

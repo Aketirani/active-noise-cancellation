@@ -2,61 +2,103 @@ classdef gui < matlab.apps.AppBase
 % Graphical User Interface
 %
 % Properties:
-%   - UIFigure       : main figure window
-%   - ModeCheckBoxes : checkboxes for the four execution modes
-%   - RunAppButton   : button for running the application
-%   - CloseAppButton : button for closing the application
-%   - MenuBar        : menu for secondary windows
-%   - Config         : configuration struct
-%   - OutputTextArea : area for displaying logs and output
-%   - Windows        : secondary figure windows
-%   - Running        : indicates whether the application is running
+%   - UIFigure          : main figure window
+%   - ModeSelected      : selected execution modes
+%   - ModeButtons       : selectable mode buttons and microphone refresh
+%   - RunAppButton      : button for running the application
+%   - StopAppButton     : button for stopping the application
+%   - CloseAppButton    : button for closing the application
+%   - ClearLogButton    : button for clearing the displayed log
+%   - NavigationButtons : navigation buttons for secondary windows
+%   - AboutMenu         : application information menu
+%   - StatusLabel       : current execution state
+%   - ElapsedLabel      : elapsed run time
+%   - StageLabel        : selected stage progress
+%   - ProgressBar       : completed stage indicator
+%   - AudioAvailable    : indicates whether recording is available
+%   - RunStarted        : elapsed time reference
+%   - LastUpdate        : most recent GUI refresh time
+%   - StageCount        : number of selected stages
+%   - StageIndex        : current stage number
+%   - Config            : configuration struct
+%   - IconPath          : directory containing GUI icons
+%   - OutputTextArea    : area for displaying logs and output
+%   - Windows           : secondary figure windows
+%   - Running           : indicates whether the application is running
+%   - StopRequested     : indicates whether execution should stop
 
     properties (Access = private)
-        UIFigure       matlab.ui.Figure
-        ModeCheckBoxes matlab.ui.control.CheckBox
-        RunAppButton   matlab.ui.control.Button
-        CloseAppButton matlab.ui.control.Button
-        MenuBar        matlab.ui.container.Menu
-        Config         struct
-        OutputTextArea matlab.ui.control.TextArea
-        Windows        matlab.ui.Figure
-        Running        logical = false
+        UIFigure          matlab.ui.Figure
+        ModeSelected      logical = false(1, 4)
+        ModeButtons       matlab.ui.control.Button
+        RunAppButton      matlab.ui.control.Button
+        StopAppButton     matlab.ui.control.Button
+        CloseAppButton    matlab.ui.control.Button
+        ClearLogButton    matlab.ui.control.Button
+        NavigationButtons matlab.ui.control.Button
+        AboutMenu         matlab.ui.container.Menu
+        StatusLabel       matlab.ui.control.Label
+        ElapsedLabel      matlab.ui.control.Label
+        StageLabel        matlab.ui.control.Label
+        ProgressBar       matlab.ui.container.GridLayout
+        AudioAvailable    logical = true
+        RunStarted        uint64 = uint64(0)
+        LastUpdate        double = -Inf
+        StageCount        double = 0
+        StageIndex        double = 0
+        Config            struct
+        IconPath          char
+        OutputTextArea    matlab.ui.control.TextArea
+        Windows           matlab.ui.Figure
+        Running           logical = false
+        StopRequested     logical = false
     end
 
     methods (Access = private)
         % create a secondary window relative to the main window
         function window = createWindow(app, title, dimensions)
             pos = app.UIFigure.Position;
-            window = windowstyle(title, dimensions, pos(1:2)+[10 40]);
             app.Windows = app.Windows(isvalid(app.Windows));
+            delete(app.Windows(strcmp({app.Windows.Name}, title)));
+            app.Windows = app.Windows(isvalid(app.Windows));
+            window = windowstyle(title, dimensions, pos(1:2)+[10 40]);
             app.Windows(end+1) = window;
         end
 
-        % create an information window
+        % display structured information
         function showInfo(app, title, content)
-            window = app.createWindow(title, [430 280]);
-            layout = uigridlayout(window, [2 1], 'RowHeight', {'1x', 32}, ...
+            window = app.createWindow(title, [480 300]);
+            layout = uigridlayout(window, [2 1], 'RowHeight', {'1x', 34}, ...
                 'Padding', [15 15 15 15], 'BackgroundColor', [1 1 1]);
-            uitextarea(layout, 'Value', content, 'Editable', false);
-            uibutton(layout, 'Text', 'Close', 'ButtonPushedFcn', @(~, ~) close(window));
+            info = uigridlayout(layout, [size(content, 1) 2], ...
+                'RowHeight', repmat({'1x'}, 1, size(content, 1)), ...
+                'ColumnWidth', {105, '1x'}, 'Padding', [12 8 12 8], ...
+                'BackgroundColor', [0.96 0.97 0.98]);
+            for i = 1:size(content, 1)
+                uilabel(info, 'Text', content{i,1}, 'FontWeight', 'bold', ...
+                    'FontColor', [0.20 0.36 0.50], 'WordWrap', 'on');
+                uilabel(info, 'Text', content{i,2}, 'WordWrap', 'on');
+            end
+            uibutton(layout, 'Text', 'Close', 'Icon', fullfile(app.IconPath, 'close.svg'), ...
+                'BackgroundColor', [0.93 0.94 0.95], 'ButtonPushedFcn', @(~, ~) close(window));
             window.Visible = 'on';
         end
 
         % show data descriptions
         function showDataDescriptions(app)
-            content = {'Filter: Primary path impulse response.', ...
-                'Noise: Reference noise used to evaluate noise reduction.', ...
-                'Recording: Audio captured from the microphone.', ...
-                'Speech: Clean speech used for noisy speech processing.'};
+            content = {'Filter',    'Primary path impulse response.'; ...
+                       'Noise',     'Reference noise used to evaluate noise reduction.'; ...
+                       'Recording', 'Audio captured from the microphone.'; ...
+                       'Speech',    'Clean speech used for noisy speech processing.'};
             app.showInfo('Data', content);
         end
 
         % show about information
         function showAbout(app)
-            content = {'Active Noise Cancellation', '', 'Author:', ...
-                'Aria Forsing Ketirani', '', 'Description:', ...
-                'This project explores the applications of ANC methodology through implementation in MATLAB.', '', '© 2024'};
+            content = {'Project',     'Active Noise Cancellation'; ...
+                       'Author',      'Aria Forsing Ketirani'; ...
+                       'Description', 'This project explores the applications of ANC methodology through implementation in MATLAB.'; ...
+                       'Copyright',   '© 2024'};
             app.showInfo('About', content);
         end
 
@@ -70,8 +112,94 @@ classdef gui < matlab.apps.AppBase
             [~, order] = sort(str2double(erase(names, 'fig')));
             files = cellfun(@(name) fullfile(app.Config.plot_path, app.Config.(name)), ...
                 names(order), 'UniformOutput', false);
-            window = app.createWindow('Visuals', [850 650]);
-            plotviewer(window, files);
+            window = app.createWindow('Plots', [850 650]);
+            plotviewer(window, files, app.IconPath);
+        end
+
+        % display the configured result files
+        function showResults(app)
+            if app.Running
+                return
+            end
+            window = app.createWindow('Results', [750 500]);
+            layout = uigridlayout(window, [2 1], 'RowHeight', {'1x', 34}, ...
+                'Padding', [15 15 15 15], 'BackgroundColor', [1 1 1]);
+            tabs = uitabgroup(layout);
+            names = {'Simulation', 'Optimal Parameters', 'Noisy Speech'};
+            for i = 1:numel(names)
+                tab = uitab(tabs, 'Title', names{i}, 'BackgroundColor', [1 1 1]);
+                content = uigridlayout(tab, [1 1], 'BackgroundColor', [1 1 1]);
+                file = fullfile(app.Config.res_path, app.Config.(sprintf('res%d', i)));
+                if ~isfile(file)
+                    uilabel(content, 'Text', 'No results available.', 'HorizontalAlignment', 'center');
+                    continue
+                end
+                try
+                    data = readtable(file, 'VariableNamingRule', 'preserve');
+                    if ismember('Error', data.Properties.VariableNames)
+                        data.Error = compose('%.4e', data.Error);
+                    end
+                    uitable(content, 'Data', data, 'ColumnName', data.Properties.VariableNames, ...
+                        'ColumnWidth', 'auto');
+                catch ME
+                    uilabel(content, 'Text', ['Unable to read results: ', ME.message], 'WordWrap', 'on');
+                end
+            end
+            uibutton(layout, 'Text', 'Close', 'Icon', fullfile(app.IconPath, 'close.svg'), ...
+                'BackgroundColor', [0.93 0.94 0.95], 'ButtonPushedFcn', @(~, ~) close(window));
+            window.Visible = 'on';
+        end
+
+        % clear the displayed log
+        function clearLog(app)
+            app.OutputTextArea.Value = {''};
+        end
+
+        % highlight selected modes and enable Run when a mode is selected
+        function updateSelection(app)
+            for i = 1:numel(app.ModeButtons)
+                if app.ModeSelected(i)
+                    app.ModeButtons(i).BackgroundColor = [0.78 0.88 0.95];
+                    app.ModeButtons(i).FontWeight = 'bold';
+                else
+                    app.ModeButtons(i).BackgroundColor = [0.96 0.97 0.98];
+                    app.ModeButtons(i).FontWeight = 'normal';
+                end
+            end
+            app.RunAppButton.Enable = ~app.Running && any(app.ModeSelected);
+        end
+
+        % toggle a mode via its label or icon
+        function toggleMode(app, index)
+            if app.Running
+                return
+            end
+            if index == 1
+                app.refreshAudio();
+            end
+            if index ~= 1 || app.AudioAvailable
+                app.ModeSelected(index) = ~app.ModeSelected(index);
+            end
+            app.updateSelection();
+        end
+
+        % check the microphone again when its mode button is clicked
+        function refreshAudio(app)
+            app.AudioAvailable = true;
+            tip = 'Record audio from a microphone.';
+            try
+                app.AudioAvailable = audiodevinfo(1) > 0;
+            catch
+                tip = 'Audio device could not be checked. Recording may be unavailable.';
+            end
+            if app.AudioAvailable
+                app.ModeButtons(1).FontColor = [0.20 0.36 0.50];
+            else
+                tip = 'No audio input device detected. Click Record Audio to check again.';
+                app.ModeButtons(1).FontColor = [0.5 0.5 0.5];
+                app.ModeSelected(1) = false;
+            end
+            app.ModeButtons(1).Tooltip = tip;
         end
 
         % run application based on selected modes
@@ -79,38 +207,137 @@ classdef gui < matlab.apps.AppBase
             if app.Running
                 return
             end
-            modes = [app.ModeCheckBoxes.Value];
+            modes = app.ModeSelected;
             if ~any(modes)
-                app.logMessage('Select at least one mode.');
+                app.OutputTextArea.Value = {'Select at least one mode.'};
                 return
             end
 
-            app.setRunning(true);
+            app.OutputTextArea.Value = {'Running application...'};
+            app.StopRequested = false;
+            app.StageCount = nnz(modes);
+            app.StageIndex = 0;
+            app.setProgress(0);
+            app.StageLabel.Text = sprintf('0/%d Stages Completed', app.StageCount);
+            app.StatusLabel.Text = 'Running';
+            app.StatusLabel.FontColor = [0.20 0.36 0.50];
+            app.RunStarted = tic;
+            app.LastUpdate = -Inf;
+            app.ElapsedLabel.Text = 'Elapsed: 00:00:00';
             runCleanup = onCleanup(@() app.setRunning(false));
             try
-                app.logMessage('Running application...');
-                anc(modes(1), modes(2), modes(3), modes(4), @(message) app.logMessage(message));
+                app.setRunning(true);
+                app.Config = loadconfig();
+                anc(modes(1), modes(2), modes(3), modes(4), ...
+                    @(message) app.reportProgress(message), @() app.checkStop());
+                app.StopAppButton.Enable = 'off';
+                app.setProgress(app.StageCount);
+                app.StageLabel.Text = sprintf('%d/%d Stages Completed', app.StageCount, app.StageCount);
+                app.StatusLabel.Text = 'Completed';
+                app.StatusLabel.FontColor = [0.16 0.45 0.27];
                 app.logMessage('Application completed successfully.');
             catch ME
-                app.logMessage(['Error: ', ME.message]);
+                app.StopAppButton.Enable = 'off';
+                if strcmp(ME.identifier, 'ANC:Stopped')
+                    app.StatusLabel.Text = 'Stopped';
+                    app.StatusLabel.FontColor = [0.55 0.32 0.12];
+                    app.logMessage(ME.message);
+                else
+                    app.StatusLabel.Text = 'Failed';
+                    app.StatusLabel.FontColor = [0.65 0.20 0.18];
+                    app.logMessage(['Error: ', ME.message]);
+                end
             end
         end
 
         % disable controls while the application is running
         function setRunning(app, running)
+            wasRunning = app.Running;
             app.Running = running;
             state = 'on';
+            app.StopAppButton.Enable = 'off';
             if running
                 state = 'off';
+                app.StopAppButton.Enable = 'on';
             end
-            set(app.ModeCheckBoxes, 'Enable', state);
-            set([app.RunAppButton, app.CloseAppButton], 'Enable', state);
-            app.MenuBar.Enable = state;
+            set(app.ModeButtons, 'Enable', state);
+            set([app.CloseAppButton, app.ClearLogButton, app.NavigationButtons], 'Enable', state);
+            app.AboutMenu.Enable = state;
+            app.updateSelection();
+            if wasRunning && ~running && ~any(strcmp(app.StatusLabel.Text, {'Completed', 'Stopped', 'Failed'}))
+                app.updateElapsed();
+                app.StatusLabel.Text = 'Interrupted';
+                app.StatusLabel.FontColor = [0.55 0.32 0.12];
+                app.OutputTextArea.Value = [app.OutputTextArea.Value(:); {'Application interrupted.'}];
+            end
         end
 
-        % close the application when it is idle
+        % request cancellation at the next safe point
+        function stopApplication(app)
+            if app.Running && ~app.StopRequested && app.StopAppButton.Enable
+                app.StopRequested = true;
+                app.StopAppButton.Enable = 'off';
+                app.StatusLabel.Text = 'Stopping';
+                app.logMessage('Stopping application...');
+            end
+        end
+
+        % process pending callbacks and stop if requested
+        function checkStop(app)
+            elapsed = toc(app.RunStarted);
+            if elapsed - app.LastUpdate >= 0.1
+                app.LastUpdate = elapsed;
+                app.updateElapsed();
+                drawnow
+            end
+            if app.StopRequested
+                error('ANC:Stopped', 'Application stopped by user.');
+            end
+        end
+
+        % report stage progress using the existing pipeline messages
+        function reportProgress(app, message)
+            if startsWith(message, 'Running ')
+                app.StageIndex = app.StageIndex + 1;
+                completed = app.StageIndex - 1;
+                app.setProgress(completed);
+                app.StageLabel.Text = sprintf('%d/%d Stages Completed', completed, app.StageCount);
+                app.StatusLabel.Text = ['Running: ', erase(message(9:end), '...')];
+            elseif startsWith(message, 'Parameter Combinations Completed: ')
+                app.StatusLabel.Text = ['Optimizing Parameters: ', char(extractAfter(message, ': '))];
+            elseif startsWith(message, 'Saving ')
+                app.StatusLabel.Text = erase(message, '...');
+            end
+            app.logMessage(message);
+        end
+
+        % display completed stages as a proportional progress bar
+        function setProgress(app, completed)
+            if completed == 0
+                app.ProgressBar.ColumnWidth = {1, '1x'};
+            elseif completed == app.StageCount
+                app.ProgressBar.ColumnWidth = {'1x', 1};
+            else
+                app.ProgressBar.ColumnWidth = {sprintf('%dx', completed), ...
+                    sprintf('%dx', app.StageCount-completed)};
+            end
+        end
+
+        % update elapsed time at execution checkpoints
+        function updateElapsed(app)
+            elapsed = floor(toc(app.RunStarted));
+            value = sprintf('Elapsed: %02d:%02d:%02d', floor(elapsed/3600), ...
+                mod(floor(elapsed/60), 60), mod(elapsed, 60));
+            if ~strcmp(app.ElapsedLabel.Text, value)
+                app.ElapsedLabel.Text = value;
+            end
+        end
+
+        % request a safe stop if the window is closed while running
         function closeApplication(app)
-            if ~app.Running
+            if app.Running
+                app.stopApplication();
+            else
                 delete(app);
             end
         end
@@ -118,21 +345,48 @@ classdef gui < matlab.apps.AppBase
         % append execution messages
         function logMessage(app, message)
             app.OutputTextArea.Value = [app.OutputTextArea.Value(:); {message}];
+            if app.Running
+                app.updateElapsed();
+            end
             scroll(app.OutputTextArea, 'bottom');
-            drawnow;
+            drawnow
+        end
+
+        % maintain readable dimensions while permitting resizing
+        function resizeWindow(~, window, minimum)
+            pos = window.Position;
+            dimensions = max(pos(3:4), minimum);
+            if any(dimensions ~= pos(3:4))
+                window.Position = [pos(1:2), dimensions];
+            end
         end
 
         % create all UI components
         function createComponents(app)
-            app.UIFigure = windowstyle('ANC GUI', [450 550]);
+            app.UIFigure = windowstyle('ANC GUI', [880 650]);
             app.UIFigure.CloseRequestFcn = @(~, ~) app.closeApplication();
             app.Config = loadconfig();
+            app.IconPath = fullfile(app.Config.image_path, 'icons');
+            minimum = min([850 640], app.UIFigure.Position(3:4));
+            app.AboutMenu = uimenu(app.UIFigure, 'Text', 'About', ...
+                'MenuSelectedFcn', @(~, ~) app.showAbout());
 
-            layout = uigridlayout(app.UIFigure, [8 1], ...
-                'RowHeight', {170, 45, 22, 22, 22, 22, '1x', 34}, ...
-                'Padding', [18 18 18 18], 'RowSpacing', 8, 'BackgroundColor', [1 1 1]);
+            layout = uigridlayout(app.UIFigure, [12 1], ...
+                'RowHeight', {36, 120, 32, 22, 48, 22, 48, 30, '1x', 26, 22, 34}, ...
+                'Padding', [16 16 16 16], 'RowSpacing', 8, 'BackgroundColor', [1 1 1], ...
+                'Scrollable', 'on');
 
-            % display header image and information
+            if app.UIFigure.Position(4) < 640
+                layout.RowHeight{9} = 100;
+            end
+
+            if app.UIFigure.Position(3) < 850
+                layout.ColumnWidth = {818};
+            end
+
+            % display header title, image and information
+            uilabel(layout, 'Text', 'Active Noise Cancellation', 'FontSize', 22, ...
+                'FontWeight', 'bold', 'HorizontalAlignment', 'center', 'FontColor', [0.12 0.16 0.23]);
             header = uiimage(layout, 'ScaleMethod', 'fit');
             try
                 header.ImageSource = fullfile(app.Config.image_path, app.Config.image1);
@@ -140,38 +394,90 @@ classdef gui < matlab.apps.AppBase
                 warning('Failed to load ANC header image.');
             end
             uilabel(layout, 'Text', 'Evaluate active noise cancellation algorithms using simulations and noisy speech.', ...
-                'WordWrap', 'on', 'HorizontalAlignment', 'center', 'FontColor', [0.25 0.30 0.35]);
+                'WordWrap', 'off', 'HorizontalAlignment', 'center', 'FontSize', 15, ...
+                'FontColor', [0.12 0.16 0.23]);
 
             % execution modes in pipeline order
-            labels = {'Record audio', 'Simulate filters', 'Optimize parameters', 'Noise reduction'};
+            uilabel(layout, 'Text', 'Execution Modes', 'FontWeight', 'bold', 'FontSize', 14);
+            modes = uigridlayout(layout, [1 4], 'RowHeight', {'1x'}, ...
+                'ColumnWidth', {'1x', '1x', '1x', '1x'}, 'Padding', [0 0 0 0], ...
+                'BackgroundColor', [1 1 1]);
+            labels = {'Record Audio', 'Simulate Filters', 'Optimize Parameters', 'Noise Reduction'};
+            icons = {'record.svg', 'simulation.svg', 'optimization.svg', 'reduction.svg'};
             tips = {'Record audio from a microphone.', ...
                 'Compare adaptive filter performance on simulated signals.', ...
                 'Find optimal filter parameters.', ...
                 'Reduce noise using the default speech or a recording from the same run.'};
             for i = 1:numel(labels)
-                app.ModeCheckBoxes(i) = uicheckbox(layout, 'Text', labels{i}, 'Tooltip', tips{i});
+                app.ModeButtons(i) = uibutton(modes, 'Text', labels{i}, ...
+                    'Icon', fullfile(app.IconPath, icons{i}), 'IconAlignment', 'top', ...
+                    'BackgroundColor', [0.96 0.97 0.98], 'FontColor', [0.20 0.36 0.50], ...
+                    'Tooltip', tips{i}, 'ButtonPushedFcn', @(~, ~) app.toggleMode(i));
+            end
+
+            % navigation for secondary windows
+            uilabel(layout, 'Text', 'Project Resources', 'FontWeight', 'bold', 'FontSize', 14);
+            navigation = uigridlayout(layout, [1 3], 'Padding', [0 0 0 0], ...
+                'ColumnWidth', {'1x', '1x', '1x'}, 'BackgroundColor', [1 1 1]);
+            names = {'Data', 'Results', 'Plots'};
+            menuIcons = {'data.svg', 'results.svg', 'plots.svg'};
+            callbacks = {@(~, ~) app.showDataDescriptions(), @(~, ~) app.showResults(), ...
+                @(~, ~) app.showVisuals()};
+            for i = 1:numel(names)
+                app.NavigationButtons(i) = uibutton(navigation, 'Text', names{i}, ...
+                    'Icon', fullfile(app.IconPath, menuIcons{i}), 'IconAlignment', 'top', ...
+                    'BackgroundColor', [0.96 0.97 0.98], 'FontColor', [0.20 0.36 0.50], ...
+                    'ButtonPushedFcn', callbacks{i});
             end
 
             % execution output
+            logHeader = uigridlayout(layout, [1 3], 'Padding', [0 0 0 0], ...
+                'ColumnWidth', {'1x', 160, 30}, 'BackgroundColor', [1 1 1]);
+            uilabel(logHeader, 'Text', 'Execution Log', 'FontWeight', 'bold', 'FontSize', 14);
+            app.ElapsedLabel = uilabel(logHeader, 'Text', 'Elapsed: 00:00:00', ...
+                'HorizontalAlignment', 'right', 'FontColor', [0.25 0.30 0.35]);
+            app.ClearLogButton = uibutton(logHeader, 'Text', '', ...
+                'Icon', fullfile(app.IconPath, 'clear.svg'), ...
+                'BackgroundColor', [0.96 0.97 0.98], 'Tooltip', 'Clear Log', ...
+                'ButtonPushedFcn', @(~, ~) app.clearLog());
             app.OutputTextArea = uitextarea(layout, 'Editable', false, ...
                 'Value', {'Select modes and run the application.'}, ...
                 'BackgroundColor', [0.96 0.97 0.98], 'FontName', 'Courier', 'FontSize', 10);
 
-            % run and close buttons
-            buttons = uigridlayout(layout, [1 2], 'Padding', [0 0 0 0], ...
-                'ColumnWidth', {'1x', '1x'}, 'BackgroundColor', [1 1 1]);
-            app.RunAppButton = uibutton(buttons, 'Text', 'Run Application', 'FontWeight', 'bold', ...
+            % execution status and completed stages
+            status = uigridlayout(layout, [1 2], 'Padding', [0 0 0 0], ...
+                'ColumnWidth', {'1x', 160}, 'BackgroundColor', [1 1 1]);
+            app.StatusLabel = uilabel(status, 'Text', 'Ready', 'FontWeight', 'bold', ...
+                'FontColor', [0.20 0.36 0.50]);
+            app.StageLabel = uilabel(status, 'Text', 'No Stages Started', ...
+                'HorizontalAlignment', 'right', 'FontColor', [0.25 0.30 0.35]);
+            app.ProgressBar = uigridlayout(layout, [1 2], 'ColumnWidth', {1, '1x'}, ...
+                'Padding', [0 5 0 5], 'ColumnSpacing', 0, 'BackgroundColor', [1 1 1]);
+            uilabel(app.ProgressBar, 'Text', '', 'BackgroundColor', [0.20 0.36 0.50]);
+            uilabel(app.ProgressBar, 'Text', '', 'BackgroundColor', [0.89 0.92 0.94]);
+
+            % run, stop and close buttons
+            buttons = uigridlayout(layout, [1 3], 'Padding', [0 0 0 0], ...
+                'ColumnWidth', {'1x', '1x', '1x'}, 'BackgroundColor', [1 1 1]);
+            app.RunAppButton = uibutton(buttons, 'Text', 'Run', 'FontWeight', 'bold', 'Enable', 'off', ...
+                'Icon', fullfile(app.IconPath, 'run.svg'), ...
+                'Interruptible', 'on', ...
                 'BackgroundColor', [0.20 0.36 0.50], 'FontColor', [1 1 1], ...
                 'ButtonPushedFcn', @(~, ~) app.runApplication());
-            app.CloseAppButton = uibutton(buttons, 'Text', 'Close Application', ...
+            app.StopAppButton = uibutton(buttons, 'Text', 'Stop', 'Enable', 'off', ...
+                'Icon', fullfile(app.IconPath, 'stop.svg'), ...
+                'BusyAction', 'queue', ...
+                'BackgroundColor', [0.72 0.29 0.28], 'FontColor', [1 1 1], ...
+                'ButtonPushedFcn', @(~, ~) app.stopApplication());
+            app.CloseAppButton = uibutton(buttons, 'Text', 'Close', ...
+                'Icon', fullfile(app.IconPath, 'close.svg'), ...
                 'BackgroundColor', [0.93 0.94 0.95], ...
                 'ButtonPushedFcn', @(~, ~) app.closeApplication());
 
-            % menu options
-            app.MenuBar = uimenu(app.UIFigure, 'Text', 'Menu');
-            uimenu(app.MenuBar, 'Text', 'Data', 'MenuSelectedFcn', @(~, ~) app.showDataDescriptions());
-            uimenu(app.MenuBar, 'Text', 'Visuals', 'MenuSelectedFcn', @(~, ~) app.showVisuals());
-            uimenu(app.MenuBar, 'Text', 'About', 'MenuSelectedFcn', @(~, ~) app.showAbout());
+            app.refreshAudio();
+            app.updateSelection();
+            app.UIFigure.AutoResizeChildren = 'off';
+            app.UIFigure.SizeChangedFcn = @(src, ~) app.resizeWindow(src, minimum);
         end
     end
 
