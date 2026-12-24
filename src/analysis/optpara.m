@@ -111,6 +111,7 @@ writetable(Te, fullfile(c.res_path, c.res2));
 mse_mat(mse_mat == 0) = realmin;
 mse_mat(~isfinite(mse_mat)) = NaN;
 fig3 = plotstyle(3, [1000, 750]);
+fig3_cleanup = onCleanup(@() delete(fig3));
 if usesMu
     for i = 1:length(L_vec)
         plot(mu_vec,10*log10(mse_mat(i,:)), '-o', 'MarkerSize', 4); hold on

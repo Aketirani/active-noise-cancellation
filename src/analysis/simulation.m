@@ -81,6 +81,7 @@ if T == 1
     style = 'o'; % show the single sample for each filter
 end
 fig1 = plotstyle(1, [1000, 600]);
+fig1_cleanup = onCleanup(@() delete(fig1));
 for i = 1:length(methods)
     plot(1:T,10*log10(max(mse(:,i),realmin)),style); hold on
 end
@@ -88,6 +89,7 @@ hold off
 title('Simulation Performance'); xlabel('Iterations'); ylabel('MSE (dB)')
 plotlegend(gca);
 fig2 = plotstyle(2, [1000, 600]);
+fig2_cleanup = onCleanup(@() delete(fig2));
 residual = d-[yW,yLMS,yNLMS,yRLS,yFxLMS,yFxNLMS,yFxRLS];
 for i = 1:length(methods)
     plot(1:T,residual(:,i),style); hold on

@@ -1,8 +1,8 @@
 function fig = plotstyle(number, dimensions)
-% Creates a figure with a consistent light plotting style
+% Creates an invisible figure with a consistent light plotting style
 
-fig = figure(number);
-clf(fig);
+fig = figure('Visible', 'off', 'Name', sprintf('Figure %d', number), 'NumberTitle', 'off');
+set(groot, 'CurrentFigure', fig);
 set(fig, 'Color', 'w', 'PaperPositionMode', 'auto', 'Position', [100, 100, dimensions], ...
     'DefaultAxesColor', 'w', 'DefaultAxesXColor', [0.2 0.2 0.2], ...
     'DefaultAxesYColor', [0.2 0.2 0.2], 'DefaultAxesFontSize', 12, ...

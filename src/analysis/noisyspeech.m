@@ -134,14 +134,17 @@ e = movmean(e, maL);
 
 % plot
 fig4 = plotstyle(4, [1000, 600]);
+fig4_cleanup = onCleanup(@() delete(fig4));
 plot(tv,10*log10(max(e,realmin)))
 title('Noisy Speech Performance'); xlabel('Time (s)'); ylabel('MSE (dB)')
 plotlegend(gca);
 fig5 = plotstyle(5, [1000, 600]);
+fig5_cleanup = onCleanup(@() delete(fig5));
 plot(tv,residual)
 title('Noisy Speech Convergence'); xlabel('Time (s)'); ylabel('Error')
 plotlegend(gca);
 fig6 = plotstyle(6, [1000, 800]);
+fig6_cleanup = onCleanup(@() delete(fig6));
 signals = {s, fx, d, d-yFxRLS};
 titles = {'Speech', 'Noise', 'Noisy Speech', 'Filtered Output'};
 hw = min(256,T);   % hamming window size

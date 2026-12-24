@@ -295,6 +295,7 @@ classdef gui < matlab.apps.AppBase
                 'ColumnWidth', {'1x', '1x'}, 'Padding', [0 0 0 0], ...
                 'BackgroundColor', [1 1 1]);
             labels = {'Record Audio', 'Simulate Filters', 'Optimize Parameters', 'Noise Reduction'};
+            icons = {'record.svg', 'simulation.svg', 'optimization.svg', 'reduction.svg'};
             tips = {'Record audio from a microphone.', ...
                 'Compare adaptive filter performance on simulated signals.', ...
                 'Find optimal filter parameters.', ...
@@ -303,9 +304,16 @@ classdef gui < matlab.apps.AppBase
                 panel = uipanel(modes, 'BackgroundColor', [0.96 0.97 0.98], 'BorderType', 'line');
                 panel.Layout.Row = ceil(i/2);
                 panel.Layout.Column = mod(i-1, 2)+1;
-                item = uigridlayout(panel, [1 1], 'Padding', [10 0 10 0], ...
+                item = uigridlayout(panel, [1 3], 'Padding', [10 0 10 0], ...
+                    'ColumnWidth', {20, '1x', 18}, 'ColumnSpacing', 8, ...
                     'BackgroundColor', [0.96 0.97 0.98]);
-                app.ModeCheckBoxes(i) = uicheckbox(item, 'Text', labels{i}, 'Tooltip', tips{i});
+                uiimage(item, 'ImageSource', fullfile(app.Config.image_path, 'icons', icons{i}), ...
+                    'ScaleMethod', 'fit', 'BackgroundColor', [0.96 0.97 0.98], 'Tooltip', tips{i});
+                label = uilabel(item, 'Text', labels{i}, 'Tooltip', tips{i});
+                app.ModeCheckBoxes(i) = uicheckbox(item, 'Text', '', 'Tooltip', tips{i});
+                if i == 1
+                    recordLabel = label;
+                end
             end
 
             % recording is optional when no input device is detected
@@ -314,10 +322,13 @@ classdef gui < matlab.apps.AppBase
                 if ~app.AudioAvailable
                     app.ModeCheckBoxes(1).Enable = 'off';
                     app.ModeCheckBoxes(1).Tooltip = 'No audio input device detected. Reopen the GUI after connecting a microphone.';
+                    recordLabel.Tooltip = app.ModeCheckBoxes(1).Tooltip;
+                    recordLabel.Enable = 'off';
                 end
             catch
                 % allow recording if device detection itself is unavailable
                 app.ModeCheckBoxes(1).Tooltip = 'Audio device could not be checked. Recording may be unavailable.';
+                recordLabel.Tooltip = app.ModeCheckBoxes(1).Tooltip;
             end
 
             % execution output
