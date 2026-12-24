@@ -35,7 +35,7 @@ data_path: 'data/'
 
 % set image path and names
 image_path: 'assets/'
-    image1: 'ActiveNoiseCancellation.svg'
+    image1: 'ANCOverview.svg'
 
 % set audio sample rate (Hz)
 fs: 8000

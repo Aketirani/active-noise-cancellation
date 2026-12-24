@@ -10,6 +10,7 @@ classdef gui < matlab.apps.AppBase
 %   - CloseAppButton    : button for closing the application
 %   - ClearLogButton    : button for clearing the displayed log
 %   - NavigationButtons : navigation buttons for secondary windows
+%   - AboutMenu         : application information menu
 %   - StatusLabel       : current execution state
 %   - ElapsedLabel      : elapsed run time
 %   - StageLabel        : selected stage progress
@@ -35,6 +36,7 @@ classdef gui < matlab.apps.AppBase
         CloseAppButton    matlab.ui.control.Button
         ClearLogButton    matlab.ui.control.Button
         NavigationButtons matlab.ui.control.Button
+        AboutMenu         matlab.ui.container.Menu
         StatusLabel       matlab.ui.control.Label
         ElapsedLabel      matlab.ui.control.Label
         StageLabel        matlab.ui.control.Label
@@ -182,11 +184,9 @@ classdef gui < matlab.apps.AppBase
                 tip = 'Audio device could not be checked. Recording may be unavailable.';
             end
             if app.AudioAvailable
-                app.ModeButtons(1).Text = 'Record Audio';
                 app.ModeButtons(1).FontColor = [0.20 0.36 0.50];
             else
                 tip = 'No audio input device detected. Click Record Audio to check again.';
-                app.ModeButtons(1).Text = 'Record Audio (No Mic)';
                 app.ModeButtons(1).FontColor = [0.5 0.5 0.5];
                 app.ModeCheckBoxes(1).Value = false;
             end
@@ -259,6 +259,7 @@ classdef gui < matlab.apps.AppBase
                 app.ModeCheckBoxes(1).Enable = 'off';
             end
             set([app.CloseAppButton, app.ClearLogButton, app.NavigationButtons], 'Enable', state);
+            app.AboutMenu.Enable = state;
             app.updateRunButton();
             if wasRunning && ~running && ~any(strcmp(app.StatusLabel.Text, {'Completed', 'Stopped', 'Failed'}))
                 app.updateElapsed();
@@ -359,33 +360,25 @@ classdef gui < matlab.apps.AppBase
 
         % create all UI components
         function createComponents(app)
-            app.UIFigure = windowstyle('ANC GUI', [700 650]);
+            app.UIFigure = windowstyle('ANC GUI', [880 650]);
             app.UIFigure.CloseRequestFcn = @(~, ~) app.closeApplication();
             app.Config = loadconfig();
             app.IconPath = fullfile(app.Config.image_path, 'icons');
-            minimum = min([600 640], app.UIFigure.Position(3:4));
+            minimum = min([850 640], app.UIFigure.Position(3:4));
+            app.AboutMenu = uimenu(app.UIFigure, 'Text', 'About', ...
+                'MenuSelectedFcn', @(~, ~) app.showAbout());
 
-            layout = uigridlayout(app.UIFigure, [10 1], ...
-                'RowHeight', {48, 150, 24, 22, 82, 30, '1x', 26, 22, 34}, ...
+            layout = uigridlayout(app.UIFigure, [11 1], ...
+                'RowHeight', {150, 24, 22, 40, 22, 48, 30, '1x', 26, 22, 34}, ...
                 'Padding', [16 16 16 16], 'RowSpacing', 8, 'BackgroundColor', [1 1 1], ...
                 'Scrollable', 'on');
 
             if app.UIFigure.Position(4) < 640
-                layout.RowHeight{7} = 100;
+                layout.RowHeight{8} = 100;
             end
 
-            % navigation for secondary windows
-            navigation = uigridlayout(layout, [1 4], 'Padding', [0 0 0 0], ...
-                'ColumnWidth', {'1x', '1x', '1x', '1x'}, 'BackgroundColor', [1 1 1]);
-            names = {'Data', 'Results', 'Plots', 'About'};
-            menuIcons = {'data.svg', 'results.svg', 'plots.svg', 'about.svg'};
-            callbacks = {@(~, ~) app.showDataDescriptions(), @(~, ~) app.showResults(), ...
-                @(~, ~) app.showVisuals(), @(~, ~) app.showAbout()};
-            for i = 1:numel(names)
-                app.NavigationButtons(i) = uibutton(navigation, 'Text', names{i}, ...
-                    'Icon', fullfile(app.IconPath, menuIcons{i}), 'IconAlignment', 'top', ...
-                    'BackgroundColor', [0.96 0.97 0.98], 'FontColor', [0.20 0.36 0.50], ...
-                    'ButtonPushedFcn', callbacks{i});
+            if app.UIFigure.Position(3) < 850
+                layout.ColumnWidth = {818};
             end
 
             % display header image and information
@@ -400,8 +393,8 @@ classdef gui < matlab.apps.AppBase
 
             % execution modes in pipeline order
             uilabel(layout, 'Text', 'Execution Modes', 'FontWeight', 'bold', 'FontSize', 14);
-            modes = uigridlayout(layout, [2 2], 'RowHeight', {'1x', '1x'}, ...
-                'ColumnWidth', {'1x', '1x'}, 'Padding', [0 0 0 0], ...
+            modes = uigridlayout(layout, [1 4], 'RowHeight', {'1x'}, ...
+                'ColumnWidth', {'1x', '1x', '1x', '1x'}, 'Padding', [0 0 0 0], ...
                 'BackgroundColor', [1 1 1]);
             labels = {'Record Audio', 'Simulate Filters', 'Optimize Parameters', 'Noise Reduction'};
             icons = {'record.svg', 'simulation.svg', 'optimization.svg', 'reduction.svg'};
@@ -411,8 +404,8 @@ classdef gui < matlab.apps.AppBase
                 'Reduce noise using the default speech or a recording from the same run.'};
             for i = 1:numel(labels)
                 panel = uipanel(modes, 'BackgroundColor', [0.96 0.97 0.98], 'BorderType', 'none');
-                panel.Layout.Row = ceil(i/2);
-                panel.Layout.Column = mod(i-1, 2)+1;
+                panel.Layout.Row = 1;
+                panel.Layout.Column = i;
                 item = uigridlayout(panel, [1 2], 'Padding', [4 0 8 0], ...
                     'ColumnWidth', {'1x', 18}, 'ColumnSpacing', 6, ...
                     'BackgroundColor', [0.96 0.97 0.98]);
@@ -422,6 +415,21 @@ classdef gui < matlab.apps.AppBase
                     'Tooltip', tips{i}, 'ButtonPushedFcn', @(~, ~) app.toggleMode(i));
                 app.ModeCheckBoxes(i) = uicheckbox(item, 'Text', '', 'Tooltip', tips{i}, ...
                     'ValueChangedFcn', @(~, ~) app.updateRunButton());
+            end
+
+            % navigation for secondary windows
+            uilabel(layout, 'Text', 'Resources', 'FontWeight', 'bold', 'FontSize', 14);
+            navigation = uigridlayout(layout, [1 3], 'Padding', [0 0 0 0], ...
+                'ColumnWidth', {'1x', '1x', '1x'}, 'BackgroundColor', [1 1 1]);
+            names = {'Data', 'Results', 'Plots'};
+            menuIcons = {'data.svg', 'results.svg', 'plots.svg'};
+            callbacks = {@(~, ~) app.showDataDescriptions(), @(~, ~) app.showResults(), ...
+                @(~, ~) app.showVisuals()};
+            for i = 1:numel(names)
+                app.NavigationButtons(i) = uibutton(navigation, 'Text', names{i}, ...
+                    'Icon', fullfile(app.IconPath, menuIcons{i}), 'IconAlignment', 'top', ...
+                    'BackgroundColor', [0.96 0.97 0.98], 'FontColor', [0.20 0.36 0.50], ...
+                    'ButtonPushedFcn', callbacks{i});
             end
 
             % execution output
