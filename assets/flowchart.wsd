@@ -15,33 +15,49 @@ skinparam activity {
 
 #D1FAE5:Start MATLAB;
 #EDE9FE:Initialize Settings & Launch GUI\nrun.m;
-#E0F2FE:Select Modes & Run Application\ngui.m;
 
-partition "anc.m" #F8FAFC {
-  #E0F2FE:Read Config & Load Data\nInitialize Parameters;
+repeat
+  partition "gui.m" #F8FAFC {
+    #E0F2FE:Select Execution Modes;
+    while (View Project Resources?) is (Yes)
+      #FFFFFF:View Data, Results, Plots or About;
+      #E0F2FE:Back To Execution Screen;
+    endwhile (No)
+    :Run Selected Modes;
+  }
 
-  if (Record Mode?) then (Yes)
-    #ECFDF5:Record Audio\nrecorder.m;
-  else (No)
-  endif
+  partition "anc.m" #F8FAFC {
+    #E0F2FE:Read Config & Load Data\nInitialize Parameters;
+    note right
+      At Any Stage:
+      Stop At A Checkpoint Or Handle An Error
+      Log Outcome & End Run
+    end note
 
-  if (Simulate Mode?) then (Yes)
-    #ECFDF5:Simulate Filters\nsimulation.m;
-  else (No)
-  endif
+    if (Record Mode?) then (Yes)
+      #ECFDF5:Record Audio\nrecorder.m;
+    else (No)
+    endif
 
-  if (Optimize Mode?) then (Yes)
-    #ECFDF5:Optimize Parameters\noptpara.m;
-  else (No)
-  endif
+    if (Simulate Mode?) then (Yes)
+      #ECFDF5:Simulate Filters\nsimulation.m;
+    else (No)
+    endif
 
-  if (Reduction Mode?) then (Yes)
-    #ECFDF5:Noise Reduction\nnoisyspeech.m;
-  else (No)
-  endif
+    if (Optimize Mode?) then (Yes)
+      #ECFDF5:Optimize Parameters\noptpara.m;
+    else (No)
+    endif
 
-  #E0F2FE:Finalize Log;
-}
+    if (Reduction Mode?) then (Yes)
+      #ECFDF5:Noise Reduction\nnoisyspeech.m;
+    else (No)
+    endif
 
-#D1FAE5:Return To GUI;
+    #E0F2FE:Finalize Log;
+  }
+
+  #E0F2FE:Update Execution Status\nCompleted / Stopped / Failed;
+repeat while (Next Run?) is (Yes) not (No)
+stop
 @enduml
