@@ -97,10 +97,6 @@ Source: [rls.m](../src/filters/rls.m)
 
 ## Filtered Adaptive Algorithms
 
-<p align="center">
-  <img src="../assets/FilteredSystem.svg" alt="Filtered adaptive noise cancellation system diagram" width="600" height="350" />
-</p>
-
 The actual secondary path filters the controller output; its estimate filters the reference used for adaptation:
 
 $$
