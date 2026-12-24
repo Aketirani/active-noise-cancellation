@@ -77,8 +77,8 @@ active-noise-cancellation/
 │   ├── utilities/           # Supporting functions
 │   ├── anc.m                # ANC pipeline
 │   └── gui.m                # Graphical user interface
-├── .gitattributes
-├── .gitignore
+├── .gitattributes           # Git file attributes
+├── .gitignore               # Git ignore rules
 ├── flowchart.wsd            # Pipeline flowchart source
 ├── readme.md                # Project documentation
 └── run.m                    # Main MATLAB script
