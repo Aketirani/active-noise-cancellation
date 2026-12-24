@@ -12,6 +12,7 @@ classdef gui < matlab.apps.AppBase
 %   - NavigationButtons : buttons for project resource pages
 %   - AboutMenu         : application information menu
 %   - StatusLabel       : current execution state
+%   - StatusIndicator   : color-coded execution state lamp
 %   - ElapsedLabel      : elapsed run time
 %   - StageLabel        : selected stage progress
 %   - ProgressBar       : completed stage indicator
@@ -39,6 +40,7 @@ classdef gui < matlab.apps.AppBase
         NavigationButtons matlab.ui.control.Button
         AboutMenu         matlab.ui.container.Menu
         StatusLabel       matlab.ui.control.Label
+        StatusIndicator   matlab.ui.control.Lamp
         ElapsedLabel      matlab.ui.control.Label
         StageLabel        matlab.ui.control.Label
         ProgressBar       matlab.ui.container.GridLayout
@@ -174,10 +176,10 @@ classdef gui < matlab.apps.AppBase
         function updateSelection(app)
             for i = 1:numel(app.ModeButtons)
                 if app.ModeSelected(i)
-                    app.ModeButtons(i).BackgroundColor = [0.78 0.88 0.95];
+                    app.ModeButtons(i).BackgroundColor = [0.84 0.90 0.96];
                     app.ModeButtons(i).FontWeight = 'bold';
                 else
-                    app.ModeButtons(i).BackgroundColor = [0.96 0.97 0.98];
+                    app.ModeButtons(i).BackgroundColor = [1 1 1];
                     app.ModeButtons(i).FontWeight = 'normal';
                 end
             end
@@ -234,8 +236,7 @@ classdef gui < matlab.apps.AppBase
             app.StageIndex = 0;
             app.setProgress(0);
             app.StageLabel.Text = sprintf('0/%d Stages Completed', app.StageCount);
-            app.StatusLabel.Text = 'Running';
-            app.StatusLabel.FontColor = [0.20 0.36 0.50];
+            app.setStatus('Running', [0.20 0.36 0.50]);
             app.RunStarted = tic;
             app.LastUpdate = -Inf;
             app.ElapsedLabel.Text = 'Elapsed: 00:00:00';
@@ -248,18 +249,15 @@ classdef gui < matlab.apps.AppBase
                 app.StopAppButton.Enable = 'off';
                 app.setProgress(app.StageCount);
                 app.StageLabel.Text = sprintf('%d/%d Stages Completed', app.StageCount, app.StageCount);
-                app.StatusLabel.Text = 'Completed';
-                app.StatusLabel.FontColor = [0.16 0.45 0.27];
+                app.setStatus('Completed', [0.16 0.45 0.27]);
                 app.logMessage('Application completed successfully.');
             catch ME
                 app.StopAppButton.Enable = 'off';
                 if strcmp(ME.identifier, 'ANC:Stopped')
-                    app.StatusLabel.Text = 'Stopped';
-                    app.StatusLabel.FontColor = [0.55 0.32 0.12];
+                    app.setStatus('Stopped', [0.55 0.32 0.12]);
                     app.logMessage(ME.message);
                 else
-                    app.StatusLabel.Text = 'Failed';
-                    app.StatusLabel.FontColor = [0.65 0.20 0.18];
+                    app.setStatus('Failed', [0.65 0.20 0.18]);
                     app.logMessage(['Error: ', ME.message]);
                 end
             end
@@ -281,8 +279,7 @@ classdef gui < matlab.apps.AppBase
             app.updateSelection();
             if wasRunning && ~running && ~any(strcmp(app.StatusLabel.Text, {'Completed', 'Stopped', 'Failed'}))
                 app.updateElapsed();
-                app.StatusLabel.Text = 'Interrupted';
-                app.StatusLabel.FontColor = [0.55 0.32 0.12];
+                app.setStatus('Interrupted', [0.55 0.32 0.12]);
                 app.OutputTextArea.Value = [app.OutputTextArea.Value(:); {'Application interrupted.'}];
             end
         end
@@ -292,7 +289,7 @@ classdef gui < matlab.apps.AppBase
             if app.Running && ~app.StopRequested && app.StopAppButton.Enable
                 app.StopRequested = true;
                 app.StopAppButton.Enable = 'off';
-                app.StatusLabel.Text = 'Stopping';
+                app.setStatus('Stopping', [0.55 0.32 0.12]);
                 app.logMessage('Stopping application...');
             end
         end
@@ -324,6 +321,13 @@ classdef gui < matlab.apps.AppBase
                 app.StatusLabel.Text = erase(message, '...');
             end
             app.logMessage(message);
+        end
+
+        % update the status text and its indicator together
+        function setStatus(app, message, color)
+            app.StatusLabel.Text = message;
+            app.StatusLabel.FontColor = color;
+            app.StatusIndicator.Color = color;
         end
 
         % display completed stages as a proportional progress bar
@@ -376,6 +380,18 @@ classdef gui < matlab.apps.AppBase
             end
         end
 
+        % create a consistent section with an icon and heading
+        function section = createSection(app, parent, title, icon)
+            background = [0.94 0.96 0.98];
+            section = uigridlayout(parent, [2 1], 'RowHeight', {20, '1x'}, ...
+                'Padding', [8 5 8 5], 'RowSpacing', 4, 'BackgroundColor', background);
+            heading = uigridlayout(section, [1 2], 'ColumnWidth', {20, '1x'}, ...
+                'Padding', [0 0 0 0], 'ColumnSpacing', 6, 'BackgroundColor', background);
+            uiimage(heading, 'ImageSource', fullfile(app.IconPath, icon), 'ScaleMethod', 'fit');
+            uilabel(heading, 'Text', title, 'FontWeight', 'bold', 'FontSize', 14, ...
+                'FontColor', [0.20 0.36 0.50]);
+        end
+
         % create all UI components
         function createComponents(app)
             app.UIFigure = windowstyle('ANC GUI', [880 650]);
@@ -391,13 +407,13 @@ classdef gui < matlab.apps.AppBase
             app.MainPanel = uipanel(root, 'BorderType', 'none', 'BackgroundColor', [1 1 1]);
             app.PagePanel = uipanel(root, 'BorderType', 'none', 'BackgroundColor', [1 1 1], ...
                 'Visible', 'off');
-            layout = uigridlayout(app.MainPanel, [12 1], ...
-                'RowHeight', {36, 120, 32, 22, 48, 22, 48, 30, '1x', 26, 22, 34}, ...
+            layout = uigridlayout(app.MainPanel, [10 1], ...
+                'RowHeight', {36, 120, 32, 82, 82, 30, '1x', 26, 18, 38}, ...
                 'Padding', [16 16 16 16], 'RowSpacing', 8, 'BackgroundColor', [1 1 1], ...
                 'Scrollable', 'on');
 
             if app.UIFigure.Position(4) < 640
-                layout.RowHeight{9} = 100;
+                layout.RowHeight{7} = 100;
             end
 
             if app.UIFigure.Position(3) < 850
@@ -418,10 +434,10 @@ classdef gui < matlab.apps.AppBase
                 'FontColor', [0.12 0.16 0.23]);
 
             % execution modes in pipeline order
-            uilabel(layout, 'Text', 'Execution Modes', 'FontWeight', 'bold', 'FontSize', 14);
-            modes = uigridlayout(layout, [1 4], 'RowHeight', {'1x'}, ...
+            section = app.createSection(layout, 'Execution Modes', 'optimization.svg');
+            modes = uigridlayout(section, [1 4], 'RowHeight', {'1x'}, ...
                 'ColumnWidth', {'1x', '1x', '1x', '1x'}, 'Padding', [0 0 0 0], ...
-                'BackgroundColor', [1 1 1]);
+                'BackgroundColor', section.BackgroundColor);
             labels = {'Record Audio', 'Simulate Filters', 'Optimize Parameters', 'Noise Reduction'};
             icons = {'record.svg', 'simulation.svg', 'optimization.svg', 'reduction.svg'};
             tips = {'Record audio from a microphone.', ...
@@ -431,14 +447,14 @@ classdef gui < matlab.apps.AppBase
             for i = 1:numel(labels)
                 app.ModeButtons(i) = uibutton(modes, 'Text', labels{i}, ...
                     'Icon', fullfile(app.IconPath, icons{i}), 'IconAlignment', 'top', ...
-                    'BackgroundColor', [0.96 0.97 0.98], 'FontColor', [0.20 0.36 0.50], ...
+                    'BackgroundColor', [1 1 1], 'FontColor', [0.20 0.36 0.50], ...
                     'Tooltip', tips{i}, 'ButtonPushedFcn', @(~, ~) app.toggleMode(i));
             end
 
             % navigation for project resources
-            uilabel(layout, 'Text', 'Project Resources', 'FontWeight', 'bold', 'FontSize', 14);
-            navigation = uigridlayout(layout, [1 3], 'Padding', [0 0 0 0], ...
-                'ColumnWidth', {'1x', '1x', '1x'}, 'BackgroundColor', [1 1 1]);
+            section = app.createSection(layout, 'Project Resources', 'resources.svg');
+            navigation = uigridlayout(section, [1 3], 'Padding', [0 0 0 0], ...
+                'ColumnWidth', {'1x', '1x', '1x'}, 'BackgroundColor', section.BackgroundColor);
             names = {'Data', 'Results', 'Plots'};
             menuIcons = {'data.svg', 'results.svg', 'plots.svg'};
             callbacks = {@(~, ~) app.showDataDescriptions(), @(~, ~) app.showResults(), ...
@@ -446,14 +462,16 @@ classdef gui < matlab.apps.AppBase
             for i = 1:numel(names)
                 app.NavigationButtons(i) = uibutton(navigation, 'Text', names{i}, ...
                     'Icon', fullfile(app.IconPath, menuIcons{i}), 'IconAlignment', 'top', ...
-                    'BackgroundColor', [0.96 0.97 0.98], 'FontColor', [0.20 0.36 0.50], ...
+                    'BackgroundColor', [1 1 1], 'FontColor', [0.20 0.36 0.50], ...
                     'ButtonPushedFcn', callbacks{i});
             end
 
             % execution output
-            logHeader = uigridlayout(layout, [1 3], 'Padding', [0 0 0 0], ...
-                'ColumnWidth', {'1x', 160, 30}, 'BackgroundColor', [1 1 1]);
-            uilabel(logHeader, 'Text', 'Execution Log', 'FontWeight', 'bold', 'FontSize', 14);
+            logHeader = uigridlayout(layout, [1 4], 'Padding', [0 0 0 0], ...
+                'ColumnWidth', {20, '1x', 160, 30}, 'BackgroundColor', [1 1 1]);
+            uiimage(logHeader, 'ImageSource', fullfile(app.IconPath, 'log.svg'), 'ScaleMethod', 'fit');
+            uilabel(logHeader, 'Text', 'Execution Log', 'FontWeight', 'bold', 'FontSize', 14, ...
+                'FontColor', [0.20 0.36 0.50]);
             app.ElapsedLabel = uilabel(logHeader, 'Text', 'Elapsed: 00:00:00', ...
                 'HorizontalAlignment', 'right', 'FontColor', [0.25 0.30 0.35]);
             app.ClearLogButton = uibutton(logHeader, 'Text', '', ...
@@ -462,13 +480,15 @@ classdef gui < matlab.apps.AppBase
                 'ButtonPushedFcn', @(~, ~) app.clearLog());
             app.OutputTextArea = uitextarea(layout, 'Editable', false, ...
                 'Value', {'Select modes and run the application.'}, ...
-                'BackgroundColor', [0.96 0.97 0.98], 'FontName', 'Courier', 'FontSize', 10);
+                'BackgroundColor', [0.97 0.98 0.99], 'FontColor', [0.12 0.16 0.23], ...
+                'FontName', 'Courier', 'FontSize', 12);
 
             % execution status and completed stages
-            status = uigridlayout(layout, [1 2], 'Padding', [0 0 0 0], ...
-                'ColumnWidth', {'1x', 160}, 'BackgroundColor', [1 1 1]);
+            status = uigridlayout(layout, [1 3], 'Padding', [0 0 0 0], ...
+                'ColumnWidth', {14, '1x', 160}, 'BackgroundColor', [1 1 1], 'ColumnSpacing', 6);
+            app.StatusIndicator = uilamp(status, 'Color', [0.16 0.45 0.27]);
             app.StatusLabel = uilabel(status, 'Text', 'Ready', 'FontWeight', 'bold', ...
-                'FontColor', [0.20 0.36 0.50]);
+                'FontColor', [0.16 0.45 0.27]);
             app.StageLabel = uilabel(status, 'Text', 'No Stages Started', ...
                 'HorizontalAlignment', 'right', 'FontColor', [0.25 0.30 0.35]);
             app.ProgressBar = uigridlayout(layout, [1 2], 'ColumnWidth', {1, '1x'}, ...
