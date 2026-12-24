@@ -16,6 +16,11 @@ if nargin < 6
     checkpoint = @() [];
 end
 
+% keep graphics hidden throughout execution and restore MATLAB's previous setting
+visibility = get(groot, 'DefaultFigureVisible');
+figure_cleanup = onCleanup(@() set(groot, 'DefaultFigureVisible', visibility));
+set(groot, 'DefaultFigureVisible', 'off');
+
 log_file = -1;
 try
     % read config
