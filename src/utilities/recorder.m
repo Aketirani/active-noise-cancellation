@@ -39,6 +39,7 @@ disp('Recording Finished.');
 
 % save recording
 rec = getaudiodata(recObj);
+rec = rec(1:min(end, round(d*fs)));
 save(fullfile(c.data_path, c.data4), 'rec');
 
 % play recording
