@@ -7,8 +7,7 @@
 
 % initialize settings
 clear, clc
-addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'src')));
-rehash
+addpath(genpath(fullfile(pwd, 'src')));
 rng('default')
 
 % run application
