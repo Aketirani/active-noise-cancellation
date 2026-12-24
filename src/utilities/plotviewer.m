@@ -25,8 +25,8 @@ next = uibutton(nav, 'Text', 'Next', 'Icon', fullfile(iconPath, 'next.svg'), ...
     'ButtonPushedFcn', @(~, ~) showImage(1));
 if isa(parent, 'matlab.ui.Figure')
     nav.ColumnWidth = {'1x', '1x', '1x'};
-    uibutton(nav, 'Text', 'Close', 'Icon', fullfile(iconPath, 'close.svg'), ...
-        'BackgroundColor', [0.93 0.94 0.95], 'ButtonPushedFcn', @(~, ~) close(parent));
+    uibutton(nav, 'Text', 'Close', 'Icon', fullfile(iconPath, 'closewhite.svg'), ...
+        'BackgroundColor', [0.20 0.36 0.50], 'FontColor', [1 1 1], 'ButtonPushedFcn', @(~, ~) close(parent));
 end
 
 set([previous, next], 'BackgroundColor', [0.93 0.94 0.95]);
