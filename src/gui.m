@@ -9,7 +9,7 @@ classdef gui < matlab.apps.AppBase
 %   - StopAppButton     : button for stopping the application
 %   - CloseAppButton    : button for closing the application
 %   - ClearLogButton    : button for clearing the displayed log
-%   - NavigationButtons : navigation buttons for secondary windows
+%   - NavigationButtons : buttons for project resource pages
 %   - AboutMenu         : application information menu
 %   - StatusLabel       : current execution state
 %   - ElapsedLabel      : elapsed run time
@@ -23,7 +23,8 @@ classdef gui < matlab.apps.AppBase
 %   - Config            : configuration struct
 %   - IconPath          : directory containing GUI icons
 %   - OutputTextArea    : area for displaying logs and output
-%   - Windows           : secondary figure windows
+%   - MainPanel         : persistent execution screen
+%   - PagePanel         : current resource or about page
 %   - Running           : indicates whether the application is running
 %   - StopRequested     : indicates whether execution should stop
 
@@ -49,39 +50,56 @@ classdef gui < matlab.apps.AppBase
         Config            struct
         IconPath          char
         OutputTextArea    matlab.ui.control.TextArea
-        Windows           matlab.ui.Figure
+        MainPanel         matlab.ui.container.Panel
+        PagePanel         matlab.ui.container.Panel
         Running           logical = false
         StopRequested     logical = false
     end
 
     methods (Access = private)
-        % create a secondary window relative to the main window
-        function window = createWindow(app, title, dimensions)
-            pos = app.UIFigure.Position;
-            app.Windows = app.Windows(isvalid(app.Windows));
-            delete(app.Windows(strcmp({app.Windows.Name}, title)));
-            app.Windows = app.Windows(isvalid(app.Windows));
-            window = windowstyle(title, dimensions, pos(1:2)+[10 40]);
-            app.Windows(end+1) = window;
+        % display a resource page without replacing the main screen
+        function content = createPage(app, title)
+            delete(app.PagePanel.Children);
+            app.MainPanel.Visible = 'off';
+            root = app.MainPanel.Parent;
+            root.RowHeight = {1, '1x'};
+            app.PagePanel.Visible = 'on';
+            layout = uigridlayout(app.PagePanel, [2 1], 'RowHeight', {34, '1x'}, ...
+                'Padding', [16 16 16 16], 'RowSpacing', 8, 'BackgroundColor', [1 1 1]);
+            header = uigridlayout(layout, [1 3], 'ColumnWidth', {90, '1x', 90}, ...
+                'Padding', [0 0 0 0], 'BackgroundColor', [1 1 1]);
+            uibutton(header, 'Text', 'Back', 'Icon', fullfile(app.IconPath, 'previous.svg'), ...
+                'BackgroundColor', [0.96 0.97 0.98], 'FontColor', [0.20 0.36 0.50], ...
+                'ButtonPushedFcn', @(~, ~) app.showMain());
+            uilabel(header, 'Text', title, 'FontSize', 20, 'FontWeight', 'bold', ...
+                'HorizontalAlignment', 'center', 'FontColor', [0.12 0.16 0.23]);
+            content = uipanel(layout, 'BorderType', 'none', 'BackgroundColor', [1 1 1]);
+        end
+
+        % restore the existing execution screen
+        function showMain(app)
+            app.PagePanel.Visible = 'off';
+            root = app.MainPanel.Parent;
+            root.RowHeight = {'1x', 1};
+            app.MainPanel.Visible = 'on';
+            delete(app.PagePanel.Children);
         end
 
         % display structured information
         function showInfo(app, title, content)
-            window = app.createWindow(title, [480 300]);
-            layout = uigridlayout(window, [2 1], 'RowHeight', {'1x', 34}, ...
-                'Padding', [15 15 15 15], 'BackgroundColor', [1 1 1]);
-            info = uigridlayout(layout, [size(content, 1) 2], ...
-                'RowHeight', repmat({'1x'}, 1, size(content, 1)), ...
+            if app.Running
+                return
+            end
+            page = app.createPage(title);
+            info = uigridlayout(page, [size(content, 1)+1 2], ...
+                'RowHeight', [repmat({56}, 1, size(content, 1)), {'1x'}], ...
                 'ColumnWidth', {105, '1x'}, 'Padding', [12 8 12 8], ...
-                'BackgroundColor', [0.96 0.97 0.98]);
+                'BackgroundColor', [1 1 1]);
             for i = 1:size(content, 1)
                 uilabel(info, 'Text', content{i,1}, 'FontWeight', 'bold', ...
                     'FontColor', [0.20 0.36 0.50], 'WordWrap', 'on');
                 uilabel(info, 'Text', content{i,2}, 'WordWrap', 'on');
             end
-            uibutton(layout, 'Text', 'Close', 'Icon', fullfile(app.IconPath, 'close.svg'), ...
-                'BackgroundColor', [0.93 0.94 0.95], 'ButtonPushedFcn', @(~, ~) close(window));
-            window.Visible = 'on';
         end
 
         % show data descriptions
@@ -112,8 +130,8 @@ classdef gui < matlab.apps.AppBase
             [~, order] = sort(str2double(erase(names, 'fig')));
             files = cellfun(@(name) fullfile(app.Config.plot_path, app.Config.(name)), ...
                 names(order), 'UniformOutput', false);
-            window = app.createWindow('Plots', [850 650]);
-            plotviewer(window, files, app.IconPath);
+            page = app.createPage('Plots');
+            plotviewer(page, files, app.IconPath);
         end
 
         % display the configured result files
@@ -121,9 +139,9 @@ classdef gui < matlab.apps.AppBase
             if app.Running
                 return
             end
-            window = app.createWindow('Results', [750 500]);
-            layout = uigridlayout(window, [2 1], 'RowHeight', {'1x', 34}, ...
-                'Padding', [15 15 15 15], 'BackgroundColor', [1 1 1]);
+            page = app.createPage('Results');
+            layout = uigridlayout(page, [1 1], 'Padding', [0 0 0 0], ...
+                'BackgroundColor', [1 1 1]);
             tabs = uitabgroup(layout);
             names = {'Simulation', 'Optimal Parameters', 'Noisy Speech'};
             for i = 1:numel(names)
@@ -145,9 +163,6 @@ classdef gui < matlab.apps.AppBase
                     uilabel(content, 'Text', ['Unable to read results: ', ME.message], 'WordWrap', 'on');
                 end
             end
-            uibutton(layout, 'Text', 'Close', 'Icon', fullfile(app.IconPath, 'close.svg'), ...
-                'BackgroundColor', [0.93 0.94 0.95], 'ButtonPushedFcn', @(~, ~) close(window));
-            window.Visible = 'on';
         end
 
         % clear the displayed log
@@ -371,7 +386,12 @@ classdef gui < matlab.apps.AppBase
             app.AboutMenu = uimenu(app.UIFigure, 'Text', 'About', ...
                 'MenuSelectedFcn', @(~, ~) app.showAbout());
 
-            layout = uigridlayout(app.UIFigure, [12 1], ...
+            root = uigridlayout(app.UIFigure, [2 1], 'RowHeight', {'1x', 1}, ...
+                'Padding', [0 0 0 0], 'RowSpacing', 0, 'BackgroundColor', [1 1 1]);
+            app.MainPanel = uipanel(root, 'BorderType', 'none', 'BackgroundColor', [1 1 1]);
+            app.PagePanel = uipanel(root, 'BorderType', 'none', 'BackgroundColor', [1 1 1], ...
+                'Visible', 'off');
+            layout = uigridlayout(app.MainPanel, [12 1], ...
                 'RowHeight', {36, 120, 32, 22, 48, 22, 48, 30, '1x', 26, 22, 34}, ...
                 'Padding', [16 16 16 16], 'RowSpacing', 8, 'BackgroundColor', [1 1 1], ...
                 'Scrollable', 'on');
@@ -415,7 +435,7 @@ classdef gui < matlab.apps.AppBase
                     'Tooltip', tips{i}, 'ButtonPushedFcn', @(~, ~) app.toggleMode(i));
             end
 
-            % navigation for secondary windows
+            % navigation for project resources
             uilabel(layout, 'Text', 'Project Resources', 'FontWeight', 'bold', 'FontSize', 14);
             navigation = uigridlayout(layout, [1 3], 'Padding', [0 0 0 0], ...
                 'ColumnWidth', {'1x', '1x', '1x'}, 'BackgroundColor', [1 1 1]);
@@ -498,7 +518,6 @@ classdef gui < matlab.apps.AppBase
 
         % destructor for the gui class
         function delete(app)
-            delete(app.Windows(isvalid(app.Windows)));
             if ~isempty(app.UIFigure) && isvalid(app.UIFigure)
                 delete(app.UIFigure);
             end

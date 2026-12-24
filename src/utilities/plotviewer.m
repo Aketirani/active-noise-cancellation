@@ -1,8 +1,8 @@
-function plotviewer(window, files, iconPath)
+function plotviewer(parent, files, iconPath)
 % Displays saved plots with previous and next navigation
 %
 % Inputs:
-%   window   : MATLAB UI figure
+%   parent   : MATLAB UI figure or panel
 %   files    : cell array of plot file paths in display order
 %   iconPath : directory containing GUI icons (optional)
 
@@ -12,19 +12,22 @@ if nargin < 3
 end
 
 % create viewer layout
-layout = uigridlayout(window, [3 1], 'RowHeight', {'1x', 24, 34}, ...
+layout = uigridlayout(parent, [3 1], 'RowHeight', {'1x', 24, 34}, ...
     'Padding', [15 15 15 15], 'BackgroundColor', [1 1 1]);
 plotImage = uiimage(layout, 'ScaleMethod', 'fit');
 counter = uilabel(layout, 'HorizontalAlignment', 'center', ...
     'FontColor', [0.25 0.30 0.35]);
-nav = uigridlayout(layout, [1 3], 'Padding', [0 0 0 0], ...
-    'ColumnWidth', {'1x', '1x', '1x'}, 'BackgroundColor', [1 1 1]);
+nav = uigridlayout(layout, [1 2], 'Padding', [0 0 0 0], ...
+    'ColumnWidth', {'1x', '1x'}, 'BackgroundColor', [1 1 1]);
 previous = uibutton(nav, 'Text', 'Previous', 'Icon', fullfile(iconPath, 'previous.svg'), ...
     'ButtonPushedFcn', @(~, ~) showImage(-1));
 next = uibutton(nav, 'Text', 'Next', 'Icon', fullfile(iconPath, 'next.svg'), ...
     'ButtonPushedFcn', @(~, ~) showImage(1));
-uibutton(nav, 'Text', 'Close', 'Icon', fullfile(iconPath, 'close.svg'), 'BackgroundColor', [0.93 0.94 0.95], ...
-    'ButtonPushedFcn', @(~, ~) close(window));
+if isa(parent, 'matlab.ui.Figure')
+    nav.ColumnWidth = {'1x', '1x', '1x'};
+    uibutton(nav, 'Text', 'Close', 'Icon', fullfile(iconPath, 'close.svg'), ...
+        'BackgroundColor', [0.93 0.94 0.95], 'ButtonPushedFcn', @(~, ~) close(parent));
+end
 
 set([previous, next], 'BackgroundColor', [0.93 0.94 0.95]);
 
@@ -37,7 +40,7 @@ if numPlots == 0
 else
     showImage(0);
 end
-window.Visible = 'on';
+parent.Visible = 'on';
 
     % show the requested plot, wrapping at either end
     function showImage(direction)
