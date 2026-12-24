@@ -74,23 +74,23 @@ Sw = Pw*0.9;          % secondary path weights
 wn = randn(T,1);      % white noise
 yn = filter(Sw,1,wn); % desired signal
 mu_wn = 0.1;          % step size
-[~, ~, Shw, Shx] = lms(wn, yn, L, mu_wn);
+[~, ~, Shw, Shx] = lms(wn, yn, L, mu_wn, checkpoint);
 
 % algorithms
 checkpoint();
 yW = wiener(x, d, L);
 checkpoint();
-yLMS = lms(x, d, L, mu_LMS);
+yLMS = lms(x, d, L, mu_LMS, checkpoint);
 checkpoint();
-yNLMS = nlms(x, d, L, mu_LMS, delta);
+yNLMS = nlms(x, d, L, mu_LMS, delta, checkpoint);
 checkpoint();
-yRLS = rls(x, d, L, beta, lambda);
+yRLS = rls(x, d, L, beta, lambda, checkpoint);
 checkpoint();
-yFxLMS = fxlms(x, d, L, mu_FxLMS, Sw, Shw, Shx);
+yFxLMS = fxlms(x, d, L, mu_FxLMS, Sw, Shw, Shx, checkpoint);
 checkpoint();
-yFxNLMS = fxnlms(x, d, L, mu_FxNLMS, Sw, Shw, Shx, delta);
+yFxNLMS = fxnlms(x, d, L, mu_FxNLMS, Sw, Shw, Shx, delta, checkpoint);
 checkpoint();
-yFxRLS = fxrls(x, d, L, beta, lambda, Sw, Shw, Shx);
+yFxRLS = fxrls(x, d, L, beta, lambda, Sw, Shw, Shx, checkpoint);
 
 checkpoint();
 
@@ -99,39 +99,12 @@ methods = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
 residual = fx-[yW,yLMS,yNLMS,yRLS,yFxLMS,yFxNLMS,yFxRLS];
 e = residual.^2; % squared noise-removal error
 mse = mean(e,1)';
+assert(all(isfinite(mse)), 'Noise reduction produced nonfinite errors. Review the filter parameters.');
 
 % write table
 progress('Saving Noisy Speech Results and Plots...');
 Te = table(methods', mse, 'VariableNames', {'Method', 'Error'});
 writetable(Te, fullfile(c.res_path, c.res3));
-
-% play audio
-switch lower(play)
-    case 'none'
-        % do nothing
-    case 's'
-        sound(s, fs)
-    case 'fx'
-        sound(fx, fs)
-    case 'd'
-        sound(d, fs)
-    case 'dfx'
-        sound(d-fx, fs)
-    case 'w'
-        sound(d-yW, fs)
-    case 'lms'
-        sound(d-yLMS, fs)
-    case 'nlms'
-        sound(d-yNLMS, fs)
-    case 'rls'
-        sound(d-yRLS, fs)
-    case 'fxlms'
-        sound(d-yFxLMS, fs)
-    case 'fxnlms'
-        sound(d-yFxNLMS, fs)
-    case 'fxrls'
-        sound(d-yFxRLS, fs)
-end
 
 % apply moving average filter
 maL = 100; % filter length
@@ -184,5 +157,41 @@ ylabel(layout, 'Frequency (Hz)');
 
 % save figures
 exportgraphics(fig4, fullfile(c.plot_path, c.fig4), 'Resolution', 150, 'Padding', 'figure');
+checkpoint();
 exportgraphics(fig5, fullfile(c.plot_path, c.fig5), 'Resolution', 150, 'Padding', 'figure');
+checkpoint();
 exportgraphics(fig6, fullfile(c.plot_path, c.fig6), 'Resolution', 150, 'Padding', 'figure');
+
+checkpoint();
+
+% play audio after saving the results and plots
+try
+    switch lower(play)
+        case 'none'
+            % do nothing
+        case 's'
+            sound(s, fs)
+        case 'fx'
+            sound(fx, fs)
+        case 'd'
+            sound(d, fs)
+        case 'dfx'
+            sound(d-fx, fs)
+        case 'w'
+            sound(d-yW, fs)
+        case 'lms'
+            sound(d-yLMS, fs)
+        case 'nlms'
+            sound(d-yNLMS, fs)
+        case 'rls'
+            sound(d-yRLS, fs)
+        case 'fxlms'
+            sound(d-yFxLMS, fs)
+        case 'fxnlms'
+            sound(d-yFxNLMS, fs)
+        case 'fxrls'
+            sound(d-yFxRLS, fs)
+    end
+catch ME
+    progress(['Audio playback unavailable: ', ME.message]);
+end

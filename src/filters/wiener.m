@@ -26,4 +26,6 @@ yhat = filter(w,1,x); % filter reference signal
 e = y-yhat;           % calculate error
 
 % calculate squared error
-se = e.^2;
+if nargout > 1
+    se = e.^2;
+end

@@ -31,7 +31,7 @@ data_path: 'data/'
     data1: 'speech.mat'
     data2: 'noise.mat'
     data3: 'bpir.mat'
-    data4: 'rec.mat'
+    data4: 'recording.mat'
 
 % set image path and names
 image_path: 'assets/'
