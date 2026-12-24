@@ -2,30 +2,30 @@ function [yhat, se] = wiener(x, y, L)
 % Performs the Wiener algorithm
 %
 % Inputs:
-%   x : [Nx1] input signal
-%   y : [Nx1] desired signal
+%   x : [Nx1] reference signal x(n)
+%   y : [Nx1] desired signal d(n)
 %   L : [1x1] filter length (positive integer)
 %
 % Outputs:
-%   yhat : [Nx1] filter output
-%   se   : [Nx1] squared error
+%   yhat : [Nx1] filter output y(n)
+%   se   : [Nx1] squared error e(n)^2
 
 % validate inputs
 [x, y] = validatesignals(x, y, L);
 
 % perform algorithm
-rxx = xcorr(x,L-1,'biased');   % autocorrelation of reference signal
-R = toeplitz(rxx(L:end));      % Toeplitz matrix
-rdx = xcorr(y,x,L-1,'biased'); % cross-correlation
+rxx = xcorr(x,L-1,'biased');   % reference autocorrelation
+R = toeplitz(rxx(L:end));      % reference autocorrelation matrix
+rdx = xcorr(y,x,L-1,'biased'); % desired-reference cross-correlation
 if rcond(R) < eps
-    w = pinv(R)*rdx(L:end); % singular correlation matrix
+    w = pinv(R)*rdx(L:end); % solve using pseudoinverse
 else
-    w = R\rdx(L:end); % estimated weights
+    w = R\rdx(L:end); % solve Wiener normal equation
 end
-yhat = filter(w,1,x); % filter reference signal
-e = y-yhat;           % calculate error
+yhat = filter(w,1,x); % calculate filter output
+e = y-yhat;           % calculate estimation error
 
 % calculate squared error
 if nargout > 1
-    se = e.^2;
+    se = e.^2; % calculate squared error
 end

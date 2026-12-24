@@ -4,27 +4,36 @@ The project implements real-valued, single-channel FIR filters for noise estimat
 
 ## Notation
 
-| Symbol | Description |
-| --- | --- |
-| $x(n)$ | Reference signal |
-| $d(n)$ | Desired signal |
-| $y(n)$ | Controller output or estimated noise |
-| $y'(n)$ | Controller output after the secondary path |
-| $e(n)$ | Estimation error |
-| $L$ | Controller filter length |
-| $\mathbf{x}_n$ | Vector of the current and previous $L-1$ reference samples |
-| $\mathbf{w}_n$ | Filter coefficients after sample $n$ |
-| $\mu$ | Step size |
-| $\delta$ | NLMS denominator regularization |
-| $\beta$ | RLS forgetting factor |
-| $\lambda$ | RLS initialization regularization |
-| $P(z)$ | Primary path |
-| $S(z)$ | Secondary path |
-| $\hat S(z)$ | Estimated secondary path |
+The implementations retain the original compact signal and filter names. For the filtered algorithms, the prefixes identify the three FIR filters: `W` is the adaptive controller, `S` is the actual secondary path, and `Sh` is the estimated secondary path.
+
+| Mathematical quantity | MATLAB variable | Meaning |
+| --- | --- | --- |
+| $x(n)$ | `x(n)` | Reference sample |
+| $d(n)$ | `y(n)` | Desired sample (input argument) |
+| $y(n)$ | `yhat(n)`, `Wy` (filtered) | Controller output |
+| $y'(n)$ | `Sy(n)` | Actual secondary path output, returned as `yhat(n)` |
+| $e(n)$ | `e(n)` | Estimation error |
+| $e(n)^2$ | `se(n)` | Squared error |
+| $\mathbf{x}_n$ | `xn`, `Wx` (filtered) | Controller input delay line |
+| $\mathbf{w}_n$ | `w`, `Ww` (filtered) | Adaptive coefficients after the update |
+| $P(z)$ | `Pw` (analysis) | Primary path coefficients |
+| $S(z)$ | `Sw` | Actual secondary path coefficients |
+| Controller output history | `Sx` | Actual secondary path input delay line |
+| $\hat S(z)$ | `Shw` | Estimated secondary path coefficients |
+| Reference history | `Shx` | Estimated secondary path input delay line |
+| $\mathbf{x}'_n$ | `Shy` | Filtered reference delay line |
+| $\mathbf{R}_{xx}$ | `R` | Wiener autocorrelation matrix |
+| $\mathbf{r}_{dx}$ | `rdx(L:end)` | Wiener cross-correlation vector |
+| $\mu_n$ | `umu` | NLMS or FxNLMS step size after normalization |
+| $\mathbf{z}_n$ | `zn` | RLS intermediate vector |
+| $\mathbf{k}_n$ | `Kn` | RLS gain |
+| $\mathbf{Q}_n$ | `Pn` | Inverse correlation matrix after the update |
+
+The scalar parameters retain the mathematical names: `L` (filter length), `mu` (step size), `delta` (NLMS regularization), `beta` (RLS forgetting factor) and `lambda` (RLS initialization regularization). The loop retains the previous weights and inverse correlation matrix until their respective updates.
 
 ## Adaptive Algorithms
 
-The FIR output uses the coefficients from the previous update:
+For the sample-by-sample adaptive algorithms, the FIR output uses the coefficients from the previous update:
 
 $$
 y(n)=\mathbf{w}_{n-1}^{T}\mathbf{x}_n,\qquad
@@ -56,8 +65,8 @@ Source: [lms.m](../src/filters/lms.m)
 ### NLMS
 
 $$
-\mathbf{w}_n=\mathbf{w}_{n-1}+
-\frac{\mu e(n)}{\delta+\mathbf{x}_n^T\mathbf{x}_n}\mathbf{x}_n
+\mu_n=\frac{\mu}{\delta+\mathbf{x}_n^T\mathbf{x}_n},\qquad
+\mathbf{w}_n=\mathbf{w}_{n-1}+\mu_n e(n)\mathbf{x}_n
 $$
 
 Normalization compensates for changes in reference energy. The regularization $\delta>0$ avoids division by zero. The conventional step-size range is $0<\mu<2$.
@@ -69,8 +78,8 @@ Source: [nlms.m](../src/filters/nlms.m)
 Initialize the inverse correlation matrix as $\mathbf{Q}_0=\lambda^{-1}\mathbf{I}$, with $\mathbf{w}_0=\mathbf{0}$. For each new sample:
 
 $$
-\mathbf{k}_n=\frac{\mathbf{Q}_{n-1}\mathbf{x}_n}
-{\beta+\mathbf{x}_n^T\mathbf{Q}_{n-1}\mathbf{x}_n}
+\mathbf{z}_n=\mathbf{Q}_{n-1}\mathbf{x}_n,\qquad
+\mathbf{k}_n=\frac{\mathbf{z}_n}{\beta+\mathbf{x}_n^T\mathbf{z}_n}
 $$
 
 $$
@@ -111,8 +120,8 @@ Source: [fxlms.m](../src/filters/fxlms.m)
 ### FxNLMS
 
 $$
-\mathbf{w}_n=\mathbf{w}_{n-1}+
-\frac{\mu e(n)}{\delta+(\mathbf{x}'_n)^T\mathbf{x}'_n}\mathbf{x}'_n
+\mu_n=\frac{\mu}{\delta+(\mathbf{x}'_n)^T\mathbf{x}'_n},\qquad
+\mathbf{w}_n=\mathbf{w}_{n-1}+\mu_n e(n)\mathbf{x}'_n
 $$
 
 The same conventional normalized step-size range is used, but accurate secondary path estimation is also important for stability.
@@ -124,8 +133,8 @@ Source: [fxnlms.m](../src/filters/fxnlms.m)
 Use the filtered reference vector in the RLS gain and inverse correlation update:
 
 $$
-\mathbf{k}_n=\frac{\mathbf{Q}_{n-1}\mathbf{x}'_n}
-{\beta+(\mathbf{x}'_n)^T\mathbf{Q}_{n-1}\mathbf{x}'_n}
+\mathbf{z}_n=\mathbf{Q}_{n-1}\mathbf{x}'_n,\qquad
+\mathbf{k}_n=\frac{\mathbf{z}_n}{\beta+(\mathbf{x}'_n)^T\mathbf{z}_n}
 $$
 
 $$
