@@ -2,50 +2,50 @@ classdef gui < matlab.apps.AppBase
 % Graphical User Interface
 %
 % Properties:
-%   - UIFigure       : main figure window
-%   - ModeCheckBoxes : checkboxes for the four execution modes
-%   - RunAppButton   : button for running the application
-%   - StopAppButton  : button for stopping the application
-%   - CloseAppButton : button for closing the application
-%   - UtilityButtons : Clear Log, Results and Plots buttons
-%   - StatusLabel    : current execution state
-%   - ElapsedLabel   : elapsed run time
-%   - StageLabel     : selected stage progress
-%   - ProgressBar    : completed stage indicator
-%   - AudioAvailable : indicates whether recording is available
-%   - RunStarted     : elapsed time reference
-%   - LastUpdate     : most recent GUI refresh time
-%   - StageCount     : number of selected stages
-%   - StageIndex     : current stage number
-%   - MenuBar        : menu for secondary windows
-%   - Config         : configuration struct
-%   - OutputTextArea : area for displaying logs and output
-%   - Windows        : secondary figure windows
-%   - Running        : indicates whether the application is running
-%   - StopRequested  : indicates whether execution should stop
+%   - UIFigure          : main figure window
+%   - ModeCheckBoxes    : checkboxes for the four execution modes
+%   - RunAppButton      : button for running the application
+%   - StopAppButton     : button for stopping the application
+%   - CloseAppButton    : button for closing the application
+%   - ClearLogButton    : button for clearing the displayed log
+%   - NavigationButtons : navigation buttons for secondary windows
+%   - StatusLabel       : current execution state
+%   - ElapsedLabel      : elapsed run time
+%   - StageLabel        : selected stage progress
+%   - ProgressBar       : completed stage indicator
+%   - AudioAvailable    : indicates whether recording is available
+%   - RunStarted        : elapsed time reference
+%   - LastUpdate        : most recent GUI refresh time
+%   - StageCount        : number of selected stages
+%   - StageIndex        : current stage number
+%   - Config            : configuration struct
+%   - OutputTextArea    : area for displaying logs and output
+%   - Windows           : secondary figure windows
+%   - Running           : indicates whether the application is running
+%   - StopRequested     : indicates whether execution should stop
 
     properties (Access = private)
-        UIFigure       matlab.ui.Figure
-        ModeCheckBoxes matlab.ui.control.CheckBox
-        RunAppButton   matlab.ui.control.Button
-        StopAppButton  matlab.ui.control.Button
-        CloseAppButton matlab.ui.control.Button
-        UtilityButtons matlab.ui.control.Button
-        StatusLabel    matlab.ui.control.Label
-        ElapsedLabel   matlab.ui.control.Label
-        StageLabel     matlab.ui.control.Label
-        ProgressBar    matlab.ui.container.GridLayout
-        AudioAvailable logical = true
-        RunStarted     uint64 = uint64(0)
-        LastUpdate     double = -Inf
-        StageCount     double = 0
-        StageIndex     double = 0
-        MenuBar        matlab.ui.container.Menu
-        Config         struct
-        OutputTextArea matlab.ui.control.TextArea
-        Windows        matlab.ui.Figure
-        Running        logical = false
-        StopRequested  logical = false
+        UIFigure          matlab.ui.Figure
+        ModeCheckBoxes    matlab.ui.control.CheckBox
+        RunAppButton      matlab.ui.control.Button
+        StopAppButton     matlab.ui.control.Button
+        CloseAppButton    matlab.ui.control.Button
+        ClearLogButton    matlab.ui.control.Button
+        NavigationButtons matlab.ui.control.Button
+        StatusLabel       matlab.ui.control.Label
+        ElapsedLabel      matlab.ui.control.Label
+        StageLabel        matlab.ui.control.Label
+        ProgressBar       matlab.ui.container.GridLayout
+        AudioAvailable    logical = true
+        RunStarted        uint64 = uint64(0)
+        LastUpdate        double = -Inf
+        StageCount        double = 0
+        StageIndex        double = 0
+        Config            struct
+        OutputTextArea    matlab.ui.control.TextArea
+        Windows           matlab.ui.Figure
+        Running           logical = false
+        StopRequested     logical = false
     end
 
     methods (Access = private)
@@ -193,8 +193,8 @@ classdef gui < matlab.apps.AppBase
             if ~app.AudioAvailable
                 app.ModeCheckBoxes(1).Enable = 'off';
             end
-            set([app.RunAppButton, app.CloseAppButton, app.UtilityButtons], 'Enable', state);
-            app.MenuBar.Enable = state;
+            set([app.RunAppButton, app.CloseAppButton, app.ClearLogButton, app.NavigationButtons], ...
+                'Enable', state);
         end
 
         % request cancellation at the next safe point
@@ -276,14 +276,29 @@ classdef gui < matlab.apps.AppBase
             app.UIFigure = windowstyle('ANC GUI', [700 650]);
             app.UIFigure.CloseRequestFcn = @(~, ~) app.closeApplication();
             app.Config = loadconfig();
+            iconPath = fullfile(app.Config.image_path, 'icons');
 
             layout = uigridlayout(app.UIFigure, [10 1], ...
-                'RowHeight', {150, 24, 22, 82, 28, '1x', 26, 22, 34, 34}, ...
+                'RowHeight', {48, 150, 24, 22, 82, 30, '1x', 26, 22, 34}, ...
                 'Padding', [16 16 16 16], 'RowSpacing', 8, 'BackgroundColor', [1 1 1], ...
                 'Scrollable', 'on');
 
             if app.UIFigure.Position(4) < 630
-                layout.RowHeight{6} = 100;
+                layout.RowHeight{7} = 100;
+            end
+
+            % navigation for secondary windows
+            navigation = uigridlayout(layout, [1 4], 'Padding', [0 0 0 0], ...
+                'ColumnWidth', {'1x', '1x', '1x', '1x'}, 'BackgroundColor', [1 1 1]);
+            names = {'Data', 'Results', 'Plots', 'About'};
+            menuIcons = {'data.svg', 'results.svg', 'plots.svg', 'about.svg'};
+            callbacks = {@(~, ~) app.showDataDescriptions(), @(~, ~) app.showResults(), ...
+                @(~, ~) app.showVisuals(), @(~, ~) app.showAbout()};
+            for i = 1:numel(names)
+                app.NavigationButtons(i) = uibutton(navigation, 'Text', names{i}, ...
+                    'Icon', fullfile(iconPath, menuIcons{i}), 'IconAlignment', 'top', ...
+                    'BackgroundColor', [0.96 0.97 0.98], 'FontColor', [0.20 0.36 0.50], ...
+                    'ButtonPushedFcn', callbacks{i});
             end
 
             % display header image and information
@@ -314,7 +329,7 @@ classdef gui < matlab.apps.AppBase
                 item = uigridlayout(panel, [1 3], 'Padding', [10 0 10 0], ...
                     'ColumnWidth', {20, '1x', 18}, 'ColumnSpacing', 8, ...
                     'BackgroundColor', [0.96 0.97 0.98]);
-                uiimage(item, 'ImageSource', fullfile(app.Config.image_path, 'icons', icons{i}), ...
+                uiimage(item, 'ImageSource', fullfile(iconPath, icons{i}), ...
                     'ScaleMethod', 'fit', 'BackgroundColor', [0.96 0.97 0.98], 'Tooltip', tips{i});
                 label = uilabel(item, 'Text', labels{i}, 'Tooltip', tips{i});
                 app.ModeCheckBoxes(i) = uicheckbox(item, 'Text', '', 'Tooltip', tips{i});
@@ -339,11 +354,15 @@ classdef gui < matlab.apps.AppBase
             end
 
             % execution output
-            logHeader = uigridlayout(layout, [1 2], 'Padding', [0 0 0 0], ...
-                'ColumnWidth', {'1x', 160}, 'BackgroundColor', [1 1 1]);
+            logHeader = uigridlayout(layout, [1 4], 'Padding', [0 0 0 0], ...
+                'ColumnWidth', {'fit', 104, '1x', 160}, 'BackgroundColor', [1 1 1]);
             uilabel(logHeader, 'Text', 'Execution Log', 'FontWeight', 'bold', 'FontSize', 14);
+            app.ClearLogButton = uibutton(logHeader, 'Text', 'Clear Log', ...
+                'Icon', fullfile(iconPath, 'clear.svg'), 'BackgroundColor', [0.93 0.94 0.95], ...
+                'ButtonPushedFcn', @(~, ~) app.clearLog());
             app.ElapsedLabel = uilabel(logHeader, 'Text', 'Elapsed: 00:00:00', ...
                 'HorizontalAlignment', 'right', 'FontColor', [0.25 0.30 0.35]);
+            app.ElapsedLabel.Layout.Column = 4;
             app.OutputTextArea = uitextarea(layout, 'Editable', false, ...
                 'Value', {'Select modes and run the application.'}, ...
                 'BackgroundColor', [0.96 0.97 0.98], 'FontName', 'Courier', 'FontSize', 10);
@@ -360,38 +379,23 @@ classdef gui < matlab.apps.AppBase
             uilabel(app.ProgressBar, 'Text', '', 'BackgroundColor', [0.20 0.36 0.50]);
             uilabel(app.ProgressBar, 'Text', '', 'BackgroundColor', [0.89 0.92 0.94]);
 
-            % log and output shortcuts
-            shortcuts = uigridlayout(layout, [1 3], 'Padding', [0 0 0 0], ...
-                'ColumnWidth', {'1x', '1x', '1x'}, 'BackgroundColor', [1 1 1]);
-            app.UtilityButtons(1) = uibutton(shortcuts, 'Text', 'Clear Log', ...
-                'ButtonPushedFcn', @(~, ~) app.clearLog());
-            app.UtilityButtons(2) = uibutton(shortcuts, 'Text', 'Open Results', ...
-                'ButtonPushedFcn', @(~, ~) app.showResults());
-            app.UtilityButtons(3) = uibutton(shortcuts, 'Text', 'Open Plots', ...
-                'ButtonPushedFcn', @(~, ~) app.showVisuals());
-            set(app.UtilityButtons, 'BackgroundColor', [0.93 0.94 0.95]);
-
             % run, stop and close buttons
             buttons = uigridlayout(layout, [1 3], 'Padding', [0 0 0 0], ...
                 'ColumnWidth', {'1x', '1x', '1x'}, 'BackgroundColor', [1 1 1]);
             app.RunAppButton = uibutton(buttons, 'Text', 'Run', 'FontWeight', 'bold', ...
+                'Icon', fullfile(iconPath, 'run.svg'), ...
                 'Interruptible', 'on', ...
                 'BackgroundColor', [0.20 0.36 0.50], 'FontColor', [1 1 1], ...
                 'ButtonPushedFcn', @(~, ~) app.runApplication());
             app.StopAppButton = uibutton(buttons, 'Text', 'Stop', 'Enable', 'off', ...
+                'Icon', fullfile(iconPath, 'stop.svg'), ...
                 'BusyAction', 'queue', ...
                 'BackgroundColor', [0.72 0.29 0.28], 'FontColor', [1 1 1], ...
                 'ButtonPushedFcn', @(~, ~) app.stopApplication());
             app.CloseAppButton = uibutton(buttons, 'Text', 'Close', ...
+                'Icon', fullfile(iconPath, 'close.svg'), ...
                 'BackgroundColor', [0.93 0.94 0.95], ...
                 'ButtonPushedFcn', @(~, ~) app.closeApplication());
-
-            % menu options
-            app.MenuBar = uimenu(app.UIFigure, 'Text', 'Menu');
-            uimenu(app.MenuBar, 'Text', 'Data', 'MenuSelectedFcn', @(~, ~) app.showDataDescriptions());
-            uimenu(app.MenuBar, 'Text', 'Results', 'MenuSelectedFcn', @(~, ~) app.showResults());
-            uimenu(app.MenuBar, 'Text', 'Plots', 'MenuSelectedFcn', @(~, ~) app.showVisuals());
-            uimenu(app.MenuBar, 'Text', 'About', 'MenuSelectedFcn', @(~, ~) app.showAbout());
         end
     end
 
