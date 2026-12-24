@@ -86,6 +86,7 @@ active-noise-cancellation/
 ├── assets/                  # Images, icons, diagrams and flowchart source
 ├── config/                  # Configuration
 ├── data/                    # MATLAB signal data
+├── docs/                    # Mathematical documentation
 ├── logs/                    # Execution logs (generated at runtime)
 ├── plots/                   # Generated plots
 ├── results/                 # Experiment results
@@ -95,6 +96,7 @@ active-noise-cancellation/
 │   ├── utilities/           # Supporting functions
 │   ├── anc.m                # ANC pipeline
 │   └── gui.m                # Graphical user interface
+├── tests/                   # Independent filter validation
 ├── .gitattributes           # Git file attributes
 ├── .gitignore               # Git ignore rules
 ├── readme.md                # Project documentation
@@ -132,6 +134,8 @@ Execution parameters can be modified directly in the GUI. Defaults and validatio
 | `play` | Audio to play | `'none'` |
 
 ## 🧠 Methodology
+
+See [Mathematical Formulation](docs/algorithms.md) for the equations, assumptions and validation of all seven filters.
 
 ### Adaptive Algorithms
 
