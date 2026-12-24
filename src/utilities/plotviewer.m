@@ -12,10 +12,8 @@ if nargin < 3
 end
 
 % create viewer layout
-layout = uigridlayout(window, [4 1], 'RowHeight', {28, '1x', 24, 34}, ...
+layout = uigridlayout(window, [3 1], 'RowHeight', {'1x', 24, 34}, ...
     'Padding', [15 15 15 15], 'BackgroundColor', [1 1 1]);
-heading = uilabel(layout, 'Text', 'Plots', 'FontSize', 16, 'FontWeight', 'bold', ...
-    'HorizontalAlignment', 'center', 'FontColor', [0.20 0.36 0.50]);
 plotImage = uiimage(layout, 'ScaleMethod', 'fit');
 counter = uilabel(layout, 'HorizontalAlignment', 'center', ...
     'FontColor', [0.25 0.30 0.35]);
@@ -44,8 +42,6 @@ window.Visible = 'on';
     % show the requested plot, wrapping at either end
     function showImage(direction)
         figIndex = mod(figIndex-1+direction, numPlots)+1;
-        [~, name] = fileparts(files{figIndex});
-        heading.Text = regexprep(name, '(?<=[a-z])(?=[A-Z])', ' ');
         counter.Text = sprintf('Plot %d of %d', figIndex, numPlots);
         try
             plotImage.ImageSource = imread(files{figIndex});
