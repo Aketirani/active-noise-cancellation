@@ -140,21 +140,23 @@ e = movmean(e, maL);
 % plot
 fig4 = plotstyle(4, [1000, 600]);
 fig4_cleanup = onCleanup(@() delete(fig4));
-plot(tv,10*log10(max(e,realmin)))
-title('Noisy Speech Performance'); xlabel('Time (s)'); ylabel('MSE (dB)')
-plotlegend(gca);
+ax = axes(fig4);
+plot(ax, tv,10*log10(max(e,realmin)))
+title(ax, 'Noisy Speech Performance'); xlabel(ax, 'Time (s)'); ylabel(ax, 'MSE (dB)')
+plotlegend(ax);
 fig5 = plotstyle(5, [1000, 600]);
 fig5_cleanup = onCleanup(@() delete(fig5));
-plot(tv,residual)
-title('Noisy Speech Convergence'); xlabel('Time (s)'); ylabel('Error')
-plotlegend(gca);
+ax = axes(fig5);
+plot(ax, tv,residual)
+title(ax, 'Noisy Speech Convergence'); xlabel(ax, 'Time (s)'); ylabel(ax, 'Error')
+plotlegend(ax);
 fig6 = plotstyle(6, [1000, 800]);
 fig6_cleanup = onCleanup(@() delete(fig6));
 signals = {s, fx, d, d-yFxRLS};
 titles = {'Speech', 'Noise', 'Noisy Speech', 'Filtered Output'};
 hw = min(256,T);   % hamming window size
 np = min(50,hw-1); % amount of overlap
-layout = tiledlayout(4, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
+layout = tiledlayout(fig6, 4, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
 ax = gobjects(length(signals), 1);
 peak = -Inf;
 for i = 1:length(signals)
@@ -181,6 +183,6 @@ xlabel(layout, 'Time (s)');
 ylabel(layout, 'Frequency (Hz)');
 
 % save figures
-print(fig4, fullfile(c.plot_path, c.fig4), '-dpng', '-r150');
-print(fig5, fullfile(c.plot_path, c.fig5), '-dpng', '-r150');
-print(fig6, fullfile(c.plot_path, c.fig6), '-dpng', '-r150');
+exportgraphics(fig4, fullfile(c.plot_path, c.fig4), 'Resolution', 150, 'Padding', 'figure');
+exportgraphics(fig5, fullfile(c.plot_path, c.fig5), 'Resolution', 150, 'Padding', 'figure');
+exportgraphics(fig6, fullfile(c.plot_path, c.fig6), 'Resolution', 150, 'Padding', 'figure');

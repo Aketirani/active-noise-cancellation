@@ -119,23 +119,24 @@ mse_mat(mse_mat == 0) = realmin;
 mse_mat(~isfinite(mse_mat)) = NaN;
 fig3 = plotstyle(3, [1000, 750]);
 fig3_cleanup = onCleanup(@() delete(fig3));
+ax = axes(fig3);
 if usesMu
     for i = 1:length(L_vec)
-        plot(mu_vec,10*log10(mse_mat(i,:)), '-o', 'MarkerSize', 4); hold on
+        plot(ax, mu_vec,10*log10(mse_mat(i,:)), '-o', 'MarkerSize', 4); hold(ax, 'on')
     end
-    plot(opt_mu,10*log10(max(mse_min,realmin)), 'ko', 'MarkerSize', 9, 'LineWidth', 2)
-    xlabel('Step Size'); xticks(sort(unique(mu_vec)));
+    plot(ax, opt_mu,10*log10(max(mse_min,realmin)), 'ko', 'MarkerSize', 9, 'LineWidth', 2)
+    xlabel(ax, 'Step Size'); xticks(ax, sort(unique(mu_vec)));
     labels = [strcat('L=', cellstr(num2str(L_vec'))); 'Optimal'];
 else
-    plot(L_vec,10*log10(mse_mat), '-o', 'MarkerSize', 4); hold on
-    plot(opt_L,10*log10(max(mse_min,realmin)), 'ko', 'MarkerSize', 9, 'LineWidth', 2)
-    xlabel('Filter Length'); xticks(sort(unique(L_vec)));
+    plot(ax, L_vec,10*log10(mse_mat), '-o', 'MarkerSize', 4); hold(ax, 'on')
+    plot(ax, opt_L,10*log10(max(mse_min,realmin)), 'ko', 'MarkerSize', 9, 'LineWidth', 2)
+    xlabel(ax, 'Filter Length'); xticks(ax, sort(unique(L_vec)));
     labels = {'MSE', 'Optimal'};
 end
-hold off
-title(['Parameter Optimization - ', alg]); ylabel('MSE (dB)')
-ylim('padded');
-plotlegend(gca, labels);
+hold(ax, 'off')
+title(ax, ['Parameter Optimization - ', alg]); ylabel(ax, 'MSE (dB)')
+ylim(ax, 'padded');
+plotlegend(ax, labels);
 
 % save figure
-print(fig3, fullfile(c.plot_path, c.fig3), '-dpng', '-r150');
+exportgraphics(fig3, fullfile(c.plot_path, c.fig3), 'Resolution', 150, 'Padding', 'figure');

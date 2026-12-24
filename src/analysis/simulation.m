@@ -87,22 +87,24 @@ if T == 1
 end
 fig1 = plotstyle(1, [1000, 600]);
 fig1_cleanup = onCleanup(@() delete(fig1));
+ax = axes(fig1);
 for i = 1:length(methods)
-    plot(1:T,10*log10(max(mse(:,i),realmin)),style); hold on
+    plot(ax, 1:T,10*log10(max(mse(:,i),realmin)),style); hold(ax, 'on')
 end
-hold off
-title('Simulation Performance'); xlabel('Iterations'); ylabel('MSE (dB)')
-plotlegend(gca);
+hold(ax, 'off')
+title(ax, 'Simulation Performance'); xlabel(ax, 'Iterations'); ylabel(ax, 'MSE (dB)')
+plotlegend(ax);
 fig2 = plotstyle(2, [1000, 600]);
 fig2_cleanup = onCleanup(@() delete(fig2));
+ax = axes(fig2);
 residual = d-[yW,yLMS,yNLMS,yRLS,yFxLMS,yFxNLMS,yFxRLS];
 for i = 1:length(methods)
-    plot(1:T,residual(:,i),style); hold on
+    plot(ax, 1:T,residual(:,i),style); hold(ax, 'on')
 end
-hold off
-title('Simulation Convergence'); xlabel('Iterations'); ylabel('Error')
-plotlegend(gca);
+hold(ax, 'off')
+title(ax, 'Simulation Convergence'); xlabel(ax, 'Iterations'); ylabel(ax, 'Error')
+plotlegend(ax);
 
 % save figures
-print(fig1, fullfile(c.plot_path, c.fig1), '-dpng', '-r150');
-print(fig2, fullfile(c.plot_path, c.fig2), '-dpng', '-r150');
+exportgraphics(fig1, fullfile(c.plot_path, c.fig1), 'Resolution', 150, 'Padding', 'figure');
+exportgraphics(fig2, fullfile(c.plot_path, c.fig2), 'Resolution', 150, 'Padding', 'figure');
