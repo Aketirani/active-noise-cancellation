@@ -5,23 +5,27 @@ classdef gui < matlab.apps.AppBase
 %   - UIFigure       : main figure window
 %   - ModeCheckBoxes : checkboxes for the four execution modes
 %   - RunAppButton   : button for running the application
+%   - StopAppButton  : button for stopping the application
 %   - CloseAppButton : button for closing the application
 %   - MenuBar        : menu for secondary windows
 %   - Config         : configuration struct
 %   - OutputTextArea : area for displaying logs and output
 %   - Windows        : secondary figure windows
 %   - Running        : indicates whether the application is running
+%   - StopRequested  : indicates whether execution should stop
 
     properties (Access = private)
         UIFigure       matlab.ui.Figure
         ModeCheckBoxes matlab.ui.control.CheckBox
         RunAppButton   matlab.ui.control.Button
+        StopAppButton  matlab.ui.control.Button
         CloseAppButton matlab.ui.control.Button
         MenuBar        matlab.ui.container.Menu
         Config         struct
         OutputTextArea matlab.ui.control.TextArea
         Windows        matlab.ui.Figure
         Running        logical = false
+        StopRequested  logical = false
     end
 
     methods (Access = private)
@@ -81,18 +85,26 @@ classdef gui < matlab.apps.AppBase
             end
             modes = [app.ModeCheckBoxes.Value];
             if ~any(modes)
-                app.logMessage('Select at least one mode.');
+                app.OutputTextArea.Value = {'Select at least one mode.'};
                 return
             end
 
+            app.OutputTextArea.Value = {'Running application...'};
+            app.StopRequested = false;
             app.setRunning(true);
             runCleanup = onCleanup(@() app.setRunning(false));
             try
-                app.logMessage('Running application...');
-                anc(modes(1), modes(2), modes(3), modes(4), @(message) app.logMessage(message));
+                anc(modes(1), modes(2), modes(3), modes(4), ...
+                    @(message) app.logMessage(message), @() app.checkStop());
+                app.StopAppButton.Enable = 'off';
                 app.logMessage('Application completed successfully.');
             catch ME
-                app.logMessage(['Error: ', ME.message]);
+                app.StopAppButton.Enable = 'off';
+                if strcmp(ME.identifier, 'ANC:Stopped')
+                    app.logMessage(ME.message);
+                else
+                    app.logMessage(['Error: ', ME.message]);
+                end
             end
         end
 
@@ -100,12 +112,31 @@ classdef gui < matlab.apps.AppBase
         function setRunning(app, running)
             app.Running = running;
             state = 'on';
+            app.StopAppButton.Enable = 'off';
             if running
                 state = 'off';
+                app.StopAppButton.Enable = 'on';
             end
             set(app.ModeCheckBoxes, 'Enable', state);
             set([app.RunAppButton, app.CloseAppButton], 'Enable', state);
             app.MenuBar.Enable = state;
+        end
+
+        % request cancellation at the next safe point
+        function stopApplication(app)
+            if app.Running && ~app.StopRequested
+                app.StopRequested = true;
+                app.StopAppButton.Enable = 'off';
+                app.logMessage('Stopping application...');
+            end
+        end
+
+        % process pending callbacks and stop if requested
+        function checkStop(app)
+            drawnow limitrate
+            if app.StopRequested
+                error('ANC:Stopped', 'Application stopped by user.');
+            end
         end
 
         % close the application when it is idle
@@ -124,12 +155,12 @@ classdef gui < matlab.apps.AppBase
 
         % create all UI components
         function createComponents(app)
-            app.UIFigure = windowstyle('ANC GUI', [450 550]);
+            app.UIFigure = windowstyle('ANC GUI', [650 550]);
             app.UIFigure.CloseRequestFcn = @(~, ~) app.closeApplication();
             app.Config = loadconfig();
 
             layout = uigridlayout(app.UIFigure, [8 1], ...
-                'RowHeight', {170, 45, 22, 22, 22, 22, '1x', 34}, ...
+                'RowHeight', {170, 26, 22, 22, 22, 22, '1x', 34}, ...
                 'Padding', [18 18 18 18], 'RowSpacing', 8, 'BackgroundColor', [1 1 1]);
 
             % display header image and information
@@ -140,7 +171,7 @@ classdef gui < matlab.apps.AppBase
                 warning('Failed to load ANC header image.');
             end
             uilabel(layout, 'Text', 'Evaluate active noise cancellation algorithms using simulations and noisy speech.', ...
-                'WordWrap', 'on', 'HorizontalAlignment', 'center', 'FontColor', [0.25 0.30 0.35]);
+                'WordWrap', 'off', 'HorizontalAlignment', 'center', 'FontColor', [0.25 0.30 0.35]);
 
             % execution modes in pipeline order
             labels = {'Record audio', 'Simulate filters', 'Optimize parameters', 'Noise reduction'};
@@ -157,12 +188,15 @@ classdef gui < matlab.apps.AppBase
                 'Value', {'Select modes and run the application.'}, ...
                 'BackgroundColor', [0.96 0.97 0.98], 'FontName', 'Courier', 'FontSize', 10);
 
-            % run and close buttons
-            buttons = uigridlayout(layout, [1 2], 'Padding', [0 0 0 0], ...
-                'ColumnWidth', {'1x', '1x'}, 'BackgroundColor', [1 1 1]);
+            % run, stop and close buttons
+            buttons = uigridlayout(layout, [1 3], 'Padding', [0 0 0 0], ...
+                'ColumnWidth', {'1x', '1x', '1x'}, 'BackgroundColor', [1 1 1]);
             app.RunAppButton = uibutton(buttons, 'Text', 'Run Application', 'FontWeight', 'bold', ...
                 'BackgroundColor', [0.20 0.36 0.50], 'FontColor', [1 1 1], ...
                 'ButtonPushedFcn', @(~, ~) app.runApplication());
+            app.StopAppButton = uibutton(buttons, 'Text', 'Stop Application', 'Enable', 'off', ...
+                'BackgroundColor', [0.96 0.88 0.86], 'FontColor', [0.55 0.20 0.18], ...
+                'ButtonPushedFcn', @(~, ~) app.stopApplication());
             app.CloseAppButton = uibutton(buttons, 'Text', 'Close Application', ...
                 'BackgroundColor', [0.93 0.94 0.95], ...
                 'ButtonPushedFcn', @(~, ~) app.closeApplication());

@@ -1,31 +1,35 @@
-function Te = noisyspeech(s, x, L, Pw, c, play)
+function Te = noisyspeech(s, x, L, Pw, c, play, checkpoint)
 % Noise reduction on noisy speech using different adaptive filters
 %
 % Inputs:
-%   s    : [Nx1] vector of the clean speech signal
-%   x    : [Nx1] vector of the reference noise signal
-%   L    : [1x1] filter length (positive integer)
-%   Pw   : [Px1] impulse response of the primary path
-%   c    : [struct] containing configuration parameters
-%   play : [string] indicating which audio to play, options are:
-%         - none   : play nothing
-%         - s      : play clean speech signal
-%         - fx     : play filtered noise signal
-%         - d      : play noisy speech signal
-%         - dfx    : play ideal noise-free signal
-%         - w      : play cleaned speech signal obtained using Wiener algorithm
-%         - lms    : play cleaned speech signal obtained using LMS algorithm
-%         - nlms   : play cleaned speech signal obtained using NLMS algorithm
-%         - rls    : play cleaned speech signal obtained using RLS algorithm
-%         - fxlms  : play cleaned speech signal obtained using FxLMS algorithm
-%         - fxnlms : play cleaned speech signal obtained using FxNLMS algorithm
-%         - fxrls  : play cleaned speech signal obtained using FxRLS algorithm
+%   s          : [Nx1] vector of the clean speech signal
+%   x          : [Nx1] vector of the reference noise signal
+%   L          : [1x1] filter length (positive integer)
+%   Pw         : [Px1] impulse response of the primary path
+%   c          : [struct] containing configuration parameters
+%   play       : [string] indicating which audio to play, options are:
+%                - none   : play nothing
+%                - s      : play clean speech signal
+%                - fx     : play filtered noise signal
+%                - d      : play noisy speech signal
+%                - dfx    : play ideal noise-free signal
+%                - w      : play cleaned speech signal obtained using Wiener algorithm
+%                - lms    : play cleaned speech signal obtained using LMS algorithm
+%                - nlms   : play cleaned speech signal obtained using NLMS algorithm
+%                - rls    : play cleaned speech signal obtained using RLS algorithm
+%                - fxlms  : play cleaned speech signal obtained using FxLMS algorithm
+%                - fxnlms : play cleaned speech signal obtained using FxNLMS algorithm
+%                - fxrls  : play cleaned speech signal obtained using FxRLS algorithm
+%   checkpoint : [function handle] optional cancellation callback
 %
 % Output:
 %   Te : [7x2] table containing the error for each adaptive filter algorithm
 
 % validate inputs
-assert(nargin == 6, 'Invalid number of input arguments. The function requires 6 input arguments.')
+narginchk(6, 7)
+if nargin < 7
+    checkpoint = @() [];
+end
 validateattributes(s, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
 validateattributes(x, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
 validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
@@ -69,13 +73,22 @@ mu_wn = 0.1;          % step size
 [~, ~, Shw, Shx] = lms(wn, yn, L, mu_wn);
 
 % algorithms
+checkpoint();
 yW = wiener(x, d, L);
+checkpoint();
 yLMS = lms(x, d, L, mu_LMS);
+checkpoint();
 yNLMS = nlms(x, d, L, mu_LMS, delta);
+checkpoint();
 yRLS = rls(x, d, L, beta, lambda);
+checkpoint();
 yFxLMS = fxlms(x, d, L, mu_FxLMS, Sw, Shw, Shx);
+checkpoint();
 yFxNLMS = fxnlms(x, d, L, mu_FxNLMS, Sw, Shw, Shx, delta);
+checkpoint();
 yFxRLS = fxrls(x, d, L, beta, lambda, Sw, Shw, Shx);
+
+checkpoint();
 
 % create table
 methods = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};

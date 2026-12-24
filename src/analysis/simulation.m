@@ -1,18 +1,22 @@
-function Te = simulation(T, N, L, Pw, c)
+function Te = simulation(T, N, L, Pw, c, checkpoint)
 % Simulates adaptive filters and evaluates their performance
 %
 % Inputs:
-%   T  : [1x1] number of iterations (positive integer)
-%   N  : [1x1] number of experiments (positive integer)
-%   L  : [1x1] filter length (positive integer)
-%   Pw : [Px1] impulse response of the primary path
-%   c  : [struct] containing configuration parameters
+%   T          : [1x1] number of iterations (positive integer)
+%   N          : [1x1] number of experiments (positive integer)
+%   L          : [1x1] filter length (positive integer)
+%   Pw         : [Px1] impulse response of the primary path
+%   c          : [struct] containing configuration parameters
+%   checkpoint : [function handle] optional cancellation callback
 %
 % Output:
 %   Te : [7x2] table containing the error for each adaptive filter algorithm
 
 % validate inputs
-assert(nargin == 5, 'Invalid number of input arguments. The function requires 5 input arguments.')
+narginchk(5, 6)
+if nargin < 6
+    checkpoint = @() [];
+end
 validateattributes(T, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
 validateattributes(N, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
 validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite', '<=', T});
@@ -34,6 +38,7 @@ mu_FxNLMS = 0.3; % FxNLMS step size
 
 % compute mean square error for all experiments
 for i = 1:N
+    checkpoint();
     % initialize parameters
     xn = randn(T,1);     % white noise x(n)
     d = filter(Pw,1,xn); % filtered white noise d(n)
@@ -55,6 +60,8 @@ for i = 1:N
     [yFxRLS, eFxRLS] = fxrls(xn, d, L, beta, lambda, Sw, Shw, Shx);
     errors = errors+[eW,eLMS,eNLMS,eRLS,eFxLMS,eFxNLMS,eFxRLS];
 end
+
+checkpoint();
 
 % compute average mean square error for all experiments
 mse = errors/N;

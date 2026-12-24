@@ -59,7 +59,7 @@ Select one or more operations:
 - Optimize parameters
 - Perform noise reduction
 
-Click **Run Application** to start the selected operations. If recording and noise reduction are selected together, the new recording is used instead of the bundled speech. Signals of different lengths are trimmed to the shorter signal.
+Click **Run Application** to start the selected operations. Click **Stop Application** to stop at the next safe point. If recording and noise reduction are selected together, the new recording is used instead of the bundled speech. Signals of different lengths are trimmed to the shorter signal.
 
 ## 📂 Structure
 

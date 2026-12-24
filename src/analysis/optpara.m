@@ -1,21 +1,25 @@
-function [opt_L, opt_mu] = optpara(T, Nexp, L_vec, mu_vec, Pw, alg, c)
+function [opt_L, opt_mu] = optpara(T, Nexp, L_vec, mu_vec, Pw, alg, c, checkpoint)
 % Finds the optimal filter length and applicable step size
 %
 % Inputs:
-%   T      : [1x1] number of iterations (positive integer)
-%   Nexp   : [1x1] number of experiments (positive integer)
-%   L_vec  : [1xM] filter length vector (positive integers)
-%   mu_vec : [1xN] step size vector (positive scalars)
-%   Pw     : [Px1] impulse response of the primary path
-%   alg    : [char] algorithm type
-%   c      : [struct] containing configuration parameters
+%   T          : [1x1] number of iterations (positive integer)
+%   Nexp       : [1x1] number of experiments (positive integer)
+%   L_vec      : [1xM] filter length vector (positive integers)
+%   mu_vec     : [1xN] step size vector (positive scalars)
+%   Pw         : [Px1] impulse response of the primary path
+%   alg        : [char] algorithm type
+%   c          : [struct] containing configuration parameters
+%   checkpoint : [function handle] optional cancellation callback
 %
 % Outputs:
 %   opt_L  : [1x1] optimal filter length for the lowest mean squared error (positive integer)
 %   opt_mu : [1x1] optimal step size for the lowest mean squared error (NaN if not applicable)
 
 % validate inputs
-assert(nargin == 7, 'Invalid number of input arguments. The function requires 7 input arguments.')
+narginchk(7, 8)
+if nargin < 8
+    checkpoint = @() [];
+end
 validateattributes(T, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
 validateattributes(Nexp, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
 validateattributes(L_vec, {'numeric'}, {'vector', 'integer', 'positive', 'finite', 'nonempty', '<=', T});
@@ -50,6 +54,7 @@ for iL = 1:length(L_vec)
         mu = mu_vec(iMu);
         errors = zeros(T,1);
         for i = 1:Nexp
+            checkpoint();
             % initialize parameters
             xn = randn(T,1);     % white noise x(n)
             d = filter(Pw,1,xn); % filtered white noise d(n)
@@ -88,6 +93,8 @@ for iL = 1:length(L_vec)
         end
     end
 end
+
+checkpoint();
 
 % find the lowest finite mean squared error
 [mse_min, idx] = min(mse_mat(:));

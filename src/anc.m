@@ -1,4 +1,4 @@
-function anc(rec_mode, sim_mode, optpara_mode, ns_mode, progress)
+function anc(rec_mode, sim_mode, optpara_mode, ns_mode, progress, checkpoint)
 % Active noise cancellation using filtered adaptive algorithms
 %
 % Inputs:
@@ -7,9 +7,13 @@ function anc(rec_mode, sim_mode, optpara_mode, ns_mode, progress)
 %   optpara_mode : [boolean] indicating whether to optimize parameters
 %   ns_mode      : [boolean] indicating whether to perform noise reduction on noisy speech
 %   progress     : [function handle] optional callback for status messages
+%   checkpoint   : [function handle] optional cancellation callback
 
 if nargin < 5
     progress = @(~) [];
+end
+if nargin < 6
+    checkpoint = @() [];
 end
 
 log_file = -1;
@@ -62,33 +66,39 @@ try
     % run record audio
     if rec_mode == true
         report('Running Record Audio...');
-        src = recorder(d, c, p);
+        src = recorder(d, c, p, checkpoint);
     end
 
     % run simulate adaptive filters
     if sim_mode == true
         report('Running Simulate Adaptive Filters...');
-        simulation(T, N, L, Pw.bpir, c);
+        simulation(T, N, L, Pw.bpir, c, checkpoint);
     end
 
     % run optimize parameters
     if optpara_mode == true
         report('Running Optimize Parameters...');
-        optpara(T, N, L_vec, mu_vec, Pw.bpir, alg, c);
+        optpara(T, N, L_vec, mu_vec, Pw.bpir, alg, c, checkpoint);
     end
 
     % run noise reduction on noisy speech or recording
     if ns_mode == true
         report('Running Noise Reduction On Noisy Speech...');
-        noisyspeech(src, x.noise, L, Pw.bpir, c, play);
+        noisyspeech(src, x.noise, L, Pw.bpir, c, play, checkpoint);
     end
+
+    checkpoint();
 
     % finish execution
     fprintf(log_file, 'Application Finished On %s \n', char(datetime('now', 'Format', 'dd-MMM-yyyy HH:mm:ss')));
 catch ME
     if log_file ~= -1
         try
-            fprintf(log_file, 'Error: %s\n', ME.message);
+            if strcmp(ME.identifier, 'ANC:Stopped')
+                fprintf(log_file, '%s\n', ME.message);
+            else
+                fprintf(log_file, 'Error: %s\n', ME.message);
+            end
         catch
             % preserve the original error if logging fails
         end
@@ -100,5 +110,6 @@ end
     function report(message)
         fprintf(log_file, '%s\n', message);
         progress(message);
+        checkpoint();
     end
 end
