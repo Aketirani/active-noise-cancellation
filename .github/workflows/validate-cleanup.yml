@@ -1,0 +1,111 @@
+name: Validate ANC cleanup
+on:
+  push:
+    branches: [feature/repository-cleanup]
+    paths: [.github/workflows/validate-cleanup.yml]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/checkout@v4
+        with:
+          ref: 28b7040d43cea30840603739dcbc4c56c4cafcca
+          path: baseline
+          lfs: true
+      - uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2025b
+          products: Signal_Processing_Toolbox
+      - name: Start virtual display
+        run: |
+          Xvfb :99 -screen 0 1280x900x24 -ac > /tmp/anc-xvfb.log 2>&1 &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+      - name: MATLAB regression and GUI checks
+        uses: matlab-actions/run-command@v2
+        with:
+          command: >-
+            baseline = genpath(fullfile(pwd,'baseline','src'));
+            addpath(baseline);
+            rng('default');
+            anc(false,true,true,true);
+            sim0 = readtable('baseline/results/SimulationErrors.csv');
+            speech0 = readtable('baseline/results/NoisySpeechErrors.csv');
+            rmpath(baseline);
+            clear functions;
+            addpath(genpath(fullfile(pwd,'src')));
+            p = parameters();
+            assert(isequal(p.mu_vec,[0.01 0.03 0.05 0.07 0.1]));
+            rng('default');
+            anc(false,true,true,true);
+            sim1 = readtable('results/SimulationErrors.csv');
+            speech1 = readtable('results/NoisySpeechErrors.csv');
+            assert(isequaln(sim0,sim1),'Simulation results changed.');
+            assert(isequaln(speech0,speech1),'Noise reduction results changed.');
+            disp(sim1);
+            disp(speech1);
+            opt = readtable('results/OptimalParameters.csv','VariableNamingRule','preserve');
+            disp(opt);
+            assert(ismember(opt.("Step Size"),p.mu_vec) && ismember(opt.("Filter Length"),p.L_vec));
+            c = loadconfig();
+            for i = 1:6, im = imread(fullfile(c.plot_path,c.(sprintf('fig%d',i)))); assert(~isempty(im)); end;
+            assert(isempty(findall(groot,'Type','figure')),'Plot window leaked.');
+            tmp = tempname; mkdir(tmp); c.res_path=tmp; c.plot_path=tmp;
+            pw = load(fullfile(c.data_path,c.data3));
+            for alg = {'W','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS'}, [l,m]=optpara(100,2,[4 8],[0.01 0.03],pw.bpir,alg{1},c); assert(ismember(l,[4 8])); if ismember(alg{1},{'W','RLS','FxRLS'}), assert(isnan(m)); else, assert(ismember(m,[0.01 0.03])); end; end;
+            optpara(100,1,2:9,[0.01 0.03],pw.bpir,'LMS',c);
+            x=randn(3000,1); d=filter([0.3 0.2],1,x);
+            stopped=false;
+            try, lms(x,d,4,0.01,@() error('ANC:Stopped','Test cancellation')); catch ME, stopped=strcmp(ME.identifier,'ANC:Stopped'); end;
+            assert(stopped,'Inner filter cancellation did not fire.');
+            [y,e]=lms(x,d,4,0.01);
+            assert(isequal(y,lms(x,d,4,0.01)) && all(isfinite(e)));
+            app=gui; drawnow;
+            f=findall(groot,'Type','figure','Name','ANC GUI');
+            assert(isscalar(f),'Main GUI did not open.');
+            b=findall(f,'Text','Parameters','Type','uibutton');
+            feval(b.ButtonPushedFcn,b,[]);
+            t=findall(f,'Tooltip','Number of samples per simulation or optimization experiment.');
+            n=findall(f,'Tooltip','Number of repeated simulation or optimization experiments.');
+            l=findall(f,'Tooltip','Number of adaptive filter coefficients.');
+            lv=findall(f,'Tooltip','Candidate filter lengths (comma separated).');
+            mv=findall(f,'Tooltip','Candidate step sizes (LMS and NLMS variants only).');
+            a=findall(f,'Tooltip','Algorithm to optimize.');
+            a.Value='RLS'; feval(a.ValueChangedFcn,a,[]);
+            assert(strcmp(mv.Enable,'off'));
+            a.Value='LMS'; feval(a.ValueChangedFcn,a,[]);
+            assert(strcmp(mv.Enable,'on'));
+            t.Value=100; n.Value=2; l.Value=4; lv.Value='4, 8'; mv.Value='0.01, 0.03';
+            apply=findall(f,'Text','Apply','Type','uibutton');
+            feval(apply.ButtonPushedFcn,apply,[]);
+            assert(~isempty(findall(f,'Text','Parameters applied.')));
+            back=findall(f,'Text','Back','Type','uibutton'); feval(back.ButtonPushedFcn,back,[]);
+            mode=findall(f,'Text','Optimize Parameters','Type','uibutton'); feval(mode.ButtonPushedFcn,mode,[]);
+            runbutton=findall(f,'Text','Run','Type','uibutton');
+            feval(runbutton.ButtonPushedFcn,runbutton,[]);
+            assert(~isempty(findall(f,'Text','Completed')));
+            result1=readtable('results/OptimalParameters.csv');
+            feval(runbutton.ButtonPushedFcn,runbutton,[]);
+            assert(~isempty(findall(f,'Text','Completed')));
+            assert(isequaln(result1,readtable('results/OptimalParameters.csv')));
+            b=findall(f,'Text','Results','Type','uibutton'); feval(b.ButtonPushedFcn,b,[]);
+            assert(numel(findall(f,'Type','uitable'))==3);
+            back=findall(f,'Text','Back','Type','uibutton'); feval(back.ButtonPushedFcn,back,[]);
+            b=findall(f,'Text','Plots','Type','uibutton'); feval(b.ButtonPushedFcn,b,[]);
+            assert(~isempty(findall(f,'Type','uiimage')));
+            back=findall(f,'Text','Back','Type','uibutton'); feval(back.ButtonPushedFcn,back,[]);
+            b=findall(f,'Text','Parameters','Type','uibutton'); feval(b.ButtonPushedFcn,b,[]);
+            reset=findall(f,'Text','Restore Defaults','Type','uibutton'); feval(reset.ButtonPushedFcn,reset,[]);
+            apply=findall(f,'Text','Apply','Type','uibutton'); feval(apply.ButtonPushedFcn,apply,[]);
+            back=findall(f,'Text','Back','Type','uibutton'); feval(back.ButtonPushedFcn,back,[]);
+            stopbutton=findall(f,'Text','Stop','Type','uibutton');
+            stopTimer=timer('StartDelay',0.5,'TimerFcn',@(~,~) feval(stopbutton.ButtonPushedFcn,stopbutton,[]));
+            start(stopTimer); feval(runbutton.ButtonPushedFcn,runbutton,[]); delete(stopTimer);
+            assert(~isempty(findall(f,'Text','Stopped')),'GUI did not stop.');
+            delete(app);
+            disp('All regression, custom grid, GUI repeatability, navigation and cancellation checks passed.');
