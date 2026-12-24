@@ -1,0 +1,59 @@
+name: Validate ANC mathematics
+on:
+  push:
+    branches: [feature/scientific-validation]
+    paths: [.github/workflows/validate-science.yml]
+permissions:
+  contents: read
+jobs:
+  mathematics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/checkout@v4
+        with:
+          ref: 41abdb204058ffde1f1cabf2358131db99fddc9b
+          path: baseline
+          lfs: true
+      - uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2025b
+          products: Signal_Processing_Toolbox DSP_System_Toolbox
+      - name: Validate algorithms and compare original experiments
+        uses: matlab-actions/run-command@v2
+        with:
+          command: >-
+            root=pwd; baseline=genpath(fullfile(root,'baseline','src'));
+            addpath(baseline); rng('default'); anc(false,true,true,true);
+            sim0=readtable('baseline/results/SimulationErrors.csv');
+            speech0=readtable('baseline/results/NoisySpeechErrors.csv');
+            opt0=readtable('baseline/results/OptimalParameters.csv','VariableNamingRule','preserve');
+            rmpath(baseline); clear functions;
+            addpath(genpath(fullfile(root,'src'))); rng('default'); anc(false,true,true,true);
+            sim1=readtable('results/SimulationErrors.csv');
+            speech1=readtable('results/NoisySpeechErrors.csv');
+            opt1=readtable('results/OptimalParameters.csv','VariableNamingRule','preserve');
+            format long g;
+            disp('SIMULATION COMPARISON'); disp(table(sim0.Method,sim0.Error,sim1.Error,100*(sim1.Error-sim0.Error)./sim0.Error));
+            disp('NOISY SPEECH COMPARISON'); disp(table(speech0.Method,speech0.Error,speech1.Error,100*(speech1.Error-speech0.Error)./speech0.Error));
+            disp('OPTIMUM BEFORE AND AFTER'); disp(opt0); disp(opt1);
+            assert(isequaln(sim0.Error(1:4),sim1.Error(1:4)) && isequaln(speech0.Error(1:4),speech1.Error(1:4)));
+            assert(isequaln(opt0,opt1),'Default optimization changed.');
+            assert(all(isfinite(sim1.Error)) && all(isfinite(speech1.Error)));
+            addpath('tests'); validatefilters(true);
+            p=parameters(); c=loadconfig(); path=load(fullfile(c.data_path,c.data3)); Pw=path.bpir;
+            rng('default'); state=rng; scores=zeros(numel(p.L_vec),numel(p.mu_vec));
+            for i=1:numel(p.L_vec), for j=1:numel(p.mu_vec), rng(state); acc=0; for k=1:p.N, x=randn(p.T,1); d=filter(Pw,1,x); randn(p.T,1); [~,e]=lms(x,d,p.L_vec(i),p.mu_vec(j)); acc=acc+mean(e); end; scores(i,j)=acc/p.N; end; end;
+            [~,ix]=min(scores(:)); [i,j]=ind2sub(size(scores),ix); fprintf('PAIRED GRID OPTIMUM: L=%d, mu=%.2f\n',p.L_vec(i),p.mu_vec(j));
+            disp('Scientific validation complete.');
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scientific-results
+          path: |
+            results/*.csv
+            plots/*.png
+          retention-days: 7
