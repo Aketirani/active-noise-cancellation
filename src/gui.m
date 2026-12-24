@@ -393,11 +393,11 @@ classdef gui < matlab.apps.AppBase
 
         % create all UI components
         function createComponents(app)
-            app.UIFigure = windowstyle('ANC GUI', [880 650]);
+            app.UIFigure = windowstyle('ANC GUI', [760 650]);
             app.UIFigure.CloseRequestFcn = @(~, ~) app.closeApplication();
             app.Config = loadconfig();
             app.IconPath = fullfile(app.Config.image_path, 'icons');
-            minimum = min([850 640], app.UIFigure.Position(3:4));
+            minimum = min([740 640], app.UIFigure.Position(3:4));
             app.AboutMenu = uimenu(app.UIFigure, 'Text', 'About', ...
                 'MenuSelectedFcn', @(~, ~) app.showAbout());
 
@@ -415,8 +415,8 @@ classdef gui < matlab.apps.AppBase
                 layout.RowHeight{6} = 144;
             end
 
-            if app.UIFigure.Position(3) < 850
-                layout.ColumnWidth = {818};
+            if app.UIFigure.Position(3) < 740
+                layout.ColumnWidth = {708};
             end
 
             % display header title, image and information
