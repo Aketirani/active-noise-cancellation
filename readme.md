@@ -65,9 +65,9 @@ Click **Run Application** to start the selected operations. If recording and noi
 
 ```text
 active-noise-cancellation/
+├── assets/                  # Images, diagrams and flowchart source
 ├── config/                  # Configuration
 ├── data/                    # MATLAB signal data
-├── assets/                  # Images, diagrams and flowchart source
 ├── logs/                    # Execution logs
 ├── plots/                   # Generated plots
 ├── results/                 # Experiment results
