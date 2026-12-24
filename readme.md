@@ -14,7 +14,7 @@
 
 ## 📖 Table of Contents
 
-- [Project Overview](#-project-overview)
+- [Overview](#-overview)
 - [Installation](#-installation)
 - [Execution](#-execution)
 - [Structure](#-structure)
@@ -25,7 +25,7 @@
 - [Results](#-results)
 - [Conclusion](#-conclusion)
 
-## 🔍 Project Overview
+## 🔍 Overview
 
 Active Noise Cancellation (ANC) uses adaptive signal processing to reduce unwanted noise by generating an opposing signal. This project explores the implementation and evaluation of ANC systems in MATLAB using simulated signals and noisy speech.
 
