@@ -1,0 +1,54 @@
+name: Validate ANC simplification
+on:
+  push:
+    branches: [feature/simplify-study-project]
+    paths: [.github/workflows/validate-simplification.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2025b
+          products: Signal_Processing_Toolbox
+      - name: Validate filters and unchanged default experiments
+        uses: matlab-actions/run-command@v2
+        with:
+          command: >-
+            addpath(genpath(fullfile(pwd,'src'))); c=loadconfig(); p=parameters();
+            assert(c.fs==8000 && p.L==10 && p.T==2000 && p.N==200);
+            assert(isfile(fullfile(c.data_path,c.data1)) && isfile(fullfile(c.data_path,c.data2)));
+            sim0=readtable(fullfile(c.res_path,c.res1));
+            speech0=readtable(fullfile(c.res_path,c.res3));
+            opt0=readtable(fullfile(c.res_path,c.res2),'VariableNamingRule','preserve');
+            rng('default'); anc(false,true,true,true);
+            sim1=readtable(fullfile(c.res_path,c.res1));
+            speech1=readtable(fullfile(c.res_path,c.res3));
+            opt1=readtable(fullfile(c.res_path,c.res2),'VariableNamingRule','preserve');
+            assert(isequaln(sim0,sim1),'Simulation results changed.');
+            assert(isequaln(speech0,speech1),'Noisy-speech results changed.');
+            assert(isequaln(opt0,opt1),'Optimal parameters changed.');
+            disp('All three default result tables are identical.');
+            addpath('tests'); validatefilters;
+      - name: Verify GUI and plot navigation
+        uses: matlab-actions/run-command@v2
+        with:
+          command: >-
+            addpath(genpath(fullfile(pwd,'src'))); app=gui; drawnow;
+            fig=findall(groot,'Type','figure','Name','ANC GUI');
+            assert(isscalar(fig),'GUI did not open.');
+            plots=findall(fig,'Type','uibutton','Text','Plots'); assert(isscalar(plots));
+            feval(plots.ButtonPushedFcn,plots,[]); drawnow;
+            next=findall(fig,'Type','uibutton','Text','Next'); assert(isscalar(next));
+            feval(next.ButtonPushedFcn,next,[]); drawnow;
+            prev=findall(fig,'Type','uibutton','Text','Previous'); assert(isscalar(prev));
+            feval(prev.ButtonPushedFcn,prev,[]); drawnow;
+            back=findall(fig,'Type','uibutton','Text','Back'); assert(isscalar(back));
+            feval(back.ButtonPushedFcn,back,[]); drawnow; delete(app);
+            disp('GUI and plot navigation passed.');
