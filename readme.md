@@ -151,6 +151,8 @@ The diagram shows the secondary path `S(z)` and its estimated filter `ˆS(z)`, w
 
 The filtered reference signal `x′(n)` is used in the adaptation process, and the estimated error `e(n)` is calculated from the desired response `d(n)` and filtered output `y′(n)`.
 
+Simulation performance averages all experiments; the reported simulation errors use the final 100 iterations (or fewer if the run is shorter). The convergence plot shows the final experiment.
+
 ## 🔁 Flowchart
 
 <p align="center">
@@ -164,8 +166,6 @@ The filtered reference signal `x′(n)` is used in the adaptation process, and t
 <p align="center">
   <img src="plots/SimulationPerformance.png" alt="Simulated adaptive filter performance comparison" width="750" height="450" />
 </p>
-
-The simulation performance averages all experiments; the convergence plot shows the final experiment.
 
 ### Noisy Speech
 
