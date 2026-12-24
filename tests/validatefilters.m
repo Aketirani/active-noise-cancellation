@@ -1,0 +1,136 @@
+function validatefilters(reference)
+% Independently validate the seven filters using deterministic synthetic signals.
+% Run from the repository root: addpath('tests'); validatefilters
+% Use validatefilters(true) to also compare with DSP System Toolbox.
+
+if nargin == 0, reference = false; end
+addpath(genpath(fullfile(fileparts(fileparts(mfilename('fullpath'))), 'src')));
+rng(12, 'twister');
+
+L = 4;
+mu = 0.05;
+delta = 0.01;
+beta = 0.997;
+lambda = 0.1;
+x = randn(3000,1);
+d = filter([0.3 -0.2 0.1],1,x);
+I = [1; zeros(L-1,1)];
+z = zeros(L,1);
+
+% Wiener: independent finite-record least-squares solution with zero padding
+X = convmtx(x,L);
+w = X\[d; zeros(L-1,1)];
+[y,e] = wiener(x,d,L);
+check(y,filter(w,1,x),'Wiener');
+check(e,(d-y).^2,'Wiener squared error');
+
+% RLS: independent exponentially weighted batch least squares
+N = 100;
+U = X(1:N,:);
+yr = zeros(N,1);
+for n = 2:N
+    k = n-1;
+    A = U(1:k,:).*sqrt(beta.^(k-(1:k)'));
+    b = d(1:k).*sqrt(beta.^(k-(1:k)'));
+    w = [A; sqrt(lambda*beta^k)*eye(L)]\[b; z];
+    yr(n) = U(n,:)*w;
+end
+check(rls(x(1:N),d(1:N),L,beta,lambda),yr,'RLS batch solution');
+
+% Filtered algorithms must reduce to their ordinary counterparts at S=1
+check(fxlms(x,d,L,mu,I,I,z),lms(x,d,L,mu),'FxLMS identity');
+check(fxnlms(x,d,L,mu,I,I,z,delta),nlms(x,d,L,mu,delta),'FxNLMS identity');
+check(fxrls(x,d,L,beta,lambda,I,I,z),rls(x,d,L,beta,lambda),'FxRLS identity');
+
+% Independent delayed secondary path and imperfect estimate
+S = [0; 0.8; 0.15];
+Sh = [0; 0.75; 0.12; 0];
+d = filter(conv(S,[0.25; -0.1; 0.05]),1,x);
+V = convmtx(filter(Sh,1,x),L);
+for alg = {'FxLMS','FxNLMS','FxRLS'}
+    % Independent oracle: precompute filtered regressors, solve RLS gain
+    % from the correlation matrix rather than updating its inverse.
+    w = z;
+    R = lambda*eye(L);
+    u = zeros(size(x));
+    expected = u;
+    for n = 1:numel(x)
+        u(n) = X(n,:)*w;
+        j = min(n,numel(S));
+        expected(n) = S(1:j)'*u(n:-1:n-j+1);
+        v = V(n,:)';
+        e = d(n)-expected(n);
+        switch alg{1}
+            case 'FxLMS'
+                w = w+mu*v*e;
+            case 'FxNLMS'
+                w = w+(mu/(delta+v'*v))*v*e;
+            case 'FxRLS'
+                R = beta*R+v*v';
+                w = w+(R\v)*e;
+        end
+    end
+    switch alg{1}
+        case 'FxLMS'
+            [y,e] = fxlms(x,d,L,mu,S,Sh,z);
+        case 'FxNLMS'
+            [y,e] = fxnlms(x,d,L,mu,S,Sh,z,delta);
+        case 'FxRLS'
+            [y,e] = fxrls(x,d,L,beta,lambda,S,Sh,z);
+    end
+    check(y,expected,alg{1});
+    check(e,(d-y).^2,[alg{1}, ' squared error']);
+    ratio = mean(e(end-199:end))/mean(d(end-199:end).^2);
+    assert(ratio < 0.05,[alg{1}, ' did not converge with path mismatch.']);
+    fprintf('%s delayed-path residual ratio: %.6g\n',alg{1},ratio);
+end
+
+% Ordinary system identification and degenerate reference
+for y = {lms(x,d,L,mu), nlms(x,d,L,mu,delta), rls(x,d,L,beta,lambda)}
+    assert(mean((d(end-199:end)-y{1}(end-199:end)).^2) < 0.05*mean(d(end-199:end).^2));
+end
+check(wiener(zeros(size(x)),d,L),zeros(size(x)),'Wiener singular correlation');
+check(nlms(zeros(size(x)),d,L,mu,delta),zeros(size(x)),'NLMS zero reference');
+check(fxlms(x,d,L,mu),zeros(size(x)),'FxLMS omitted path');
+reject(@() nlms(x,d,L,2,delta));
+reject(@() fxnlms(x,d,L,2,S,Sh,z,delta));
+p = parameters(); p.alg = 'NLMS'; p.mu_vec = [0.1 2];
+reject(@() parameters(p));
+
+if reference
+    obj = dsp.LMSFilter('Length',L,'StepSize',mu);
+    [y,e] = obj(x,d);
+    [actual,se] = lms(x,d,L,mu);
+    check(actual,y,'MATLAB LMS'); check(se,e.^2,'MATLAB LMS error');
+    obj = dsp.LMSFilter('Length',L,'Method','Normalized LMS','StepSize',mu);
+    [y,e] = obj(x,d);
+    [actual,se] = nlms(x,d,L,mu,eps);
+    check(actual,y,'MATLAB NLMS'); check(se,e.^2,'MATLAB NLMS error');
+    obj = dsp.RLSFilter('Length',L,'ForgettingFactor',beta,'InitialInverseCovariance',1/lambda);
+    [y,e] = obj(x,d);
+    [actual,se] = rls(x,d,L,beta,lambda);
+    check(actual,y,'MATLAB RLS'); check(se,e.^2,'MATLAB RLS error');
+    obj = dsp.FilteredXLMSFilter('Length',L,'StepSize',mu, ...
+        'SecondaryPathCoefficients',S','SecondaryPathEstimate',Sh');
+    [~,e] = obj(x,d);
+    [~,se] = fxlms(x,d,L,mu,S,Sh,z);
+    check(se,e.^2,'MATLAB FxLMS error');
+end
+disp('Independent filter validation passed.');
+end
+
+function check(actual,expected,name)
+assert(norm(actual-expected,inf) <= 1e-9*max(1,norm(expected,inf)), ...
+    '%s does not match the reference.',name);
+fprintf('%s: passed\n',name);
+end
+
+function reject(test)
+rejected = false;
+try
+    test();
+catch
+    rejected = true;
+end
+assert(rejected,'Invalid parameters were accepted.');
+end

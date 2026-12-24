@@ -5,7 +5,7 @@ function [yhat, se] = fxnlms(x, y, L, mu, Sw, Shw, Shx, delta, checkpoint)
 %   x          : [Nx1] input signal
 %   y          : [Nx1] desired signal
 %   L          : [1x1] filter length (positive integer)
-%   mu         : [1x1] step size (positive scalar)
+%   mu         : [1x1] step size (0 < mu < 2)
 %   Sw         : [Px1] secondary path coefficients (optional, default=zeros(L,1))
 %   Shw        : [Lx1] estimated secondary path coefficients (optional, default=zeros(L,1))
 %   Shx        : [Lx1] initial reference signal state (optional, default=zeros(L,1))
@@ -18,7 +18,7 @@ function [yhat, se] = fxnlms(x, y, L, mu, Sw, Shw, Shx, delta, checkpoint)
 
 % validate inputs
 [x, y] = validatesignals(x, y, L);
-validateattributes(mu, {'numeric'}, {'scalar', 'real', 'finite', 'positive'});
+validateattributes(mu, {'numeric'}, {'scalar', 'real', 'finite', 'positive', '<', 2});
 
 % set default values for optional inputs
 if nargin<5 || isempty(Sw)
