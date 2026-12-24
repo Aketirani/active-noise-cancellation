@@ -1,0 +1,55 @@
+name: Validate ANC parameters
+on:
+  push:
+    branches: [feature/gui-parameters]
+    paths: [.github/workflows/validate-parameters.yml]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/checkout@v4
+        with:
+          ref: 96aab4f6053f6863c905c8925400a62385112a65
+          path: baseline
+          lfs: true
+      - uses: matlab-actions/setup-matlab@v2
+        with:
+          release: R2025b
+          products: Signal_Processing_Toolbox
+      - uses: matlab-actions/run-command@v2
+        with:
+          command: >-
+            root = pwd;
+            baseline = fullfile(root, 'baseline');
+            addpath(genpath(fullfile(baseline, 'src')));
+            rng('default');
+            anc(false,true,true,true);
+            rmpath(genpath(fullfile(baseline, 'src')));
+            clear functions;
+            addpath(genpath(fullfile(root, 'src')));
+            p = parameters();
+            assert(isequal(p,struct('d',4,'p',0,'T',2000,'N',200,'L',10,'L_vec',[10,12,14,16],'mu_vec',[0.01,0.03,0.05,0.08,0.1],'alg','LMS','play','none')));
+            invalid = p; invalid.T = 0;
+            rejected = false; try, parameters(invalid); catch, rejected = true; end; assert(rejected);
+            invalid = p; invalid.mu_vec = [0.01 NaN];
+            rejected = false; try, parameters(invalid); catch, rejected = true; end; assert(rejected);
+            invalid = p; invalid.L_vec = [10 10];
+            rejected = false; try, parameters(invalid); catch, rejected = true; end; assert(rejected);
+            rng('default');
+            anc(false,true,true,true,@(~)[],@()[],p);
+            files = {'SimulationErrors.csv','OptimalParameters.csv','NoisySpeechErrors.csv'};
+            for i = 1:numel(files), assert(strcmp(fileread(fullfile(root,'results',files{i})),fileread(fullfile(baseline,'results',files{i}))),files{i}); end;
+            disp('Default outputs match pre-feature code exactly.');
+            p.T = 100; p.N = 2; p.L = 4; p.L_vec = [4 8]; p.mu_vec = [0.01 0.03];
+            anc(false,true,true,false,@(~)[],@()[],p);
+            r = readtable(fullfile(root,'results','OptimalParameters.csv'),'VariableNamingRule','preserve');
+            assert(ismember(r.("Filter Length"),p.L_vec) && ismember(r.("Step Size"),p.mu_vec));
+            disp('Custom parameter regression passed.');
+            checkcode('src/gui.m');
+            disp('MATLAB pipeline checks passed.');
