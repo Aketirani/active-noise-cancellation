@@ -57,7 +57,7 @@ repeat
     #E0F2FE:Finalize Log;
   }
 
-  #D1FAE5:Update Execution Status\nCompleted / Stopped / Failed;
+  #E0F2FE:Update Execution Status\nCompleted / Stopped / Failed;
 repeat while (Next Run?) is (Yes) not (No)
 stop
 @enduml
