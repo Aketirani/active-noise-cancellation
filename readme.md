@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="images/anc.gif" alt="Active noise cancellation animation" width="400" height="250" />
+  <img src="assets/anc.gif" alt="Active noise cancellation animation" width="400" height="250" />
 </p>
 
 ## 📖 Table of Contents
@@ -67,7 +67,7 @@ Click **Run Application** to start the selected operations. If recording and noi
 active-noise-cancellation/
 ├── config/                  # Configuration
 ├── data/                    # MATLAB signal data
-├── images/                  # Images, GIFs and diagrams
+├── assets/                  # Images, diagrams and flowchart source
 ├── logs/                    # Execution logs
 ├── plots/                   # Generated plots
 ├── results/                 # Experiment results
@@ -79,7 +79,6 @@ active-noise-cancellation/
 │   └── gui.m                # Graphical user interface
 ├── .gitattributes           # Git file attributes
 ├── .gitignore               # Git ignore rules
-├── flowchart.wsd            # Pipeline flowchart source
 ├── readme.md                # Project documentation
 └── run.m                    # Main MATLAB script
 ```
@@ -118,7 +117,7 @@ The algorithm parameters can be modified in [src/anc.m](src/anc.m):
 ### Adaptive Algorithms
 
 <p align="center">
-  <img src="images/AdaptiveSystem.svg" alt="Adaptive noise cancellation system diagram" width="600" height="350" />
+  <img src="assets/AdaptiveSystem.svg" alt="Adaptive noise cancellation system diagram" width="600" height="350" />
 </p>
 
 The adaptive filter takes the reference signal `x(n)` and generates an output `y(n)`. Its coefficients are adjusted to minimize the error `e(n) = d(n) - y(n)`, where `d(n)` is the desired response. `P(z)` represents the primary path impulse response and `W(z)` represents the estimated filter weights.
@@ -126,7 +125,7 @@ The adaptive filter takes the reference signal `x(n)` and generates an output `y
 ### Filtered Adaptive Algorithms
 
 <p align="center">
-  <img src="images/FilteredSystem.svg" alt="Filtered adaptive noise cancellation system diagram" width="600" height="350" />
+  <img src="assets/FilteredSystem.svg" alt="Filtered adaptive noise cancellation system diagram" width="600" height="350" />
 </p>
 
 The diagram shows the secondary path `S(z)` and its estimated filter `ˆS(z)`, which compensates for secondary path effects. The secondary path is estimated offline using training data, for example by applying LMS to white noise. The estimated filter models the secondary path directly.
@@ -136,7 +135,7 @@ The filtered reference signal `x′(n)` is used in the adaptation process, and t
 ## 🔁 Flowchart
 
 <p align="center">
-  <img src="images/Flowchart.svg" alt="ANC pipeline flowchart" width="600" height="850" />
+  <img src="assets/Flowchart.svg" alt="ANC pipeline flowchart" width="600" height="850" />
 </p>
 
 ## 📈 Results

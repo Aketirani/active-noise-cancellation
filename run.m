@@ -8,6 +8,7 @@
 % initialize settings
 clear, clc
 addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'src')));
+rehash
 rng('default')
 
 % run application

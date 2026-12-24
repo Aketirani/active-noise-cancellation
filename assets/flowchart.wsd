@@ -1,5 +1,5 @@
 @startuml
-' Logical source for the flowchart; images/Flowchart.svg is the manually laid-out
+' Logical source for the flowchart; assets/Flowchart.svg is the manually laid-out
 ' README illustration of the same execution sequence.
 skinparam backgroundColor #FFFFFF
 skinparam defaultFontName Arial
