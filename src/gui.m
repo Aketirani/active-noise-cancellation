@@ -380,14 +380,13 @@ classdef gui < matlab.apps.AppBase
             end
         end
 
-        % create a consistent section with an icon and heading
-        function section = createSection(app, parent, title, icon)
+        % create a consistent section with an aligned heading
+        function [section, heading] = createSection(~, parent, title)
             background = [0.94 0.96 0.98];
             section = uigridlayout(parent, [2 1], 'RowHeight', {20, '1x'}, ...
                 'Padding', [8 5 8 5], 'RowSpacing', 4, 'BackgroundColor', background);
-            heading = uigridlayout(section, [1 2], 'ColumnWidth', {20, '1x'}, ...
-                'Padding', [0 0 0 0], 'ColumnSpacing', 6, 'BackgroundColor', background);
-            uiimage(heading, 'ImageSource', fullfile(app.IconPath, icon), 'ScaleMethod', 'fit');
+            heading = uigridlayout(section, [1 1], 'Padding', [0 0 0 0], ...
+                'ColumnSpacing', 6, 'BackgroundColor', background);
             uilabel(heading, 'Text', title, 'FontWeight', 'bold', 'FontSize', 14, ...
                 'FontColor', [0.20 0.36 0.50]);
         end
@@ -407,13 +406,13 @@ classdef gui < matlab.apps.AppBase
             app.MainPanel = uipanel(root, 'BorderType', 'none', 'BackgroundColor', [1 1 1]);
             app.PagePanel = uipanel(root, 'BorderType', 'none', 'BackgroundColor', [1 1 1], ...
                 'Visible', 'off');
-            layout = uigridlayout(app.MainPanel, [10 1], ...
-                'RowHeight', {36, 120, 32, 82, 82, 30, '1x', 26, 18, 38}, ...
+            layout = uigridlayout(app.MainPanel, [9 1], ...
+                'RowHeight', {36, 120, 32, 82, 82, '1x', 26, 18, 38}, ...
                 'Padding', [16 16 16 16], 'RowSpacing', 8, 'BackgroundColor', [1 1 1], ...
                 'Scrollable', 'on');
 
             if app.UIFigure.Position(4) < 640
-                layout.RowHeight{7} = 100;
+                layout.RowHeight{6} = 144;
             end
 
             if app.UIFigure.Position(3) < 850
@@ -434,7 +433,7 @@ classdef gui < matlab.apps.AppBase
                 'FontColor', [0.12 0.16 0.23]);
 
             % execution modes in pipeline order
-            section = app.createSection(layout, 'Execution Modes', 'optimization.svg');
+            section = app.createSection(layout, 'Execution Modes');
             modes = uigridlayout(section, [1 4], 'RowHeight', {'1x'}, ...
                 'ColumnWidth', {'1x', '1x', '1x', '1x'}, 'Padding', [0 0 0 0], ...
                 'BackgroundColor', section.BackgroundColor);
@@ -452,7 +451,7 @@ classdef gui < matlab.apps.AppBase
             end
 
             % navigation for project resources
-            section = app.createSection(layout, 'Project Resources', 'resources.svg');
+            section = app.createSection(layout, 'Project Resources');
             navigation = uigridlayout(section, [1 3], 'Padding', [0 0 0 0], ...
                 'ColumnWidth', {'1x', '1x', '1x'}, 'BackgroundColor', section.BackgroundColor);
             names = {'Data', 'Results', 'Plots'};
@@ -467,18 +466,16 @@ classdef gui < matlab.apps.AppBase
             end
 
             % execution output
-            logHeader = uigridlayout(layout, [1 4], 'Padding', [0 0 0 0], ...
-                'ColumnWidth', {20, '1x', 160, 30}, 'BackgroundColor', [1 1 1]);
-            uiimage(logHeader, 'ImageSource', fullfile(app.IconPath, 'log.svg'), 'ScaleMethod', 'fit');
-            uilabel(logHeader, 'Text', 'Execution Log', 'FontWeight', 'bold', 'FontSize', 14, ...
-                'FontColor', [0.20 0.36 0.50]);
+            [section, logHeader] = app.createSection(layout, 'Execution Log');
+            section.RowHeight{1} = 30;
+            logHeader.ColumnWidth = {'1x', 160, 30};
             app.ElapsedLabel = uilabel(logHeader, 'Text', 'Elapsed: 00:00:00', ...
                 'HorizontalAlignment', 'right', 'FontColor', [0.25 0.30 0.35]);
             app.ClearLogButton = uibutton(logHeader, 'Text', '', ...
                 'Icon', fullfile(app.IconPath, 'clear.svg'), ...
                 'BackgroundColor', [0.96 0.97 0.98], 'Tooltip', 'Clear Log', ...
                 'ButtonPushedFcn', @(~, ~) app.clearLog());
-            app.OutputTextArea = uitextarea(layout, 'Editable', false, ...
+            app.OutputTextArea = uitextarea(section, 'Editable', false, ...
                 'Value', {'Select modes and run the application.'}, ...
                 'BackgroundColor', [0.97 0.98 0.99], 'FontColor', [0.12 0.16 0.23], ...
                 'FontName', 'Courier', 'FontSize', 12);
