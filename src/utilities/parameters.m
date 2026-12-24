@@ -12,6 +12,7 @@ defaults = struct('d', 4, 'p', 0, 'T', 2000, 'N', 200, 'L', 10, ...
     'alg', 'LMS', 'play', 'none');
 if nargin == 0
     p = defaults;
+    return
 end
 assert(isstruct(p) && isscalar(p) && all(isfield(p, fieldnames(defaults))), ...
     'Execution parameters must contain all required fields.');

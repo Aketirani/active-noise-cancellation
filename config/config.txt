@@ -3,7 +3,7 @@
 %   The configuration file should be formatted as follows:
 %       Each parameter should be specified on a separate line in the format:
 %           paramName: paramValue
-%       Blank lines and lines starting with '%' are ignored
+%       Values are text or numbers. Blank lines and comments are ignored.
 
 % set logs path and names
 log_path: 'logs/'

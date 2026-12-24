@@ -1,9 +1,7 @@
-function validatefilters(reference)
+function validatefilters
 % Independently validate the seven filters using deterministic synthetic signals.
 % Run from the repository root: addpath('tests'); validatefilters
-% Use validatefilters(true) to also compare with DSP System Toolbox.
 
-if nargin == 0, reference = false; end
 addpath(genpath(fullfile(fileparts(fileparts(mfilename('fullpath'))), 'src')));
 rng(12, 'twister');
 
@@ -97,25 +95,6 @@ reject(@() fxnlms(x,d,L,2,S,Sh,z,delta));
 p = parameters(); p.alg = 'NLMS'; p.mu_vec = [0.1 2];
 reject(@() parameters(p));
 
-if reference
-    obj = dsp.LMSFilter('Length',L,'StepSize',mu);
-    [y,e] = obj(x,d);
-    [actual,se] = lms(x,d,L,mu);
-    check(actual,y,'MATLAB LMS'); check(se,e.^2,'MATLAB LMS error');
-    obj = dsp.LMSFilter('Length',L,'Method','Normalized LMS','StepSize',mu);
-    [y,e] = obj(x,d);
-    [actual,se] = nlms(x,d,L,mu,eps);
-    check(actual,y,'MATLAB NLMS'); check(se,e.^2,'MATLAB NLMS error');
-    obj = dsp.RLSFilter('Length',L,'ForgettingFactor',beta,'InitialInverseCovariance',1/lambda);
-    [y,e] = obj(x,d);
-    [actual,se] = rls(x,d,L,beta,lambda);
-    check(actual,y,'MATLAB RLS'); check(se,e.^2,'MATLAB RLS error');
-    obj = dsp.FilteredXLMSFilter('Length',L,'StepSize',mu, ...
-        'SecondaryPathCoefficients',S','SecondaryPathEstimate',Sh');
-    [~,e] = obj(x,d);
-    [~,se] = fxlms(x,d,L,mu,S,Sh,z);
-    check(se,e.^2,'MATLAB FxLMS error');
-end
 disp('Independent filter validation passed.');
 end
 

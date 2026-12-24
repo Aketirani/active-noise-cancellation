@@ -43,19 +43,9 @@ while ~feof(fid)
     else
         value = strtrim(regexprep(value, '%.*$', ''));
         assert(~isempty(value), 'Missing configuration value: %s', name)
-        if any(strcmpi(value, {'true', 'false'}))
-            value = strcmpi(value, 'true');
-        elseif startsWith(value,'[')
-            assert(endsWith(value,']'), 'Unclosed numeric array: %s', name)
-            rows = strsplit(value(2:end-1), ';');
-            numbers = cellfun(@(row) str2double(regexp(strtrim(row), '[,\s]+', 'split')), rows, 'UniformOutput', false);
-            value = vertcat(numbers{:});
-            assert(isreal(value) && all(isfinite(value(:))), 'Invalid numeric array: %s', name)
-        else
-            number = str2double(value);
-            if ~isnan(number)
-                value = number;
-            end
+        number = str2double(value);
+        if ~isnan(number)
+            value = number;
         end
     end
     if nargin == 0 && endsWith(name, '_path')
