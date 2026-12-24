@@ -94,8 +94,8 @@
     <text x="430" y="691" text-anchor="middle" font-size="13" font-weight="600" fill="#92400E">Stop / Error</text>
     <text x="430" y="705" text-anchor="middle" font-size="11" font-weight="400" fill="#92400E">At Any Stage</text>
     <text x="430" y="717" text-anchor="middle" font-size="10" font-weight="400" fill="#92400E">Log Outcome &amp; End Run</text>
-    <rect x="65" y="774" width="470" height="48" rx="10" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
-    <text x="300" y="794" text-anchor="middle" font-size="15" font-weight="600" fill="#065F46">Update Execution Status</text>
-    <text x="300" y="811" text-anchor="middle" font-size="12" font-weight="400" fill="#047857">Completed · Stopped · Failed</text>
+    <rect x="65" y="774" width="470" height="48" rx="10" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
+    <text x="300" y="794" text-anchor="middle" font-size="15" font-weight="600" fill="#1E293B">Update Execution Status</text>
+    <text x="300" y="811" text-anchor="middle" font-size="12" font-weight="400" fill="#64748B"><tspan fill="#047857">Completed</tspan> · <tspan fill="#92400E">Stopped</tspan> · <tspan fill="#B91C1C">Failed</tspan></text>
   </g>
 </svg>
