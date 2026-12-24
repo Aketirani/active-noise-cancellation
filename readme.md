@@ -48,18 +48,33 @@ git clone https://github.com/Aketirani/active-noise-cancellation.git
 cd active-noise-cancellation
 ```
 
+To update an existing clone, run `git pull --ff-only` from the project directory on the `main` branch.
+
 ## 🚀 Execution
 
 Open [run.m](run.m) in MATLAB and press **Run** to launch the graphical user interface.
 
-Select one or more operations:
+### Execution Modes
 
-- Record audio
-- Simulate adaptive filters
-- Optimize parameters
-- Perform noise reduction
+Select one or more modes. Selected modes are highlighted.
 
-Click the execution modes to select or deselect them. Selected modes are highlighted. Click **Run** to start the selected operations and **Stop** to stop at the next safe point. The execution log, elapsed time and progress bar track the selected stages. Use the trash icon to clear the displayed log. Open **Data**, **Results**, **Plots** or **About** within the same application window, then select **Back** to return without losing execution selections or log output. Plots are generated and saved in the background without opening figure windows. Recording is disabled if no microphone is detected; click the Record Audio label to check again. Clicking the window close button during execution requests a safe stop. If recording and noise reduction are selected together, the new recording is used instead of the bundled speech. Signals of different lengths are trimmed to the shorter signal.
+- **Record Audio** — record speech from a microphone.
+- **Simulate Filters** — compare adaptive filter performance.
+- **Optimize Parameters** — evaluate filter lengths and step sizes.
+- **Noise Reduction** — reduce noise in speech or recorded audio.
+
+Click **Run** to start a new execution and **Stop** to cancel at the next safe point. The execution log, elapsed time and progress bar track progress. Use the trash icon to clear the displayed log.
+
+Recording requires a microphone. Click **Record Audio** to check device availability. When recording and noise reduction are selected together, the new recording is used instead of the bundled speech. Signals are trimmed to the shorter length when necessary.
+
+### Project Resources
+
+- **Data** — view dataset descriptions.
+- **Results** — view experiment results.
+- **Plots** — view saved plots.
+- **About** — view project information from the menu.
+
+Resources open within the same application window. Select **Back** to return to the execution screen without losing selections or log output. Plots are saved in the background without opening separate figure windows.
 
 ## 📂 Structure
 
@@ -68,7 +83,7 @@ active-noise-cancellation/
 ├── assets/                  # Images, icons, diagrams and flowchart source
 ├── config/                  # Configuration
 ├── data/                    # MATLAB signal data
-├── logs/                    # Execution logs
+├── logs/                    # Execution logs (generated at runtime)
 ├── plots/                   # Generated plots
 ├── results/                 # Experiment results
 ├── src/                     # MATLAB source code
