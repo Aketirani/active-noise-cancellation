@@ -1,4 +1,4 @@
-function Te = simulation(T, N, L, Pw, c, checkpoint)
+function Te = simulation(T, N, L, Pw, c, checkpoint, progress)
 % Simulates adaptive filters and evaluates their performance
 %
 % Inputs:
@@ -8,14 +8,18 @@ function Te = simulation(T, N, L, Pw, c, checkpoint)
 %   Pw         : [Px1] impulse response of the primary path
 %   c          : [struct] containing configuration parameters
 %   checkpoint : [function handle] optional cancellation callback
+%   progress   : [function handle] optional status callback
 %
 % Output:
 %   Te : [7x2] table containing the error for each adaptive filter algorithm
 
 % validate inputs
-narginchk(5, 6)
+narginchk(5, 7)
 if nargin < 6
     checkpoint = @() [];
+end
+if nargin < 7
+    progress = @(~) [];
 end
 validateattributes(T, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
 validateattributes(N, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
@@ -72,6 +76,7 @@ idx = max(1,T-99):T; % final 100 iterations
 mse_final = mean(mse(idx,:),1)';
 
 % write table
+progress('Saving Simulation Results and Plots...');
 Te = table(methods', mse_final, 'VariableNames', {'Method', 'Error'});
 writetable(Te, fullfile(c.res_path, c.res1));
 

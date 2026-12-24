@@ -59,7 +59,7 @@ Select one or more operations:
 - Optimize parameters
 - Perform noise reduction
 
-Click **Run** to start the selected operations and **Stop** to stop at the next safe point. The execution log, elapsed time and progress bar track the selected stages. Use **Clear Log** to clear the displayed log and **Results** or **Plots** in the top navigation to view saved output. Plots are generated and saved in the background without opening figure windows. Recording is disabled if no microphone is detected. If recording and noise reduction are selected together, the new recording is used instead of the bundled speech. Signals of different lengths are trimmed to the shorter signal.
+Click **Run** to start the selected operations and **Stop** to stop at the next safe point. The execution log, elapsed time and progress bar track the selected stages. Use **Clear Log** to clear the displayed log and **Results** or **Plots** in the top navigation to view saved output. Plots are generated and saved in the background without opening figure windows. Recording is disabled if no microphone is detected; click the Record Audio label to check again. Clicking the window close button during execution requests a safe stop. If recording and noise reduction are selected together, the new recording is used instead of the bundled speech. Signals of different lengths are trimmed to the shorter signal.
 
 ## 📂 Structure
 

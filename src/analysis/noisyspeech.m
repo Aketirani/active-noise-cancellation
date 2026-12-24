@@ -1,4 +1,4 @@
-function Te = noisyspeech(s, x, L, Pw, c, play, checkpoint)
+function Te = noisyspeech(s, x, L, Pw, c, play, checkpoint, progress)
 % Noise reduction on noisy speech using different adaptive filters
 %
 % Inputs:
@@ -21,14 +21,18 @@ function Te = noisyspeech(s, x, L, Pw, c, play, checkpoint)
 %                - fxnlms : play cleaned speech signal obtained using FxNLMS algorithm
 %                - fxrls  : play cleaned speech signal obtained using FxRLS algorithm
 %   checkpoint : [function handle] optional cancellation callback
+%   progress   : [function handle] optional status callback
 %
 % Output:
 %   Te : [7x2] table containing the error for each adaptive filter algorithm
 
 % validate inputs
-narginchk(6, 7)
+narginchk(6, 8)
 if nargin < 7
     checkpoint = @() [];
+end
+if nargin < 8
+    progress = @(~) [];
 end
 validateattributes(s, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
 validateattributes(x, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
@@ -97,6 +101,7 @@ e = residual.^2; % squared noise-removal error
 mse = mean(e,1)';
 
 % write table
+progress('Saving Noisy Speech Results and Plots...');
 Te = table(methods', mse, 'VariableNames', {'Method', 'Error'});
 writetable(Te, fullfile(c.res_path, c.res3));
 

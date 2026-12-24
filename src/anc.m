@@ -72,7 +72,7 @@ try
     % run simulate adaptive filters
     if sim_mode == true
         report('Running Simulate Adaptive Filters...');
-        simulation(T, N, L, Pw.bpir, c, checkpoint);
+        simulation(T, N, L, Pw.bpir, c, checkpoint, @report);
     end
 
     % run optimize parameters
@@ -84,7 +84,7 @@ try
     % run noise reduction on noisy speech or recording
     if ns_mode == true
         report('Running Noise Reduction On Noisy Speech...');
-        noisyspeech(src, x.noise, L, Pw.bpir, c, play, checkpoint);
+        noisyspeech(src, x.noise, L, Pw.bpir, c, play, checkpoint, @report);
     end
 
     checkpoint();
@@ -108,6 +108,7 @@ end
 
     % log and report the current execution stage
     function report(message)
+        checkpoint();
         fprintf(log_file, '%s\n', message);
         progress(message);
         checkpoint();
