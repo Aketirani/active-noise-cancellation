@@ -78,7 +78,7 @@ try
     % run optimize parameters
     if optpara_mode == true
         report('Running Optimize Parameters...');
-        optpara(T, N, L_vec, mu_vec, Pw.bpir, alg, c, checkpoint);
+        optpara(T, N, L_vec, mu_vec, Pw.bpir, alg, c, checkpoint, @report);
     end
 
     % run noise reduction on noisy speech or recording

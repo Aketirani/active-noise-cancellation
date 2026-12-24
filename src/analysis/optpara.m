@@ -1,4 +1,4 @@
-function [opt_L, opt_mu] = optpara(T, Nexp, L_vec, mu_vec, Pw, alg, c, checkpoint)
+function [opt_L, opt_mu] = optpara(T, Nexp, L_vec, mu_vec, Pw, alg, c, checkpoint, progress)
 % Finds the optimal filter length and applicable step size
 %
 % Inputs:
@@ -10,15 +10,19 @@ function [opt_L, opt_mu] = optpara(T, Nexp, L_vec, mu_vec, Pw, alg, c, checkpoin
 %   alg        : [char] algorithm type
 %   c          : [struct] containing configuration parameters
 %   checkpoint : [function handle] optional cancellation callback
+%   progress   : [function handle] optional status callback
 %
 % Outputs:
 %   opt_L  : [1x1] optimal filter length for the lowest mean squared error (positive integer)
 %   opt_mu : [1x1] optimal step size for the lowest mean squared error (NaN if not applicable)
 
 % validate inputs
-narginchk(7, 8)
+narginchk(7, 9)
 if nargin < 8
     checkpoint = @() [];
+end
+if nargin < 9
+    progress = @(~) [];
 end
 validateattributes(T, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
 validateattributes(Nexp, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
@@ -92,6 +96,8 @@ for iL = 1:length(L_vec)
             if isfinite(candidate), mse_mat(iL,iMu) = candidate; end
         end
     end
+    progress(sprintf('Parameter Combinations Completed: %d/%d', ...
+        iL*length(mu_vec), numel(mse_mat)));
 end
 
 checkpoint();
@@ -104,6 +110,7 @@ opt_L = L_vec(idxL);
 opt_mu = mu_vec(idxMu);
 
 % write table
+progress('Saving Optimization Results and Plot...');
 Te = table({alg}, opt_L, opt_mu, 'VariableNames', {'Algorithm', 'Filter Length', 'Step Size'});
 writetable(Te, fullfile(c.res_path, c.res2));
 

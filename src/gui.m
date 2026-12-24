@@ -14,6 +14,7 @@ classdef gui < matlab.apps.AppBase
 %   - ProgressBar    : completed stage indicator
 %   - AudioAvailable : indicates whether recording is available
 %   - RunStarted     : elapsed time reference
+%   - LastUpdate     : most recent GUI refresh time
 %   - StageCount     : number of selected stages
 %   - StageIndex     : current stage number
 %   - MenuBar        : menu for secondary windows
@@ -36,6 +37,7 @@ classdef gui < matlab.apps.AppBase
         ProgressBar    matlab.ui.container.GridLayout
         AudioAvailable logical = true
         RunStarted     uint64 = uint64(0)
+        LastUpdate     double = -Inf
         StageCount     double = 0
         StageIndex     double = 0
         MenuBar        matlab.ui.container.Menu
@@ -151,6 +153,7 @@ classdef gui < matlab.apps.AppBase
             app.StatusLabel.Text = 'Running';
             app.StatusLabel.FontColor = [0.20 0.36 0.50];
             app.RunStarted = tic;
+            app.LastUpdate = -Inf;
             app.ElapsedLabel.Text = 'Elapsed: 00:00:00';
             app.setRunning(true);
             runCleanup = onCleanup(@() app.setRunning(false));
@@ -206,8 +209,12 @@ classdef gui < matlab.apps.AppBase
 
         % process pending callbacks and stop if requested
         function checkStop(app)
-            app.updateElapsed();
-            drawnow limitrate
+            elapsed = toc(app.RunStarted);
+            if elapsed - app.LastUpdate >= 0.1
+                app.LastUpdate = elapsed;
+                app.updateElapsed();
+                drawnow
+            end
             if app.StopRequested
                 error('ANC:Stopped', 'Application stopped by user.');
             end
@@ -261,7 +268,7 @@ classdef gui < matlab.apps.AppBase
                 app.updateElapsed();
             end
             scroll(app.OutputTextArea, 'bottom');
-            drawnow limitrate
+            drawnow
         end
 
         % create all UI components
@@ -368,9 +375,11 @@ classdef gui < matlab.apps.AppBase
             buttons = uigridlayout(layout, [1 3], 'Padding', [0 0 0 0], ...
                 'ColumnWidth', {'1x', '1x', '1x'}, 'BackgroundColor', [1 1 1]);
             app.RunAppButton = uibutton(buttons, 'Text', 'Run', 'FontWeight', 'bold', ...
+                'Interruptible', 'on', ...
                 'BackgroundColor', [0.20 0.36 0.50], 'FontColor', [1 1 1], ...
                 'ButtonPushedFcn', @(~, ~) app.runApplication());
             app.StopAppButton = uibutton(buttons, 'Text', 'Stop', 'Enable', 'off', ...
+                'BusyAction', 'queue', ...
                 'BackgroundColor', [0.72 0.29 0.28], 'FontColor', [1 1 1], ...
                 'ButtonPushedFcn', @(~, ~) app.stopApplication());
             app.CloseAppButton = uibutton(buttons, 'Text', 'Close', ...
