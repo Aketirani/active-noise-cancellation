@@ -59,7 +59,7 @@ try
     N = 200;                                 % number of experiments
     L = 10;                                  % filter length
     L_vec = [10, 12, 14, 16];                % filter length vector
-    mu_vec = [0.01, 0.03, 0.05, 0.07, 0.09]; % step size vector
+    mu_vec = [0.01, 0.03, 0.05, 0.08, 0.1];  % step size vector
     alg = 'LMS';                             % algorithm type
     play = 'none';                           % audio to play
 

@@ -108,7 +108,7 @@ The algorithm parameters can be modified in [src/anc.m](src/anc.m):
 | `N` | Number of experiments | `200` |
 | `L` | Filter length | `10` |
 | `L_vec` | Filter length vector | `[10, 12, 14, 16]` |
-| `mu_vec` | Step size vector | `[0.01, 0.03, 0.05, 0.07, 0.09]` |
+| `mu_vec` | Step size vector | `[0.01, 0.03, 0.05, 0.08, 0.1]` |
 | `alg` | Algorithm type | `'LMS'` |
 | `play` | Audio to play | `'none'` |
 
