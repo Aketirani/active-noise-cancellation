@@ -3,8 +3,8 @@ classdef gui < matlab.apps.AppBase
 %
 % Properties:
 %   - UIFigure          : main figure window
-%   - ModeCheckBoxes    : checkboxes for the four execution modes
-%   - ModeButtons       : clickable mode labels and microphone refresh
+%   - ModeSelected      : selected execution modes
+%   - ModeButtons       : selectable mode buttons and microphone refresh
 %   - RunAppButton      : button for running the application
 %   - StopAppButton     : button for stopping the application
 %   - CloseAppButton    : button for closing the application
@@ -29,7 +29,7 @@ classdef gui < matlab.apps.AppBase
 
     properties (Access = private)
         UIFigure          matlab.ui.Figure
-        ModeCheckBoxes    matlab.ui.control.CheckBox
+        ModeSelected      logical = false(1, 4)
         ModeButtons       matlab.ui.control.Button
         RunAppButton      matlab.ui.control.Button
         StopAppButton     matlab.ui.control.Button
@@ -155,9 +155,18 @@ classdef gui < matlab.apps.AppBase
             app.OutputTextArea.Value = {''};
         end
 
-        % enable the run button only when a mode is selected
-        function updateRunButton(app)
-            app.RunAppButton.Enable = ~app.Running && any([app.ModeCheckBoxes.Value]);
+        % highlight selected modes and enable Run when a mode is selected
+        function updateSelection(app)
+            for i = 1:numel(app.ModeButtons)
+                if app.ModeSelected(i)
+                    app.ModeButtons(i).BackgroundColor = [0.78 0.88 0.95];
+                    app.ModeButtons(i).FontWeight = 'bold';
+                else
+                    app.ModeButtons(i).BackgroundColor = [0.96 0.97 0.98];
+                    app.ModeButtons(i).FontWeight = 'normal';
+                end
+            end
+            app.RunAppButton.Enable = ~app.Running && any(app.ModeSelected);
         end
 
         % toggle a mode via its label or icon
@@ -168,10 +177,10 @@ classdef gui < matlab.apps.AppBase
             if index == 1
                 app.refreshAudio();
             end
-            if app.ModeCheckBoxes(index).Enable
-                app.ModeCheckBoxes(index).Value = ~app.ModeCheckBoxes(index).Value;
+            if index ~= 1 || app.AudioAvailable
+                app.ModeSelected(index) = ~app.ModeSelected(index);
             end
-            app.updateRunButton();
+            app.updateSelection();
         end
 
         % check the microphone again when its mode button is clicked
@@ -188,11 +197,9 @@ classdef gui < matlab.apps.AppBase
             else
                 tip = 'No audio input device detected. Click Record Audio to check again.';
                 app.ModeButtons(1).FontColor = [0.5 0.5 0.5];
-                app.ModeCheckBoxes(1).Value = false;
+                app.ModeSelected(1) = false;
             end
             app.ModeButtons(1).Tooltip = tip;
-            app.ModeCheckBoxes(1).Tooltip = tip;
-            app.ModeCheckBoxes(1).Enable = app.AudioAvailable;
         end
 
         % run application based on selected modes
@@ -200,7 +207,7 @@ classdef gui < matlab.apps.AppBase
             if app.Running
                 return
             end
-            modes = [app.ModeCheckBoxes.Value];
+            modes = app.ModeSelected;
             if ~any(modes)
                 app.OutputTextArea.Value = {'Select at least one mode.'};
                 return
@@ -253,14 +260,10 @@ classdef gui < matlab.apps.AppBase
                 state = 'off';
                 app.StopAppButton.Enable = 'on';
             end
-            set(app.ModeCheckBoxes, 'Enable', state);
             set(app.ModeButtons, 'Enable', state);
-            if ~app.AudioAvailable
-                app.ModeCheckBoxes(1).Enable = 'off';
-            end
             set([app.CloseAppButton, app.ClearLogButton, app.NavigationButtons], 'Enable', state);
             app.AboutMenu.Enable = state;
-            app.updateRunButton();
+            app.updateSelection();
             if wasRunning && ~running && ~any(strcmp(app.StatusLabel.Text, {'Completed', 'Stopped', 'Failed'}))
                 app.updateElapsed();
                 app.StatusLabel.Text = 'Interrupted';
@@ -403,18 +406,10 @@ classdef gui < matlab.apps.AppBase
                 'Find optimal filter parameters.', ...
                 'Reduce noise using the default speech or a recording from the same run.'};
             for i = 1:numel(labels)
-                panel = uipanel(modes, 'BackgroundColor', [0.96 0.97 0.98], 'BorderType', 'none');
-                panel.Layout.Row = 1;
-                panel.Layout.Column = i;
-                item = uigridlayout(panel, [1 2], 'Padding', [4 0 8 0], ...
-                    'ColumnWidth', {'1x', 18}, 'ColumnSpacing', 6, ...
-                    'BackgroundColor', [0.96 0.97 0.98]);
-                app.ModeButtons(i) = uibutton(item, 'Text', labels{i}, ...
+                app.ModeButtons(i) = uibutton(modes, 'Text', labels{i}, ...
                     'Icon', fullfile(app.IconPath, icons{i}), 'IconAlignment', 'top', ...
                     'BackgroundColor', [0.96 0.97 0.98], 'FontColor', [0.20 0.36 0.50], ...
                     'Tooltip', tips{i}, 'ButtonPushedFcn', @(~, ~) app.toggleMode(i));
-                app.ModeCheckBoxes(i) = uicheckbox(item, 'Text', '', 'Tooltip', tips{i}, ...
-                    'ValueChangedFcn', @(~, ~) app.updateRunButton());
             end
 
             % navigation for secondary windows
@@ -433,15 +428,15 @@ classdef gui < matlab.apps.AppBase
             end
 
             % execution output
-            logHeader = uigridlayout(layout, [1 4], 'Padding', [0 0 0 0], ...
-                'ColumnWidth', {'fit', 104, '1x', 160}, 'BackgroundColor', [1 1 1]);
+            logHeader = uigridlayout(layout, [1 3], 'Padding', [0 0 0 0], ...
+                'ColumnWidth', {'1x', 160, 30}, 'BackgroundColor', [1 1 1]);
             uilabel(logHeader, 'Text', 'Execution Log', 'FontWeight', 'bold', 'FontSize', 14);
-            app.ClearLogButton = uibutton(logHeader, 'Text', 'Clear Log', ...
-                'Icon', fullfile(app.IconPath, 'clear.svg'), 'BackgroundColor', [0.93 0.94 0.95], ...
-                'ButtonPushedFcn', @(~, ~) app.clearLog());
             app.ElapsedLabel = uilabel(logHeader, 'Text', 'Elapsed: 00:00:00', ...
                 'HorizontalAlignment', 'right', 'FontColor', [0.25 0.30 0.35]);
-            app.ElapsedLabel.Layout.Column = 4;
+            app.ClearLogButton = uibutton(logHeader, 'Text', '', ...
+                'Icon', fullfile(app.IconPath, 'clear.svg'), ...
+                'BackgroundColor', [0.96 0.97 0.98], 'Tooltip', 'Clear Log', ...
+                'ButtonPushedFcn', @(~, ~) app.clearLog());
             app.OutputTextArea = uitextarea(layout, 'Editable', false, ...
                 'Value', {'Select modes and run the application.'}, ...
                 'BackgroundColor', [0.96 0.97 0.98], 'FontName', 'Courier', 'FontSize', 10);
@@ -477,7 +472,7 @@ classdef gui < matlab.apps.AppBase
                 'ButtonPushedFcn', @(~, ~) app.closeApplication());
 
             app.refreshAudio();
-            app.updateRunButton();
+            app.updateSelection();
             app.UIFigure.AutoResizeChildren = 'off';
             app.UIFigure.SizeChangedFcn = @(src, ~) app.resizeWindow(src, minimum);
         end
