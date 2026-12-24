@@ -18,12 +18,12 @@ rxx = xcorr(x,L-1,'biased');   % reference autocorrelation
 R = toeplitz(rxx(L:end));      % reference autocorrelation matrix
 rdx = xcorr(y,x,L-1,'biased'); % desired-reference cross-correlation
 if rcond(R) < eps
-    w = pinv(R)*rdx(L:end); % solve using pseudoinverse
+    w = pinv(R)*rdx(L:end);    % solve using pseudoinverse
 else
-    w = R\rdx(L:end); % solve Wiener normal equation
+    w = R\rdx(L:end);          % solve Wiener normal equation
 end
-yhat = filter(w,1,x); % calculate filter output
-e = y-yhat;           % calculate estimation error
+yhat = filter(w,1,x);          % calculate filter output
+e = y-yhat;                    % calculate estimation error
 
 % calculate squared error
 if nargout > 1

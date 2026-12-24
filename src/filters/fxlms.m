@@ -45,21 +45,18 @@ for n = 1:length(y)
     if nargin >= 8 && mod(n, 1024) == 0
         checkpoint();
     end
-    Wx = [x(n); Wx(1:L-1)]; % update controller input vector
-    Wy = Ww'*Wx;            % calculate controller output y(n)
-
+    Wx = [x(n); Wx(1:L-1)];        % update controller input vector
+    Wy = Ww'*Wx;                   % calculate controller output y(n)
     Sx = [Wy; Sx(1:length(Sx)-1)]; % update secondary path input vector
     Sy(n) = Sw'*Sx;                % calculate secondary path output y'(n)
-
-    Shx = [x(n); Shx(1:L-1)];     % update estimated path input vector
-    Shy = [Shw'*Shx; Shy(1:L-1)]; % update filtered reference vector
-
-    e(n) = y(n)-Sy(n);   % calculate estimation error
-    Ww = Ww+mu*e(n)*Shy; % update FxLMS controller weights
+    Shx = [x(n); Shx(1:L-1)];      % update estimated path input vector
+    Shy = [Shw'*Shx; Shy(1:L-1)];  % update filtered reference vector
+    e(n) = y(n)-Sy(n);             % calculate estimation error
+    Ww = Ww+mu*e(n)*Shy;           % update FxLMS controller weights
 end
 
 % calculate output variables
-yhat = Sy; % return secondary path output
+yhat = Sy;     % return secondary path output
 if nargout > 1
     se = e.^2; % calculate squared error
 end
