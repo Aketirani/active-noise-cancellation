@@ -1,85 +1,101 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="600" height="850" viewBox="0 0 600 850" role="img" aria-labelledby="title description">
   <title id="title">Active Noise Cancellation Flowchart</title>
-  <desc id="description">Start MATLAB, initialize the application, select modes, load configuration and data, run each selected operation in order, finalize the log and return to the GUI.</desc>
+  <desc id="description">Launch the GUI, select modes or view resources in the same window, run selected stages in order, and update the execution status. Stop requests are handled at checkpoints, and errors end execution. The GUI remains open for the next run.</desc>
   <defs>
     <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#64748B"/></marker>
     <marker id="yes" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#059669"/></marker>
+    <marker id="stop" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#D97706"/></marker>
   </defs>
-  <rect width="600" height="850" fill="#FFFFFF" rx="12"/>
-  <rect x="30" y="214" width="540" height="568" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <rect width="600" height="850" rx="12" fill="#FFFFFF"/>
   <g font-family="Arial, Helvetica, sans-serif">
-    <g stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)">
-      <path d="M300 54 V73"/>
-      <path d="M300 129 V148"/>
-      <path d="M300 204 V236"/>
-      <path d="M300 288 V301 H192 V320"/>
-      <path d="M192 390 V420"/>
-      <path d="M192 490 V520"/>
-      <path d="M192 590 V620"/>
-      <path d="M192 690 V713 H300 V731"/>
-      <path d="M300 769 V798"/>
-    </g>
-    <path d="M277 355 H348" stroke="#059669" stroke-width="1.8" fill="none" marker-end="url(#yes)"/>
-    <path d="M443 378 V403 H192" stroke="#059669" stroke-width="1.8" stroke-linejoin="round" fill="none" marker-end="url(#yes)"/>
-    <circle cx="192" cy="403" r="3" fill="#64748B"/>
-    <text x="311" y="345" text-anchor="middle" font-size="13" fill="#047857" font-weight="600">Yes</text>
-    <text x="177" y="402" text-anchor="end" font-size="12" fill="#64748B">No</text>
-    <path d="M277 455 H348" stroke="#059669" stroke-width="1.8" fill="none" marker-end="url(#yes)"/>
-    <path d="M443 478 V503 H192" stroke="#059669" stroke-width="1.8" stroke-linejoin="round" fill="none" marker-end="url(#yes)"/>
-    <circle cx="192" cy="503" r="3" fill="#64748B"/>
-    <text x="311" y="445" text-anchor="middle" font-size="13" fill="#047857" font-weight="600">Yes</text>
-    <text x="177" y="502" text-anchor="end" font-size="12" fill="#64748B">No</text>
-    <path d="M277 555 H348" stroke="#059669" stroke-width="1.8" fill="none" marker-end="url(#yes)"/>
-    <path d="M443 578 V603 H192" stroke="#059669" stroke-width="1.8" stroke-linejoin="round" fill="none" marker-end="url(#yes)"/>
-    <circle cx="192" cy="603" r="3" fill="#64748B"/>
-    <text x="311" y="545" text-anchor="middle" font-size="13" fill="#047857" font-weight="600">Yes</text>
-    <text x="177" y="602" text-anchor="end" font-size="12" fill="#64748B">No</text>
-    <path d="M277 655 H348" stroke="#059669" stroke-width="1.8" fill="none" marker-end="url(#yes)"/>
-    <path d="M443 678 V703 H192" stroke="#059669" stroke-width="1.8" stroke-linejoin="round" fill="none" marker-end="url(#yes)"/>
-    <circle cx="192" cy="703" r="3" fill="#64748B"/>
-    <text x="311" y="645" text-anchor="middle" font-size="13" fill="#047857" font-weight="600">Yes</text>
-    <text x="177" y="702" text-anchor="end" font-size="12" fill="#64748B">No</text>
-    <rect x="220" y="14" width="160" height="40" rx="20" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
-    <rect x="158" y="73" width="284" height="56" rx="8" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.5"/>
-    <rect x="158" y="148" width="284" height="56" rx="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
-    <rect x="158" y="236" width="284" height="52" rx="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
-    <text x="48" y="234" font-size="13" font-weight="600" fill="#64748B">anc.m</text>
-    <path d="M192 320 L277 355 L192 390 L107 355 Z" stroke="#D97706" stroke-width="1.5" fill="#FFFBEB"/>
-    <rect x="348" y="332" width="190" height="46" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
-    <text x="192" y="352" text-anchor="middle" font-size="15" font-weight="600" fill="#92400E">Record</text>
-    <text x="192" y="369" text-anchor="middle" font-size="15" font-weight="600" fill="#92400E">Mode?</text>
-    <text x="443" y="353" text-anchor="middle" font-size="14" font-weight="600" fill="#065F46">Record Audio</text>
-    <text x="443" y="368" text-anchor="middle" font-size="11" fill="#047857">recorder.m</text>
-    <path d="M192 420 L277 455 L192 490 L107 455 Z" stroke="#D97706" stroke-width="1.5" fill="#FFFBEB"/>
-    <rect x="348" y="432" width="190" height="46" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
-    <text x="192" y="452" text-anchor="middle" font-size="15" font-weight="600" fill="#92400E">Simulate</text>
-    <text x="192" y="469" text-anchor="middle" font-size="15" font-weight="600" fill="#92400E">Mode?</text>
-    <text x="443" y="453" text-anchor="middle" font-size="14" font-weight="600" fill="#065F46">Simulate Filters</text>
-    <text x="443" y="468" text-anchor="middle" font-size="11" fill="#047857">simulation.m</text>
-    <path d="M192 520 L277 555 L192 590 L107 555 Z" stroke="#D97706" stroke-width="1.5" fill="#FFFBEB"/>
-    <rect x="348" y="532" width="190" height="46" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
-    <text x="192" y="552" text-anchor="middle" font-size="15" font-weight="600" fill="#92400E">Optimize</text>
-    <text x="192" y="569" text-anchor="middle" font-size="15" font-weight="600" fill="#92400E">Mode?</text>
-    <text x="443" y="553" text-anchor="middle" font-size="14" font-weight="600" fill="#065F46">Optimize Parameters</text>
-    <text x="443" y="568" text-anchor="middle" font-size="11" fill="#047857">optpara.m</text>
-    <path d="M192 620 L277 655 L192 690 L107 655 Z" stroke="#D97706" stroke-width="1.5" fill="#FFFBEB"/>
-    <rect x="348" y="632" width="190" height="46" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
-    <text x="192" y="652" text-anchor="middle" font-size="15" font-weight="600" fill="#92400E">Reduction</text>
-    <text x="192" y="669" text-anchor="middle" font-size="15" font-weight="600" fill="#92400E">Mode?</text>
-    <text x="443" y="653" text-anchor="middle" font-size="14" font-weight="600" fill="#065F46">Noise Reduction</text>
-    <text x="443" y="668" text-anchor="middle" font-size="11" fill="#047857">noisyspeech.m</text>
-    <rect x="158" y="731" width="284" height="38" rx="7" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
-    <rect x="205" y="798" width="190" height="38" rx="19" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
-    <g text-anchor="middle" font-weight="600" font-size="16" fill="#1E293B">
-      <text x="300" y="40" fill="#065F46">Start MATLAB</text>
-      <text x="300" y="95">Initialize Settings &amp; Launch GUI</text>
-      <text x="300" y="115" font-size="12" font-weight="400" fill="#5B21B6">run.m</text>
-      <text x="300" y="170">Select Modes &amp; Run Application</text>
-      <text x="300" y="190" font-size="12" font-weight="400" fill="#075985">gui.m</text>
-      <text x="300" y="257">Read Config &amp; Load Data</text>
-      <text x="300" y="275" font-size="13" font-weight="400" fill="#075985">Initialize Parameters</text>
-      <text x="300" y="755">Finalize Log</text>
-      <text x="300" y="822" fill="#065F46">Return To GUI</text>
-    </g>
+    <rect x="34" y="112" width="532" height="114" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect x="34" y="245" width="532" height="498" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="48" y="130" text-anchor="start" font-size="12" font-weight="600" fill="#64748B">gui.m</text>
+    <text x="48" y="263" text-anchor="start" font-size="12" font-weight="600" fill="#64748B">anc.m</text>
+    <path d="M300 45 V59" fill="none" stroke="#64748B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M300 99 V119 H178 V140" fill="none" stroke="#64748B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M306 158 H356" fill="none" stroke="#64748B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M356 183 H306" fill="none" stroke="#64748B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M178 194 V276" fill="none" stroke="#64748B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <text x="188" y="239" text-anchor="start" font-size="12" font-weight="600" fill="#64748B">Run</text>
+    <path d="M178 317 V329" fill="none" stroke="#64748B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M178 385 V417" fill="none" stroke="#64748B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M178 473 V505" fill="none" stroke="#64748B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M178 561 V593" fill="none" stroke="#64748B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M178 649 V679" fill="none" stroke="#64748B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M178 715 V774" fill="none" stroke="#64748B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M430 723 V774" fill="none" stroke="#D97706" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#stop)"/>
+    <path d="M65 797 H15 V170 H51" fill="none" stroke="#64748B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+    <text x="27" y="763" text-anchor="start" font-size="11" font-weight="600" fill="#64748B">Next Run</text>
+    <rect x="220" y="13" width="160" height="32" rx="16" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+    <text x="300" y="34" text-anchor="middle" font-size="15" font-weight="600" fill="#065F46">Start MATLAB</text>
+    <rect x="157" y="59" width="286" height="40" rx="8" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.5"/>
+    <text x="300" y="76" text-anchor="middle" font-size="14" font-weight="600" fill="#1E293B">Initialize Settings &amp; Launch GUI</text>
+    <text x="300" y="91" text-anchor="middle" font-size="11" font-weight="400" fill="#5B21B6">run.m</text>
+    <rect x="51" y="140" width="255" height="54" rx="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
+    <text x="178" y="162" text-anchor="middle" font-size="15" font-weight="600" fill="#1E293B">Select Execution Modes</text>
+    <text x="178" y="180" text-anchor="middle" font-size="12" font-weight="400" fill="#075985">Run Selected Modes</text>
+    <rect x="356" y="137" width="193" height="63" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+    <text x="452" y="154" text-anchor="middle" font-size="14" font-weight="600" fill="#1E293B">Project Resources</text>
+    <text x="452" y="172" text-anchor="middle" font-size="12" font-weight="400" fill="#64748B">Data · Results · Plots</text>
+    <text x="452" y="188" text-anchor="middle" font-size="12" font-weight="400" fill="#64748B">About Menu</text>
+    <text x="331" y="151" text-anchor="middle" font-size="10" font-weight="400" fill="#64748B">View</text>
+    <text x="331" y="198" text-anchor="middle" font-size="10" font-weight="400" fill="#64748B">Back</text>
+    <rect x="75" y="276" width="206" height="41" rx="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
+    <text x="178" y="292" text-anchor="middle" font-size="13" font-weight="600" fill="#1E293B">Read Config &amp; Load Data</text>
+    <text x="178" y="307" text-anchor="middle" font-size="12" font-weight="400" fill="#075985">Initialize Parameters</text>
+    <path d="M258 357 H330" fill="none" stroke="#059669" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#yes)"/>
+    <path d="M430 378 V401 H178" fill="none" stroke="#059669" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#yes)"/>
+    <circle cx="178" cy="401" r="2.7" fill="#64748B"/>
+    <text x="293" y="350" text-anchor="middle" font-size="12" font-weight="600" fill="#047857">Yes</text>
+    <text x="166" y="400" text-anchor="end" font-size="11" font-weight="400" fill="#64748B">No</text>
+    <path d="M178 329 L258 357 L178 385 L98 357 Z" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+    <text x="178" y="354" text-anchor="middle" font-size="14" font-weight="600" fill="#92400E">Record</text>
+    <text x="178" y="370" text-anchor="middle" font-size="13" font-weight="600" fill="#92400E">Mode?</text>
+    <rect x="330" y="336" width="200" height="42" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+    <text x="430" y="355" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">Record Audio</text>
+    <text x="430" y="370" text-anchor="middle" font-size="11" font-weight="400" fill="#047857">recorder.m</text>
+    <path d="M258 445 H330" fill="none" stroke="#059669" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#yes)"/>
+    <path d="M430 466 V489 H178" fill="none" stroke="#059669" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#yes)"/>
+    <circle cx="178" cy="489" r="2.7" fill="#64748B"/>
+    <text x="293" y="438" text-anchor="middle" font-size="12" font-weight="600" fill="#047857">Yes</text>
+    <text x="166" y="488" text-anchor="end" font-size="11" font-weight="400" fill="#64748B">No</text>
+    <path d="M178 417 L258 445 L178 473 L98 445 Z" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+    <text x="178" y="442" text-anchor="middle" font-size="14" font-weight="600" fill="#92400E">Simulate</text>
+    <text x="178" y="458" text-anchor="middle" font-size="13" font-weight="600" fill="#92400E">Mode?</text>
+    <rect x="330" y="424" width="200" height="42" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+    <text x="430" y="443" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">Simulate Filters</text>
+    <text x="430" y="458" text-anchor="middle" font-size="11" font-weight="400" fill="#047857">simulation.m</text>
+    <path d="M258 533 H330" fill="none" stroke="#059669" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#yes)"/>
+    <path d="M430 554 V577 H178" fill="none" stroke="#059669" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#yes)"/>
+    <circle cx="178" cy="577" r="2.7" fill="#64748B"/>
+    <text x="293" y="526" text-anchor="middle" font-size="12" font-weight="600" fill="#047857">Yes</text>
+    <text x="166" y="576" text-anchor="end" font-size="11" font-weight="400" fill="#64748B">No</text>
+    <path d="M178 505 L258 533 L178 561 L98 533 Z" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+    <text x="178" y="530" text-anchor="middle" font-size="14" font-weight="600" fill="#92400E">Optimize</text>
+    <text x="178" y="546" text-anchor="middle" font-size="13" font-weight="600" fill="#92400E">Mode?</text>
+    <rect x="330" y="512" width="200" height="42" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+    <text x="430" y="531" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">Optimize Parameters</text>
+    <text x="430" y="546" text-anchor="middle" font-size="11" font-weight="400" fill="#047857">optpara.m</text>
+    <path d="M258 621 H330" fill="none" stroke="#059669" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#yes)"/>
+    <path d="M430 642 V665 H178" fill="none" stroke="#059669" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#yes)"/>
+    <circle cx="178" cy="665" r="2.7" fill="#64748B"/>
+    <text x="293" y="614" text-anchor="middle" font-size="12" font-weight="600" fill="#047857">Yes</text>
+    <text x="166" y="664" text-anchor="end" font-size="11" font-weight="400" fill="#64748B">No</text>
+    <path d="M178 593 L258 621 L178 649 L98 621 Z" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+    <text x="178" y="618" text-anchor="middle" font-size="14" font-weight="600" fill="#92400E">Reduction</text>
+    <text x="178" y="634" text-anchor="middle" font-size="13" font-weight="600" fill="#92400E">Mode?</text>
+    <rect x="330" y="600" width="200" height="42" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+    <text x="430" y="619" text-anchor="middle" font-size="13" font-weight="600" fill="#065F46">Noise Reduction</text>
+    <text x="430" y="634" text-anchor="middle" font-size="11" font-weight="400" fill="#047857">noisyspeech.m</text>
+    <rect x="75" y="679" width="206" height="36" rx="7" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
+    <text x="178" y="701" text-anchor="middle" font-size="14" font-weight="600" fill="#1E293B">Finalize Log</text>
+    <rect x="330" y="675" width="200" height="48" rx="7" fill="#FFF7ED" stroke="#D97706" stroke-width="1.5"/>
+    <text x="430" y="691" text-anchor="middle" font-size="13" font-weight="600" fill="#92400E">Stop / Error</text>
+    <text x="430" y="705" text-anchor="middle" font-size="11" font-weight="400" fill="#92400E">At Any Stage</text>
+    <text x="430" y="717" text-anchor="middle" font-size="10" font-weight="400" fill="#92400E">Log Outcome &amp; End Run</text>
+    <rect x="65" y="774" width="470" height="48" rx="10" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+    <text x="300" y="794" text-anchor="middle" font-size="15" font-weight="600" fill="#065F46">Update Execution Status</text>
+    <text x="300" y="811" text-anchor="middle" font-size="12" font-weight="400" fill="#047857">Completed · Stopped · Failed</text>
   </g>
 </svg>
