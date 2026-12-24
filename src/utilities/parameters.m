@@ -1,0 +1,35 @@
+function p = parameters(p)
+% Default execution parameters and input validation
+%
+% Input:
+%   p : [struct] optional execution parameters to validate
+%
+% Output:
+%   p : [struct] default or validated execution parameters
+
+defaults = struct('d', 4, 'p', 0, 'T', 2000, 'N', 200, 'L', 10, ...
+    'L_vec', [10, 12, 14, 16], 'mu_vec', [0.01, 0.03, 0.05, 0.08, 0.1], ...
+    'alg', 'LMS', 'play', 'none');
+if nargin == 0
+    p = defaults;
+end
+assert(isstruct(p) && isscalar(p) && all(isfield(p, fieldnames(defaults))), ...
+    'Execution parameters must contain all required fields.');
+
+validateattributes(p.d, {'numeric'}, {'scalar', 'real', 'finite', 'positive'}, '', 'Recording Duration');
+validateattributes(p.p, {'numeric'}, {'scalar', 'real', 'integer', '>=', 0, '<=', 1}, '', 'Play Recording');
+validateattributes(p.T, {'numeric'}, {'scalar', 'real', 'finite', 'integer', 'positive'}, '', 'Iterations');
+validateattributes(p.N, {'numeric'}, {'scalar', 'real', 'finite', 'integer', 'positive'}, '', 'Experiments');
+validateattributes(p.L, {'numeric'}, {'scalar', 'real', 'finite', 'integer', 'positive', '<=', p.T}, '', 'Filter Length');
+validateattributes(p.L_vec, {'numeric'}, {'vector', 'real', 'finite', 'integer', 'positive', 'nonempty', '<=', p.T}, '', 'Filter Lengths');
+validateattributes(p.mu_vec, {'numeric'}, {'vector', 'real', 'finite', 'positive', 'nonempty'}, '', 'Step Sizes');
+assert(numel(unique(p.L_vec)) == numel(p.L_vec), 'Filter Lengths must not contain duplicates.');
+assert(numel(unique(p.mu_vec)) == numel(p.mu_vec), 'Step Sizes must not contain duplicates.');
+assert(ischar(p.alg) && isrow(p.alg) && any(strcmpi(p.alg, ...
+    {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'})), 'Invalid optimization algorithm.');
+assert(ischar(p.play) && isrow(p.play) && any(strcmpi(p.play, ...
+    {'none', 's', 'fx', 'd', 'dfx', 'w', 'lms', 'nlms', 'rls', 'fxlms', 'fxnlms', 'fxrls'})), 'Invalid playback signal.');
+
+p.L_vec = p.L_vec(:)';
+p.mu_vec = p.mu_vec(:)';
+end

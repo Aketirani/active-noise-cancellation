@@ -20,14 +20,14 @@ repeat
   partition "gui.m" #F8FAFC {
     #E0F2FE:Select Execution Modes;
     while (View Project Resources?) is (Yes)
-      #FFFFFF:View Data, Results, Plots or About;
+      #FFFFFF:View Resources or Edit Parameters;
       #E0F2FE:Back To Execution Screen;
     endwhile (No)
     :Run Selected Modes;
   }
 
   partition "anc.m" #F8FAFC {
-    #E0F2FE:Read Config & Load Data\nInitialize Parameters;
+    #E0F2FE:Read Config & Load Data\nValidate & Log Parameters;
     note right
       At Any Stage:
       Stop At A Checkpoint Or Handle An Error

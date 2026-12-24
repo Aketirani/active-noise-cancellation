@@ -1,4 +1,4 @@
-function anc(rec_mode, sim_mode, optpara_mode, ns_mode, progress, checkpoint)
+function anc(rec_mode, sim_mode, optpara_mode, ns_mode, progress, checkpoint, params)
 % Active noise cancellation using filtered adaptive algorithms
 %
 % Inputs:
@@ -8,6 +8,7 @@ function anc(rec_mode, sim_mode, optpara_mode, ns_mode, progress, checkpoint)
 %   ns_mode      : [boolean] indicating whether to perform noise reduction on noisy speech
 %   progress     : [function handle] optional callback for status messages
 %   checkpoint   : [function handle] optional cancellation callback
+%   params       : [struct] optional execution parameters (defaults in parameters.m)
 
 if nargin < 5
     progress = @(~) [];
@@ -58,38 +59,40 @@ try
 
     % initialize parameters
     report('Initializing Parameters...');
-    d = 4;                                   % recording duration
-    p = 0;                                   % play recorded audio
-    T = 2000;                                % number of iterations
-    N = 200;                                 % number of experiments
-    L = 10;                                  % filter length
-    L_vec = [10, 12, 14, 16];                % filter length vector
-    mu_vec = [0.01, 0.03, 0.05, 0.08, 0.1];  % step size vector
-    alg = 'LMS';                             % algorithm type
-    play = 'none';                           % audio to play
+    if nargin < 7
+        params = parameters();
+    else
+        params = parameters(params);
+    end
+    report(sprintf('Recording: d=%g s, p=%d', params.d, params.p));
+    report(sprintf('Simulation and Noise Reduction: T=%d, N=%d, L=%d, play=%s', ...
+        params.T, params.N, params.L, params.play));
+    report(sprintf('Optimization: alg=%s, L_vec=%s, mu_vec=%s', ...
+        params.alg, mat2str(params.L_vec), mat2str(params.mu_vec)));
 
     % run record audio
     if rec_mode == true
         report('Running Record Audio...');
-        src = recorder(d, c, p, checkpoint);
+        src = recorder(params.d, c, params.p, checkpoint);
     end
 
     % run simulate adaptive filters
     if sim_mode == true
         report('Running Simulate Adaptive Filters...');
-        simulation(T, N, L, Pw.bpir, c, checkpoint, @report);
+        simulation(params.T, params.N, params.L, Pw.bpir, c, checkpoint, @report);
     end
 
     % run optimize parameters
     if optpara_mode == true
         report('Running Optimize Parameters...');
-        optpara(T, N, L_vec, mu_vec, Pw.bpir, alg, c, checkpoint, @report);
+        optpara(params.T, params.N, params.L_vec, params.mu_vec, Pw.bpir, ...
+            params.alg, c, checkpoint, @report);
     end
 
     % run noise reduction on noisy speech or recording
     if ns_mode == true
         report('Running Noise Reduction On Noisy Speech...');
-        noisyspeech(src, x.noise, L, Pw.bpir, c, play, checkpoint, @report);
+        noisyspeech(src, x.noise, params.L, Pw.bpir, c, params.play, checkpoint, @report);
     end
 
     checkpoint();

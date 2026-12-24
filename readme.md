@@ -70,11 +70,14 @@ Recording requires a microphone. Click **Record Audio** to check device availabi
 ### Project Resources
 
 - **Data** — view dataset descriptions.
+- **Parameters** — view and edit execution parameters.
 - **Results** — view experiment results.
 - **Plots** — view saved plots.
 - **About** — view project information from the menu.
 
 Resources open within the same application window. Select **Back** to return to the execution screen without losing selections or log output. Plots are saved in the background without opening separate figure windows.
+
+In **Parameters**, review the descriptions and current values, then select **Apply** to validate and use the settings for subsequent runs. **Restore Defaults** resets the form; select **Apply** to confirm. Unapplied changes are discarded when returning to the execution screen. Parameters are logged with each run and retained in the GUI session without modifying configuration files. Optimization reports the best candidate without automatically changing the active settings.
 
 ## 📂 Structure
 
@@ -113,7 +116,7 @@ The noise reference `x(n)` should be uncorrelated with the speech signal, otherw
 
 File paths, output names and the audio sample rate (8000 Hz) are defined in [config/config.txt](config/config.txt).
 
-The algorithm parameters can be modified in [src/anc.m](src/anc.m):
+Execution parameters can be modified directly in the GUI. Defaults and validation are defined in [src/utilities/parameters.m](src/utilities/parameters.m):
 
 | Parameter | Description | Default |
 | --- | --- | --- |
@@ -124,7 +127,7 @@ The algorithm parameters can be modified in [src/anc.m](src/anc.m):
 | `L` | Filter length | `10` |
 | `L_vec` | Filter length vector | `[10, 12, 14, 16]` |
 | `mu_vec` | Step size vector | `[0.01, 0.03, 0.05, 0.08, 0.1]` |
-| `alg` | Algorithm type | `'LMS'` |
+| `alg` | Optimization algorithm | `'LMS'` |
 | `play` | Audio to play | `'none'` |
 
 ## 🧠 Methodology
