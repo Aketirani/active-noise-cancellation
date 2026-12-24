@@ -346,12 +346,8 @@ classdef gui < matlab.apps.AppBase
 
         % run application based on selected modes
         function runApplication(app)
-            if app.Running
-                return
-            end
             modes = app.ModeSelected;
-            if ~any(modes)
-                app.OutputTextArea.Value = {'Select at least one mode.'};
+            if app.Running || ~any(modes)
                 return
             end
 
@@ -652,11 +648,8 @@ classdef gui < matlab.apps.AppBase
                 createComponents(app);
                 app.UIFigure.Visible = 'on';
             catch ME
-                if isempty(app.UIFigure) || ~isvalid(app.UIFigure)
-                    rethrow(ME);
-                end
-                app.UIFigure.Visible = 'on';
-                uialert(app.UIFigure, ME.message, 'Unable to start ANC', 'Icon', 'error');
+                delete(app);
+                rethrow(ME);
             end
         end
 

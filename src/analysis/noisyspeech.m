@@ -7,19 +7,8 @@ function Te = noisyspeech(s, x, L, Pw, c, play, checkpoint, progress)
 %   L          : [1x1] filter length (positive integer)
 %   Pw         : [Px1] impulse response of the primary path
 %   c          : [struct] containing configuration parameters
-%   play       : [string] indicating which audio to play, options are:
-%                - none   : play nothing
-%                - s      : play clean speech signal
-%                - fx     : play filtered noise signal
-%                - d      : play noisy speech signal
-%                - dfx    : play ideal noise-free signal
-%                - w      : play cleaned speech signal obtained using Wiener algorithm
-%                - lms    : play cleaned speech signal obtained using LMS algorithm
-%                - nlms   : play cleaned speech signal obtained using NLMS algorithm
-%                - rls    : play cleaned speech signal obtained using RLS algorithm
-%                - fxlms  : play cleaned speech signal obtained using FxLMS algorithm
-%                - fxnlms : play cleaned speech signal obtained using FxNLMS algorithm
-%                - fxrls  : play cleaned speech signal obtained using FxRLS algorithm
+%   play       : [string] audio playback: none, s (speech), fx (noise), d (noisy speech),
+%                dfx (ideal noise-free), w, lms, nlms, rls, fxlms, fxnlms, fxrls
 %   checkpoint : [function handle] optional cancellation callback
 %   progress   : [function handle] optional status callback
 %
@@ -42,7 +31,7 @@ assert(isstruct(c), 'config must be a struct.')
 assert(ischar(play) || (isstring(play) && isscalar(play)), 'play must be a string.')
 play = char(play);
 assert(isrow(play) && any(strcmpi(play, {'none', 's', 'fx', 'd', 'dfx', 'w', 'lms', 'nlms', 'rls', 'fxlms', 'fxnlms', 'fxrls'})), ...
-    'play is invalid. It must be one of the following: ''none'', ''s'', ''fx'', ''d'', ''dfx'', ''w'', ''lms'', ''nlms'', ''rls'', ''fxlms'', ''fxnlms'', or ''fxrls''.')
+    'Invalid playback signal.')
 
 % match signal dimensions
 T = min(numel(s),numel(x));
@@ -96,7 +85,8 @@ checkpoint();
 
 % create table
 methods = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
-residual = fx-[yW,yLMS,yNLMS,yRLS,yFxLMS,yFxNLMS,yFxRLS];
+outputs = [yW,yLMS,yNLMS,yRLS,yFxLMS,yFxNLMS,yFxRLS];
+residual = fx-outputs;
 e = residual.^2; % squared noise-removal error
 mse = mean(e,1)';
 assert(all(isfinite(mse)), 'Noise reduction produced nonfinite errors. Review the filter parameters.');
@@ -177,20 +167,8 @@ try
             sound(d, fs)
         case 'dfx'
             sound(d-fx, fs)
-        case 'w'
-            sound(d-yW, fs)
-        case 'lms'
-            sound(d-yLMS, fs)
-        case 'nlms'
-            sound(d-yNLMS, fs)
-        case 'rls'
-            sound(d-yRLS, fs)
-        case 'fxlms'
-            sound(d-yFxLMS, fs)
-        case 'fxnlms'
-            sound(d-yFxNLMS, fs)
-        case 'fxrls'
-            sound(d-yFxRLS, fs)
+        otherwise
+            sound(d-outputs(:,strcmpi(play, methods)), fs)
     end
 catch ME
     progress(['Audio playback unavailable: ', ME.message]);

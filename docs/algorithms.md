@@ -185,7 +185,7 @@ addpath('tests');
 validatefilters
 ```
 
-The test compares Wiener and RLS against independent least-squares solutions, checks identity-path equivalence, exercises delayed and mismatched secondary paths, compares filtered algorithms against independent computations, and checks convergence and invalid inputs. Use `validatefilters(true)` to also compare with MathWorks DSP System Toolbox reference filters. The toolbox is optional for validation and is not required by the application.
+Independent tests check the mathematical correctness, convergence where applicable, and numerical behavior of all seven filters.
 
 ## References
 
