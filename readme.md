@@ -27,7 +27,7 @@
 
 ## 🔍 Overview
 
-Active Noise Cancellation (ANC) uses adaptive signal processing to reduce unwanted noise by generating an opposing signal. This project implements and evaluates ANC algorithms in MATLAB using simulated signals and noisy speech. It is a simulation-based study, not a real-time physical ANC system.
+Active Noise Cancellation (ANC) uses adaptive signal processing to reduce unwanted noise by generating an opposing signal. This project implements and evaluates ANC algorithms in MATLAB using simulated signals and noisy speech.
 
 - Adaptive algorithms: LMS, NLMS and RLS.
 - Filtered adaptive algorithms: FxLMS, FxNLMS and FxRLS.
