@@ -50,6 +50,16 @@ cd active-noise-cancellation
 
 To update an existing clone, run `git pull --ff-only` from the project directory on the `main` branch.
 
+From the MATLAB Command Window, close the GUI, set the current folder to the repository root and run:
+
+```matlab
+!git switch main
+!git pull --ff-only
+clear classes
+```
+
+The `!` prefix runs Git as a terminal command in MATLAB.
+
 ## 🚀 Execution
 
 Set the MATLAB current folder to the repository root, open [run.m](run.m) and press **Run** to launch the graphical user interface.
