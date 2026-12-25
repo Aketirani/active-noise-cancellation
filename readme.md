@@ -48,25 +48,27 @@ The `!` prefix executes Git commands in MATLAB.
 
 ## 🚀 Execution
 
-Open [run.m](run.m) from the project directory in MATLAB and press **Run**.
+Open [run.m](run.m) in MATLAB and press **Run** to launch the GUI.
 
 ### Execution Modes
 
-- **Record Audio** — record speech using a microphone.
-- **Simulate Filters** — compare filter performance.
-- **Optimize Parameters** — evaluate filter lengths and applicable step sizes.
-- **Noise Reduction** — reduce noise in speech or recorded audio.
+| Mode | Description |
+| --- | --- |
+| Record Audio | Record speech using a microphone |
+| Simulate Filters | Compare filter performance |
+| Optimize Parameters | Find optimal filter parameters |
+| Noise Reduction | Reduce noise in speech or recorded audio |
 
-Select one or more modes, click **Run** to start and **Stop** to cancel. If recording and noise reduction are selected together, the new recording is used instead of the bundled speech.
+Select the desired modes and click **Run** to start or **Stop** to cancel.
 
 ### Project Resources
 
-- **Data** — dataset descriptions.
-- **Parameters** — view and edit settings.
-- **Results** — experiment results.
-- **Plots** — saved plots.
-
-Resources open within the GUI. Select **Apply** to use edited parameters or **Restore Defaults** and **Apply** to reset them.
+| Resource | Description |
+| --- | --- |
+| Data | View datasets |
+| Parameters | View and modify parameters |
+| Results | View experiment results |
+| Plots | View generated plots |
 
 ## 📂 Structure
 
