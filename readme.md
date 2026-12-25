@@ -106,10 +106,6 @@ active-noise-cancellation/
 
 The noise reference should be uncorrelated with the speech signal.
 
-## ⚙️ Configuration
-
-Edit execution parameters directly in the GUI or review the defaults in [parameters.m](src/utilities/parameters.m). File paths, output names and the 8000 Hz sample rate are defined in [config.txt](config/config.txt).
-
 ## 🧠 Methodology
 
 See [Mathematical Formulation](docs/algorithms.md) for equations, experimental assumptions and filter validation.
