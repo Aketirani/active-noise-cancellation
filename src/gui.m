@@ -108,8 +108,8 @@ classdef gui < matlab.apps.AppBase
                 return
             end
             page = app.createPage('Parameters');
-            layout = uigridlayout(page, [3 1], 'RowHeight', {'1x', 22, 36}, ...
-                'Padding', [0 0 0 0], 'RowSpacing', 6, 'BackgroundColor', [1 1 1]);
+            layout = uigridlayout(page, [3 1], 'RowHeight', {'1x', 20, 32}, ...
+                'Padding', [0 0 0 0], 'RowSpacing', 4, 'BackgroundColor', [1 1 1]);
 
             rows = {
                 'Audio Recording', '', '';
@@ -126,11 +126,11 @@ classdef gui < matlab.apps.AppBase
                 'Audio Playback', '', '';
                 'play', 'Playback Signal', 'Signal to play after noise reduction.'
             };
-            heights = repmat({44}, 1, size(rows, 1));
-            heights(cellfun('isempty', rows(:, 2))) = {24};
+            heights = repmat({30}, 1, size(rows, 1));
+            heights(cellfun('isempty', rows(:, 2))) = {20};
             form = uigridlayout(layout, [size(rows, 1) 2], ...
                 'RowHeight', heights, 'ColumnWidth', {'1x', 240}, ...
-                'Padding', [8 4 8 4], 'RowSpacing', 4, 'Scrollable', 'on', ...
+                'Padding', [8 4 8 4], 'RowSpacing', 3, 'Scrollable', 'on', ...
                 'BackgroundColor', app.SectionColor);
 
             message = uilabel(layout, 'Text', 'Changes take effect when you click Apply.', ...
@@ -145,7 +145,7 @@ classdef gui < matlab.apps.AppBase
                     heading.Layout.Column = [1 2];
                     continue
                 end
-                info = uigridlayout(form, [2 1], 'RowHeight', {18, '1x'}, ...
+                info = uigridlayout(form, [2 1], 'RowHeight', {15, '1x'}, ...
                     'Padding', [0 0 0 0], 'RowSpacing', 0, 'BackgroundColor', form.BackgroundColor);
                 info.Layout.Row = i;
                 info.Layout.Column = 1;
@@ -170,7 +170,6 @@ classdef gui < matlab.apps.AppBase
                 end
                 field.Layout.Row = i;
                 field.Layout.Column = 2;
-                field.Tooltip = rows{i, 3};
                 field.ValueChangedFcn = @(~, ~) set(message, 'Text', 'Changes not applied.');
                 fields.(key) = field;
             end
