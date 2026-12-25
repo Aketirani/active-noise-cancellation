@@ -113,23 +113,23 @@ classdef gui < matlab.apps.AppBase
 
             rows = {
                 'Audio Recording', '', '';
-                'd', 'Recording Duration (s)', 'Length of the audio recording.';
-                'p', 'Play Recording', 'Play the audio after recording.';
+                'd', 'Recording Duration (s)', 'Length of recording.';
+                'p', 'Play Recording', 'Play audio after recording.';
                 'Simulation & Noise Reduction', '', '';
-                'T', 'Iterations', 'Number of samples per simulation or optimization experiment.';
-                'N', 'Experiments', 'Number of repeated simulation or optimization experiments.';
-                'L', 'Filter Length', 'Number of adaptive filter coefficients.';
+                'T', 'Iterations', 'Samples per simulation or optimization experiment.';
+                'N', 'Experiments', 'Number of repeated experiments.';
+                'L', 'Filter Length', 'Number of filter coefficients.';
                 'Parameter Optimization', '', '';
                 'alg', 'Algorithm', 'Algorithm to optimize.';
-                'L_vec', 'Filter Lengths', 'Candidate filter lengths (comma separated).';
-                'mu_vec', 'Step Sizes', 'Candidate step sizes (LMS and NLMS variants only).';
+                'L_vec', 'Filter Lengths', 'Candidates (comma separated).';
+                'mu_vec', 'Step Sizes', 'Candidates for LMS/NLMS variants.';
                 'Audio Playback', '', '';
                 'play', 'Playback Signal', 'Signal to play after noise reduction.'
             };
-            heights = repmat({30}, 1, size(rows, 1));
+            heights = repmat({28}, 1, size(rows, 1));
             heights(cellfun('isempty', rows(:, 2))) = {20};
             form = uigridlayout(layout, [size(rows, 1) 2], ...
-                'RowHeight', heights, 'ColumnWidth', {'1x', 240}, ...
+                'RowHeight', heights, 'ColumnWidth', {'1x', 220}, ...
                 'Padding', [8 4 8 4], 'RowSpacing', 3, 'Scrollable', 'on', ...
                 'BackgroundColor', app.SectionColor);
 
@@ -145,13 +145,10 @@ classdef gui < matlab.apps.AppBase
                     heading.Layout.Column = [1 2];
                     continue
                 end
-                info = uigridlayout(form, [2 1], 'RowHeight', {15, '1x'}, ...
-                    'Padding', [0 0 0 0], 'RowSpacing', 0, 'BackgroundColor', form.BackgroundColor);
+                info = uilabel(form, 'Text', sprintf('<b>%s:</b> %s', rows{i, 2}, rows{i, 3}), ...
+                    'Interpreter', 'html', 'FontSize', 12, 'WordWrap', 'off', 'FontColor', app.TextColor);
                 info.Layout.Row = i;
                 info.Layout.Column = 1;
-                uilabel(info, 'Text', rows{i, 2}, 'FontWeight', 'bold');
-                uilabel(info, 'Text', rows{i, 3}, 'FontSize', 11, ...
-                    'WordWrap', 'on', 'FontColor', app.MutedColor);
                 switch key
                     case 'p'
                         field = uidropdown(form, 'Items', {'Off', 'On'}, 'ItemsData', [0 1]);
