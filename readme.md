@@ -37,20 +37,21 @@ Active Noise Cancellation (ANC) uses adaptive signal processing to reduce unwant
 
 ## 📦 Installation
 
-Install MATLAB by following the [MATLAB installation guide](https://www.mathworks.com/help/install/eg/install-mathworks-software.html).
+Install [MATLAB](https://www.mathworks.com/help/install/eg/install-mathworks-software.html) and Git. Tested with MATLAB R2025b and Signal Processing Toolbox.
 
-Tested with MATLAB R2025b and Signal Processing Toolbox.
+### Clone Repository
 
-Clone the repository and navigate to the project directory:
+In MATLAB, navigate to the desired parent folder and run:
 
-```bash
-git clone https://github.com/Aketirani/active-noise-cancellation.git
+```matlab
+!git clone https://github.com/Aketirani/active-noise-cancellation.git
 cd active-noise-cancellation
+!git switch main
 ```
 
-To update an existing clone, run `git pull --ff-only` from the project directory on the `main` branch.
+### Update Repository
 
-From the MATLAB Command Window, close the GUI, set the current folder to the repository root and run:
+Close the GUI and run from the project directory:
 
 ```matlab
 !git switch main
@@ -58,7 +59,7 @@ From the MATLAB Command Window, close the GUI, set the current folder to the rep
 clear classes
 ```
 
-The `!` prefix runs Git as a terminal command in MATLAB.
+The `!` prefix executes Git commands in MATLAB.
 
 ## 🚀 Execution
 
