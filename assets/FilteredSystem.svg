@@ -31,23 +31,23 @@
     </g>
 
     <!-- System blocks -->
-    <rect x="210" y="26" width="130" height="58" rx="8" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.5"/>
+    <rect x="210" y="26" width="130" height="58" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
     <rect x="210" y="143" width="130" height="56" rx="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
-    <rect x="72" y="214" width="76" height="50" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
-    <rect x="403" y="143" width="104" height="56" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+    <rect x="72" y="214" width="76" height="50" rx="8" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.5"/>
+    <rect x="403" y="143" width="104" height="56" rx="8" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.5"/>
     <rect x="210" y="250" width="130" height="54" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
     <circle cx="540" cy="55" r="20" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
 
     <!-- Block and signal labels -->
     <g text-anchor="middle" fill="#1E293B">
       <text x="275" y="49" font-size="18" font-weight="600">P(z)</text>
-      <text x="275" y="68" font-size="12" fill="#5B21B6">Primary Path</text>
+      <text x="275" y="68" font-size="12" fill="#065F46">Primary Path</text>
       <text x="275" y="166" font-size="18" font-weight="600">W(z)</text>
       <text x="275" y="185" font-size="12" fill="#075985">Adaptive Filter</text>
       <text x="110" y="235" font-size="18" font-weight="600">Ŝ(z)</text>
-      <text x="110" y="252" font-size="10" fill="#065F46">Path Estimate</text>
+      <text x="110" y="252" font-size="10" fill="#5B21B6">Path Estimate</text>
       <text x="455" y="166" font-size="18" font-weight="600">S(z)</text>
-      <text x="455" y="185" font-size="11" fill="#065F46">Secondary Path</text>
+      <text x="455" y="185" font-size="11" fill="#5B21B6">Secondary Path</text>
       <text x="275" y="273" font-size="14" font-weight="600" fill="#92400E">Adaptive</text>
       <text x="275" y="290" font-size="14" font-weight="600" fill="#92400E">Algorithm</text>
       <text x="213" y="335" font-size="13" font-weight="600" fill="#475569">ANC Controller</text>
