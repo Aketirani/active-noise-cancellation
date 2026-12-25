@@ -37,51 +37,29 @@ Active Noise Cancellation (ANC) uses adaptive signal processing to reduce unwant
 
 ## 📦 Installation
 
-Install MATLAB by following the [MATLAB installation guide](https://www.mathworks.com/help/install/eg/install-mathworks-software.html).
-
-Tested with MATLAB R2025b and Signal Processing Toolbox. Git must be available to clone and update the repository.
-
-Run the following commands in the MATLAB Command Window. The `!` prefix executes Git commands from MATLAB.
+Install [MATLAB](https://www.mathworks.com/help/install/eg/install-mathworks-software.html) and Git. Tested with MATLAB R2025b and Signal Processing Toolbox.
 
 ### Clone Repository
 
-1. Set the MATLAB current folder to where you want to store the project.
-2. Clone the repository:
+In MATLAB, navigate to the desired parent folder and run:
 
-   ```matlab
-   !git clone https://github.com/Aketirani/active-noise-cancellation.git
-   ```
-
-3. Navigate to the project directory:
-
-   ```matlab
-   cd active-noise-cancellation
-   ```
-
-4. Switch to the main branch:
-
-   ```matlab
-   !git switch main
-   ```
+```matlab
+!git clone https://github.com/Aketirani/active-noise-cancellation.git
+cd active-noise-cancellation
+!git switch main
+```
 
 ### Update Repository
 
-1. Close the GUI if open and set the MATLAB current folder to the `active-noise-cancellation` directory.
-2. Switch to the main branch and pull the latest changes:
+Close the GUI and run from the project directory:
 
-   ```matlab
-   !git switch main
-   !git pull --ff-only
-   ```
+```matlab
+!git switch main
+!git pull --ff-only
+clear classes
+```
 
-3. Clear loaded classes and check the current commit:
-
-   ```matlab
-   clear classes
-   !git log -1 --oneline
-   ```
-
-If Git reports conflicting local changes, use `!git status` to review them before updating.
+The `!` prefix executes Git commands in MATLAB.
 
 ## 🚀 Execution
 
