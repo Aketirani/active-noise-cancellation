@@ -1,6 +1,5 @@
 @startuml
-' Logical source for the flowchart; assets/Flowchart.svg is the manually laid-out
-' README illustration of the same execution sequence.
+' Logical source for the grouped README illustration in assets/Flowchart.svg.
 skinparam backgroundColor #FFFFFF
 skinparam defaultFontName Arial
 skinparam shadowing false
@@ -9,56 +8,25 @@ skinparam activity {
   BackgroundColor #E0F2FE
   BorderColor #0284C7
   FontColor #1E293B
-  DiamondBackgroundColor #FFFBEB
-  DiamondBorderColor #D97706
 }
 
-#D1FAE5:Start MATLAB;
-#EDE9FE:Initialize Settings & Launch GUI\nrun.m;
+#FFEDD5:Start MATLAB;
+#FEF3C7:Launch Application\nrun.m;
 
 repeat
-  partition "gui.m" #F8FAFC {
-    #E0F2FE:Select Execution Modes;
-    while (View Project Resources?) is (Yes)
-      #FFFFFF:View Resources or Edit Parameters;
-      #E0F2FE:Back To Execution Screen;
+  partition "gui.m" #F1F5F9 {
+    :Graphical User Interface;
+    while (Open Project Resources?) is (Yes)
+      #FFFFFF:Data · Parameters\nResults · Plots;
     endwhile (No)
-    :Run Selected Modes;
-    #E0F2FE:Load Config & Reset RNG;
+    :Select Modes & Click Run;
   }
 
-  partition "anc.m" #F8FAFC {
-    #E0F2FE:Load Data\nValidate & Log Parameters;
-    note right
-      At Any Stage:
-      Stop At A Checkpoint Or Handle An Error
-      Log Outcome & End Run
-    end note
-
-    if (Record Mode?) then (Yes)
-      #ECFDF5:Record Audio\nrecorder.m;
-    else (No)
-    endif
-
-    if (Simulate Mode?) then (Yes)
-      #ECFDF5:Simulate Filters\nsimulation.m;
-    else (No)
-    endif
-
-    if (Optimize Mode?) then (Yes)
-      #ECFDF5:Optimize Parameters\noptpara.m;
-    else (No)
-    endif
-
-    if (Reduction Mode?) then (Yes)
-      #ECFDF5:Noise Reduction\nnoisyspeech.m;
-    else (No)
-    endif
-
-    #E0F2FE:Finalize Log;
+  partition "anc.m" #F1F5F9 {
+    #ECFDF5:Execute Selected Modes In Order\nRecord Audio — recorder.m\nSimulate Filters — simulation.m\nOptimize Parameters — optpara.m\nNoise Reduction — noisyspeech.m;
   }
 
-  #E0F2FE:Update Execution Status\nCompleted / Stopped / Failed / Interrupted;
-repeat while (Next Run?) is (Yes) not (No)
+  :Update Execution Status\nCompleted · Stopped · Failed · Interrupted;
+repeat while (Continue In GUI?) is (Yes) not (No)
 stop
 @enduml
