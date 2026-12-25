@@ -29,7 +29,7 @@
     </g>
 
     <!-- System blocks -->
-    <rect x="210" y="26" width="130" height="58" rx="8" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.5"/>
+    <rect x="210" y="26" width="130" height="58" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
     <rect x="210" y="143" width="130" height="56" rx="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
     
     <rect x="210" y="250" width="130" height="54" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
@@ -38,7 +38,7 @@
     <!-- Block and signal labels -->
     <g text-anchor="middle" fill="#1E293B">
       <text x="275" y="49" font-size="18" font-weight="600">P(z)</text>
-      <text x="275" y="68" font-size="12" fill="#5B21B6">Primary Path</text>
+      <text x="275" y="68" font-size="12" fill="#065F46">Primary Path</text>
       <text x="275" y="166" font-size="18" font-weight="600">W(z)</text>
       <text x="275" y="185" font-size="12" fill="#075985">Adaptive Filter</text>
       
