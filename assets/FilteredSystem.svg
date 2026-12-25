@@ -2,51 +2,65 @@
   <title id="title">Filtered Adaptive Algorithms</title>
   <desc id="description">Primary path, adaptive filter, secondary path and secondary-path estimate with error feedback.</desc>
   <defs>
-    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#334155"/></marker>
-    <marker id="feedback" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#B7791F"/></marker>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#64748B"/></marker>
+    <marker id="feedback" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#D97706"/></marker>
   </defs>
   <rect width="640" height="370" rx="12" fill="#FFFFFF"/>
-  <rect x="60" y="112" width="290" height="240" rx="10" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <rect x="64" y="112" width="298" height="236" rx="12" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
   <g font-family="Arial, Helvetica, sans-serif">
-    <text x="205" y="338" text-anchor="middle" font-size="13" fill="#64748B" font-weight="600">ANC Controller</text>
-    <g stroke="#334155" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)">
-      <path d="M30 55 H205"/>
-      <path d="M325 55 H512"/>
-      <path d="M552 55 H610"/>
-      <path d="M120 55 V165 H205"/>
-      <path d="M120 165 V205"/>
-      <path d="M120 255 V285 H205"/>
-      <path d="M325 165 H400"/>
-      <path d="M490 165 H532 V76"/>
+    <!-- Signal paths -->
+    <g stroke="#64748B" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)">
+      <path d="M35 55 H210"/>
+      <path d="M340 55 H520"/>
+      <path d="M560 55 H610"/>
+      <path d="M110 55 V171 H210"/>
+      <path d="M110 171 V214"/>
+      <path d="M110 264 V277 H210"/>
+      <path d="M340 171 H403"/>
+      <path d="M507 171 H540 V75"/>
     </g>
-    <path d="M580 55 V285 H340" stroke="#B7791F" stroke-width="2" fill="none" stroke-linejoin="round" marker-end="url(#feedback)"/>
-    <path d="M264 258 V193" stroke="#B7791F" stroke-width="2" stroke-dasharray="5 3" fill="none" marker-end="url(#feedback)"/>
-    <g fill="#334155"><circle cx="120" cy="55" r="3.5"/><circle cx="120" cy="165" r="3.5"/><circle cx="580" cy="55" r="3.5"/></g>
-    <rect x="205" y="26" width="120" height="58" rx="7" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.5"/>
-    <rect x="205" y="136" width="120" height="57" rx="7" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
-    <rect x="80" y="205" width="80" height="50" rx="7" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
-    <rect x="400" y="136" width="90" height="58" rx="7" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
-    <rect x="205" y="258" width="135" height="54" rx="7" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
-    <circle cx="532" cy="55" r="20" fill="#FFFFFF" stroke="#334155" stroke-width="2"/>
+    <!-- Error feedback and coefficient update -->
+    <g stroke="#D97706" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#feedback)">
+      <path d="M588 55 V277 H340"/>
+      <path d="M275 250 V199" stroke-dasharray="5 3"/>
+    </g>
+    <g fill="#64748B">
+      <circle cx="110" cy="55" r="3.5"/>
+      <circle cx="110" cy="171" r="3.5"/>
+      <circle cx="588" cy="55" r="3.5"/>
+    </g>
+
+    <!-- System blocks -->
+    <rect x="210" y="26" width="130" height="58" rx="8" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.5"/>
+    <rect x="210" y="143" width="130" height="56" rx="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
+    <rect x="72" y="214" width="76" height="50" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+    <rect x="403" y="143" width="104" height="56" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+    <rect x="210" y="250" width="130" height="54" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+    <circle cx="540" cy="55" r="20" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
+
+    <!-- Block and signal labels -->
     <g text-anchor="middle" fill="#1E293B">
-      <text x="265" y="49" font-size="18" font-weight="600">P(z)</text>
-      <text x="265" y="68" font-size="11" fill="#5B21B6">Primary Path</text>
-      <text x="265" y="158" font-size="18" font-weight="600">W(z)</text>
-      <text x="265" y="178" font-size="11" fill="#075985">Adaptive Filter</text>
-      <text x="120" y="226" font-size="18" font-weight="600">Ŝ(z)</text>
-      <text x="120" y="242" font-size="10" fill="#065F46">Path Estimate</text>
-      <text x="445" y="158" font-size="18" font-weight="600">S(z)</text>
-      <text x="445" y="178" font-size="10" fill="#065F46">Secondary Path</text>
-      <text x="272" y="280" font-size="14" font-weight="600" fill="#92400E">Adaptive</text>
-      <text x="272" y="297" font-size="14" font-weight="600" fill="#92400E">Algorithm</text>
-      <text x="532" y="61" font-size="19">Σ</text><text x="500" y="41" font-size="14">+</text><text x="548" y="94" font-size="16">−</text>
-      <text x="51" y="37" font-size="15" font-weight="600">x(n)</text>
-      <text x="416" y="37" font-size="15" font-weight="600">d(n)</text>
-      <text x="375" y="143" font-size="15" font-weight="600">y(n)</text>
-      <text x="555" y="133" font-size="15" font-weight="600">y′(n)</text>
-      <text x="170" y="269" font-size="14" font-weight="600">x′(n)</text>
-      <text x="587" y="37" font-size="15" font-weight="600">e(n)</text>
-      <text x="461" y="266" font-size="12" fill="#92400E">Error Feedback</text>
+      <text x="275" y="49" font-size="18" font-weight="600">P(z)</text>
+      <text x="275" y="68" font-size="12" fill="#5B21B6">Primary Path</text>
+      <text x="275" y="166" font-size="18" font-weight="600">W(z)</text>
+      <text x="275" y="185" font-size="12" fill="#075985">Adaptive Filter</text>
+      <text x="110" y="235" font-size="18" font-weight="600">Ŝ(z)</text>
+      <text x="110" y="252" font-size="10" fill="#065F46">Path Estimate</text>
+      <text x="455" y="166" font-size="18" font-weight="600">S(z)</text>
+      <text x="455" y="185" font-size="11" fill="#065F46">Secondary Path</text>
+      <text x="275" y="273" font-size="14" font-weight="600" fill="#92400E">Adaptive</text>
+      <text x="275" y="290" font-size="14" font-weight="600" fill="#92400E">Algorithm</text>
+      <text x="213" y="335" font-size="13" font-weight="600" fill="#475569">ANC Controller</text>
+      <text x="540" y="61" font-size="19">Σ</text>
+      <text x="507" y="41" font-size="15">+</text>
+      <text x="558" y="94" font-size="16">−</text>
+      <text x="55" y="37" font-size="15" font-weight="600">x(n)</text>
+      <text x="430" y="37" font-size="15" font-weight="600">d(n)</text>
+      <text x="380" y="154" font-size="15" font-weight="600">y(n)</text>
+      <text x="560" y="140" font-size="15" font-weight="600">y′(n)</text>
+      <text x="176" y="266" font-size="14" font-weight="600">x′(n)</text>
+      <text x="590" y="37" font-size="15" font-weight="600">e(n)</text>
+      <text x="464" y="264" font-size="12" fill="#92400E">Error Feedback</text>
     </g>
   </g>
 </svg>
