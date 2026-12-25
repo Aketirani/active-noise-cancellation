@@ -10,14 +10,14 @@ skinparam activity {
   FontColor #1E293B
 }
 
-#EDE9FE:Start MATLAB;
+#FFFFFF:Start MATLAB;
 #FEF3C7:Launch Application\nrun.m;
 
 repeat
   partition "gui.m" #F1F5F9 {
     :Graphical User Interface;
     while (Open Project Resources?) is (Yes)
-      #FFFFFF:Data · Parameters\nResults · Plots;
+      #E0F2FE:Data · Parameters\nResults · Plots;
     endwhile (No)
     :Select Modes & Click Run;
   }
@@ -26,7 +26,7 @@ repeat
     #ECFDF5:Execute Selected Modes In Order\nRecord Audio — recorder.m\nSimulate Filters — simulation.m\nOptimize Parameters — optpara.m\nNoise Reduction — noisyspeech.m;
   }
 
-  :Update Execution Status\nCompleted · Stopped · Failed · Interrupted;
+  #FEF3C7:Update Execution Status\nCompleted · Stopped · Failed · Interrupted;
 repeat while (Continue In GUI?) is (Yes) not (No)
 stop
 @enduml

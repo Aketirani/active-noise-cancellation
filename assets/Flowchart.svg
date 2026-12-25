@@ -22,8 +22,8 @@
     </g>
 
     <!-- Entry point -->
-    <rect x="220" y="10" width="160" height="35" rx="18" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.5"/>
-    <text x="300" y="33" font-size="16" font-weight="600" fill="#5B21B6">Start MATLAB</text>
+    <rect x="220" y="10" width="160" height="35" rx="18" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+    <text x="300" y="33" font-size="16" font-weight="600" fill="#1E293B">Start MATLAB</text>
     <rect x="185" y="65" width="230" height="48" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
     <text x="300" y="84" font-size="16" font-weight="600" fill="#1E293B">Launch Application</text>
     <text x="300" y="102" font-size="13" fill="#92400E">run.m</text>
@@ -31,10 +31,10 @@
     <!-- GUI -->
     <text x="300" y="153" font-size="14" font-weight="600" fill="#475569">gui.m</text>
     <text x="300" y="173" font-size="17" font-weight="600" fill="#1E293B">Graphical User Interface</text>
-    <rect x="48" y="207" width="220" height="68" rx="8" fill="#FFFFFF" stroke="#94A3B8"/>
-    <text x="158" y="227" font-size="16" font-weight="600" fill="#1E293B">Project Resources</text>
-    <text x="158" y="247" font-size="13" fill="#475569">Data · Parameters</text>
-    <text x="158" y="263" font-size="13" fill="#475569">Results · Plots</text>
+    <rect x="48" y="207" width="220" height="68" rx="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
+    <text x="158" y="227" font-size="16" font-weight="600" fill="#075985">Project Resources</text>
+    <text x="158" y="247" font-size="13" fill="#075985">Data · Parameters</text>
+    <text x="158" y="263" font-size="13" fill="#075985">Results · Plots</text>
     <rect x="330" y="207" width="220" height="68" rx="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
     <text x="440" y="237" font-size="16" font-weight="600" fill="#075985">Execution Modes</text>
     <text x="440" y="257" font-size="13" fill="#075985">Select Modes &amp; Click Run</text>
@@ -57,7 +57,7 @@
     <text x="300" y="512" font-size="12" fill="#64748B">Selected Modes Execute In Order</text>
 
     <!-- Return to GUI -->
-    <rect x="90" y="553" width="420" height="51" rx="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
+    <rect x="90" y="553" width="420" height="51" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
     <text x="300" y="575" font-size="16" font-weight="600" fill="#1E293B">Update Execution Status</text>
     <text x="300" y="593" font-size="13" fill="#475569"><tspan fill="#047857">Completed</tspan> · <tspan fill="#92400E">Stopped</tspan> · <tspan fill="#B91C1C">Failed</tspan> · <tspan fill="#92400E">Interrupted</tspan></text>
     <text x="300" y="630" font-size="13" fill="#64748B">Continue In GUI</text>
