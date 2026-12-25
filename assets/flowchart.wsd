@@ -10,7 +10,7 @@ skinparam activity {
   FontColor #1E293B
 }
 
-#FFFFFF:Start MATLAB;
+#FEE2E2:Start MATLAB;
 #FEF3C7:Launch Application\nrun.m;
 
 repeat
