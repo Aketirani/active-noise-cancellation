@@ -12,28 +12,13 @@
   <img src="assets/anc.gif" alt="Active noise cancellation animation" width="400" height="250" />
 </p>
 
-## 📖 Table of Contents
-
-- [Overview](#-overview)
-- [Installation](#-installation)
-- [Execution](#-execution)
-- [Structure](#-structure)
-- [Dataset](#-dataset)
-- [Configuration](#%EF%B8%8F-configuration)
-- [Methodology](#-methodology)
-- [Flowchart](#-flowchart)
-- [Results](#-results)
-- [Conclusion](#-conclusion)
-
 ## 🔍 Overview
 
-Active Noise Cancellation (ANC) uses adaptive signal processing to reduce unwanted noise by generating an opposing signal. This project implements and evaluates ANC algorithms in MATLAB using simulated signals and noisy speech.
+Active Noise Cancellation (ANC) reduces unwanted noise by generating an opposing signal. This project compares seven filters using simulations and noisy speech:
 
-- Adaptive algorithms: LMS, NLMS and RLS.
-- Filtered adaptive algorithms: FxLMS, FxNLMS and FxRLS.
-- Offline Wiener filter as a benchmark.
-- Simulation, parameter optimization and noisy speech analysis.
-- Graphical user interface for running experiments and recording audio.
+- **Adaptive:** LMS, NLMS and RLS.
+- **Filtered adaptive:** FxLMS, FxNLMS and FxRLS.
+- **Benchmark:** Wiener filter (offline).
 
 ## 📦 Installation
 
@@ -63,32 +48,25 @@ The `!` prefix executes Git commands in MATLAB.
 
 ## 🚀 Execution
 
-Set the MATLAB current folder to the repository root, open [run.m](run.m) and press **Run** to launch the graphical user interface.
+Open [run.m](run.m) from the project directory in MATLAB and press **Run**.
 
 ### Execution Modes
 
-Select one or more modes. Selected modes are highlighted.
-
-- **Record Audio** — record speech from a microphone.
-- **Simulate Filters** — compare adaptive filter performance.
-- **Optimize Parameters** — evaluate filter lengths and, where applicable, step sizes.
+- **Record Audio** — record speech using a microphone.
+- **Simulate Filters** — compare filter performance.
+- **Optimize Parameters** — evaluate filter lengths and applicable step sizes.
 - **Noise Reduction** — reduce noise in speech or recorded audio.
 
-Click **Run** to start a new execution and **Stop** to cancel at the next safe point. The execution log, elapsed time and progress bar track progress. Use the trash icon to clear the displayed log.
-
-Recording requires a microphone. Click **Record Audio** to check device availability. When recording and noise reduction are selected together, the new recording is used instead of the bundled speech. Signals are trimmed to the shorter length when necessary.
+Select one or more modes, click **Run** to start and **Stop** to cancel. If recording and noise reduction are selected together, the new recording is used instead of the bundled speech.
 
 ### Project Resources
 
-- **Data** — view dataset descriptions.
-- **Parameters** — view and edit execution parameters.
-- **Results** — view experiment results.
-- **Plots** — view saved plots.
-- **About** — view project information from the menu.
+- **Data** — dataset descriptions.
+- **Parameters** — view and edit settings.
+- **Results** — experiment results.
+- **Plots** — saved plots.
 
-Resources open within the same application window. Select **Back** to return to the execution screen without losing selections or log output. Plots are saved in the background without opening separate figure windows.
-
-In **Parameters**, review the descriptions and current values, then select **Apply** to validate and use the settings for subsequent runs. **Restore Defaults** resets the form; select **Apply** to confirm. Unapplied changes are discarded when returning to the execution screen. Parameters are logged with each run and retained in the GUI session without modifying configuration files. Identical settings and selected modes use the same random seed. Results and plots display their file modification times. Optimization reports the best candidate without automatically changing the active settings.
+Resources open within the GUI. Select **Apply** to use edited parameters or **Restore Defaults** and **Apply** to reset them.
 
 ## 📂 Structure
 
@@ -124,36 +102,15 @@ active-noise-cancellation/
 | `data/rec.mat` | Bundled example recording |
 | `data/recording.mat` | Personal recording, generated locally and ignored by Git |
 
-The noise reference `x(n)` should be uncorrelated with the speech signal, otherwise the adaptive algorithms may inadvertently remove portions of the speech. The speech signal contributes to the desired response `d(n)`; the primary path impulse response `P(z)` is derived from `bpir.mat`.
+The noise reference should be uncorrelated with the speech signal.
 
 ## ⚙️ Configuration
 
-File paths, output names and the audio sample rate (8000 Hz) are defined in [config/config.txt](config/config.txt).
-
-Execution parameters can be modified directly in the GUI. Defaults and validation are defined in [src/utilities/parameters.m](src/utilities/parameters.m):
-
-| Parameter | Description | Default |
-| --- | --- | --- |
-| `d` | Recording duration (seconds) | `4` |
-| `p` | Play recorded audio | `0` |
-| `T` | Number of iterations | `2000` |
-| `N` | Number of experiments | `200` |
-| `L` | Filter length | `10` |
-| `L_vec` | Filter length vector | `[10, 12, 14, 16]` |
-| `mu_vec` | Step size vector | `[0.01, 0.03, 0.05, 0.07, 0.1]` |
-| `alg` | Optimization algorithm | `'LMS'` |
-| `play` | Audio to play | `'none'` |
+Edit execution parameters directly in the GUI or review the defaults in [parameters.m](src/utilities/parameters.m). File paths, output names and the 8000 Hz sample rate are defined in [config.txt](config/config.txt).
 
 ## 🧠 Methodology
 
-See [Mathematical Formulation](docs/algorithms.md) for the equations, assumptions and validation of all seven filters.
-
-To run the independent filter validation from the repository root in MATLAB:
-
-```matlab
-addpath('tests');
-validatefilters
-```
+See [Mathematical Formulation](docs/algorithms.md) for equations, experimental assumptions and filter validation.
 
 ### Adaptive Algorithms
 
@@ -161,7 +118,7 @@ validatefilters
   <img src="assets/AdaptiveSystem.svg" alt="Adaptive noise cancellation system diagram" width="600" height="350" />
 </p>
 
-The adaptive filter takes the reference signal `x(n)` and generates an output `y(n)`. Its coefficients are adjusted to minimize the error `e(n) = d(n) - y(n)`, where `d(n)` is the desired response. `P(z)` represents the primary path impulse response and `W(z)` represents the estimated filter weights.
+The filter adapts its coefficients to minimize the error between the desired signal and its estimated noise output.
 
 ### Filtered Adaptive Algorithms
 
@@ -169,11 +126,7 @@ The adaptive filter takes the reference signal `x(n)` and generates an output `y
   <img src="assets/FilteredSystem.svg" alt="Filtered adaptive noise cancellation system diagram" width="600" height="350" />
 </p>
 
-The diagram shows the secondary path `S(z)` and its estimate, which accounts for secondary path effects during adaptation. In these experiments, `S(z) = 0.9P(z)` is a simulated path, estimated offline using LMS and white-noise training data. Results depend on the modeled paths and selected parameters.
-
-The filtered reference signal `x′(n)` is used in the adaptation process, and the estimated error `e(n)` is calculated from the desired response `d(n)` and filtered output `y′(n)`.
-
-Simulation performance averages all experiments; the reported simulation errors use the final 100 iterations (or fewer if the run is shorter). The convergence plot shows the final experiment.
+Filtered-X algorithms account for the secondary path during adaptation. In this project, the simulated secondary path is estimated using LMS.
 
 ## 🔁 Flowchart
 
