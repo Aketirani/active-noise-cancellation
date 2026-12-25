@@ -18,7 +18,7 @@ Active Noise Cancellation (ANC) reduces unwanted noise by generating an opposing
 
 - **Adaptive:** LMS, NLMS and RLS.
 - **Filtered adaptive:** FxLMS, FxNLMS and FxRLS.
-- **Benchmark:** Wiener filter (offline).
+- **Benchmark:** Wiener filter.
 
 ## 📦 Installation
 
