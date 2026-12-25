@@ -24,10 +24,11 @@ repeat
       #E0F2FE:Back To Execution Screen;
     endwhile (No)
     :Run Selected Modes;
+    #E0F2FE:Load Config & Reset RNG;
   }
 
   partition "anc.m" #F8FAFC {
-    #E0F2FE:Read Config & Load Data\nValidate & Log Parameters;
+    #E0F2FE:Load Data\nValidate & Log Parameters;
     note right
       At Any Stage:
       Stop At A Checkpoint Or Handle An Error
@@ -57,7 +58,7 @@ repeat
     #E0F2FE:Finalize Log;
   }
 
-  #E0F2FE:Update Execution Status\nCompleted / Stopped / Failed;
+  #E0F2FE:Update Execution Status\nCompleted / Stopped / Failed / Interrupted;
 repeat while (Next Run?) is (Yes) not (No)
 stop
 @enduml
