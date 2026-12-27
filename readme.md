@@ -127,7 +127,7 @@ active-noise-cancellation/
     <tr><th align="left">File</th><th align="left">Description</th></tr>
   </thead>
   <tbody>
-    <tr><td><a href="data/speech.mat"><code>data/speech.mat</code></a></td><td>Speech signal</td></tr>
+    <tr><td><a href="data/speech.mat"><code>data/speech.mat</code></a></td><td>AI-generated clean speech signal</td></tr>
   </tbody>
   <tbody>
     <tr><td><a href="data/noise.mat"><code>data/noise.mat</code></a></td><td>Noise signal</td></tr>
@@ -136,14 +136,18 @@ active-noise-cancellation/
     <tr><td><a href="data/bpir.mat"><code>data/bpir.mat</code></a></td><td>Primary path impulse response</td></tr>
   </tbody>
   <tbody>
-    <tr><td><a href="data/rec.mat"><code>data/rec.mat</code></a></td><td>Bundled example recording</td></tr>
+    <tr><td><a href="data/rec.mat"><code>data/rec.mat</code></a></td><td>AI-generated example recording</td></tr>
   </tbody>
   <tbody>
     <tr><td><code>data/recording.mat</code></td><td>Personal recording, generated locally and ignored by Git</td></tr>
   </tbody>
 </table>
 
-The noise reference should be uncorrelated with the speech signal.
+The bundled signals use an 8 kHz sampling rate. The speech and example recording are generated voices, the noise is seeded Gaussian noise, and the primary path is a designed FIR filter.
+
+See [Dataset Details](docs/dataset.md) for generation parameters and benchmark comparisons.
+
+**Audio examples:** [Clean speech](data/previews/speech.wav) · [Noisy speech](data/previews/noisy_speech.wav) · [Filtered speech](data/previews/filtered_speech.wav) · [Example recording](data/previews/rec.wav) · [Noise](data/previews/noise.wav) · [Primary path](data/previews/bpir.wav)
 
 ## 🧠 Methodology
 
@@ -172,6 +176,8 @@ Filtered-X algorithms account for the secondary path during adaptation. In this 
 </p>
 
 ## 📈 Results
+
+The MATLAB results below use the regenerated dataset. See [Dataset Benchmark](docs/dataset.md#benchmark) for the before-and-after comparison.
 
 <table>
   <thead>
@@ -229,7 +235,7 @@ Filtered-X algorithms account for the secondary path during adaptation. In this 
 
 ## 💡 Conclusion
 
-The choice of adaptive algorithm depends on the desired outcome and parameter selection. Filtered adaptive algorithms achieve lower error floors but converge more slowly than non-filtered adaptive algorithms.
+FxNLMS achieves the lowest simulation error, while FxRLS delivers the best noise reduction on speech. The optimal LMS filter length is 14 with a step size of 0.07.
 
 ## 💬 Discussions
 
