@@ -28,28 +28,46 @@ Active Noise Cancellation (ANC) reduces unwanted noise by generating an opposing
 
 ## 🌐 Interactive Demo
 
-Open the [Interactive Demo](https://aketirani.github.io/active-noise-cancellation/web/) to explore the seven noise cancellation algorithms directly in your browser without installing MATLAB.
+Open the [Interactive Demo](https://aketirani.github.io/active-noise-cancellation/web/) to compare the seven filters directly in your browser without installing MATLAB.
+
+### Execution Modes
 
 <table>
   <thead>
     <tr><th align="left">Mode</th><th align="left">Description</th></tr>
   </thead>
   <tbody>
-    <tr><td>Simulate Filters</td><td>Compare algorithm performance and convergence across simulated experiments</td></tr>
-    <tr><td>Optimize Parameters</td><td>Find the filter length and step size that minimize mean squared error (MSE)</td></tr>
-    <tr><td>Noise Reduction</td><td>Apply filters to noisy speech and compare audio signals, performance and spectrograms</td></tr>
+    <tr><td>Simulate Filters</td><td>Compare filter performance</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td>Optimize Parameters</td><td>Find optimal filter parameters</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td>Noise Reduction</td><td>Reduce noise in speech and compare audio signals</td></tr>
   </tbody>
 </table>
 
-Select a mode and adjust the experiment parameters:
+Select the desired mode and adjust the parameters. Click **Run Simulation** or **Run Optimization** to start, or select an algorithm in Noise Reduction to compare the audio signals and plots.
 
-- **Simulate Filters:** Set the iterations, experiments and filter length, then click **Run Simulation**.
-- **Optimize Parameters:** Select an algorithm, configure the parameter combinations and click **Run Optimization**.
-- **Noise Reduction:** Select a speech sample and algorithm, adjust the noise intensity and filter parameters, and listen to the clean speech, noise only, noisy speech and filtered speech.
+### Performance Metrics
 
-Use the algorithm comparison tables and plots to evaluate the results. Higher signal-to-noise ratio (SNR) and noise reduction indicate better noise suppression, while lower MSE indicates lower residual error. Convergence plots show how the error develops over time.
-
-The demo uses the project's bundled signals and browser implementations of the MATLAB algorithms.
+<table>
+  <thead>
+    <tr><th align="left">Metric</th><th align="left">Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>SNR</td><td>Signal-to-noise ratio (higher is better)</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td>Noise Reduction</td><td>Reduction in residual noise power (higher is better)</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td>MSE</td><td>Mean squared error (lower is better)</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td>Convergence</td><td>Residual error over time</td></tr>
+  </tbody>
+</table>
 
 ## 📦 Installation
 
@@ -78,8 +96,6 @@ clear classes
 The `!` prefix executes Git commands in MATLAB. If local plots or results block the pull, save them with `!git stash push -- plots/ results/` before retrying.
 
 ## 🚀 Execution
-
-### MATLAB GUI
 
 Open [run.m](run.m) in MATLAB and press **Run** to launch the GUI.
 
