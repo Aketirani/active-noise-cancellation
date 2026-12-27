@@ -205,7 +205,3 @@ The choice of adaptive algorithm depends on the desired outcome and parameter se
 ## 💬 Discussions
 
 Visit [GitHub Discussions](https://github.com/Aketirani/active-noise-cancellation/discussions) to ask questions, share results or suggest improvements.
-
-## 📄 License
-
-The original MATLAB source code is available under the [BSD 3-Clause License](license.md). Data, audio previews, images and other non-code assets are not covered by this license unless explicitly stated; third-party material remains subject to its own terms.
