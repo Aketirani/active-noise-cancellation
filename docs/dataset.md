@@ -13,10 +13,11 @@ Speech and example recording were resampled from 48 kHz to 8 kHz, high-pass filt
 
 ## Benchmark
 
-The preliminary benchmark implements the existing MATLAB filter equations in Python without changing the project's algorithm parameters. Both datasets were evaluated using the same random seeds. The noisy-speech input SNR was −6.19 dB for the original data and −6.12 dB for the replacement data.
+The MATLAB simulation, parameter optimization and noisy-speech reduction were executed with the regenerated dataset using the existing filter parameters. The noisy-speech input SNR was −6.19 dB for the original data and −6.12 dB for the regenerated data.
 
 - [Noisy speech comparison](../results/benchmark/NoisySpeechComparison.csv): residual noise MSE over all samples.
 - [Simulation comparison](../results/benchmark/SimulationComparison.csv): average MSE over the final 100 iterations, 200 trials of 2,000 samples.
-- Parameter optimization: the same LMS optimum (filter length 14, step size 0.07) was obtained for both datasets in the tested grid.
 
-These are preliminary Python results, not MATLAB runtime outputs. Existing MATLAB CSVs and plots have not been regenerated. Run the MATLAB pipeline before treating the replacement dataset as fully validated.
+All seven algorithms recorded lower errors in both experiments than the previous saved MATLAB results. FxRLS had the lowest noisy-speech residual MSE (0.0000128384), a 72.4% reduction from the previous result. FxNLMS had the lowest simulation MSE (0.0000145271). The optimal LMS parameters remained unchanged (filter length 14, step size 0.07).
+
+The comparisons use the archived and current MATLAB outputs; the random trials may differ between runs. The WAV previews were created separately using the Python implementation of the same filter equations.

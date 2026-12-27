@@ -145,7 +145,7 @@ active-noise-cancellation/
 
 The bundled signals use an 8 kHz sampling rate. The speech and example recording are generated voices, the noise is seeded Gaussian noise, and the primary path is a designed FIR filter.
 
-See [Dataset Details](docs/dataset.md) for generation parameters and preliminary benchmark results.
+See [Dataset Details](docs/dataset.md) for generation parameters and benchmark comparisons.
 
 **Audio examples:** [Clean speech](data/previews/speech.wav) · [Noisy speech](data/previews/noisy_speech.wav) · [Filtered speech](data/previews/filtered_speech.wav) · [Example recording](data/previews/rec.wav) · [Noise](data/previews/noise.wav) · [Primary path](data/previews/bpir.wav)
 
@@ -177,7 +177,7 @@ Filtered-X algorithms account for the secondary path during adaptation. In this 
 
 ## 📈 Results
 
-The MATLAB plots and CSVs below were generated with the previous dataset. The [replacement dataset benchmark](docs/dataset.md#benchmark) uses the same filter equations in Python; MATLAB results will be regenerated after validation.
+The MATLAB results below use the regenerated dataset. See [Dataset Benchmark](docs/dataset.md#benchmark) for the before-and-after comparison.
 
 <table>
   <thead>
@@ -235,7 +235,7 @@ The MATLAB plots and CSVs below were generated with the previous dataset. The [r
 
 ## 💡 Conclusion
 
-The choice of adaptive algorithm depends on the desired outcome and parameter selection. Filtered adaptive algorithms achieve lower error floors but converge more slowly than non-filtered adaptive algorithms.
+FxNLMS achieves the lowest simulation error, while FxRLS delivers the best noise reduction on speech. The optimal LMS filter length is 14 with a step size of 0.07.
 
 ## 💬 Discussions
 
