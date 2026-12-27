@@ -61,12 +61,10 @@ Select the desired modes and click **Run** to start or **Stop** to cancel.
 
 ### Project Resources
 
-| Resource | Description |
-| --- | --- |
-| Data | View dataset descriptions |
-| Parameters | View and modify parameters |
-| Results | View experiment results |
-| Plots | View generated plots |
+- **Data:** View dataset descriptions.
+- **Parameters:** View and modify parameters.
+- **Results:** View experiment results.
+- **Plots:** View generated plots.
 
 ## 📂 Structure
 
