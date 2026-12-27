@@ -19,43 +19,54 @@
   </div></header>
   <main>
     <section class="intro">
-      <div><h1>Active Noise Cancellation</h1><p>Hear the difference. Compare seven filters on real project signals, adjust their parameters, and see how adaptive noise cancellation works.</p></div>
-      <div class="sample-info"><span class="status-dot"></span><span id="status" role="status" aria-live="polite">Loading signals…</span></div>
+      <div><h1>Active Noise Cancellation</h1><p>Compare seven noise cancellation algorithms in your browser.</p></div>
+      <div class="sample-info"><span class="status-dot"></span><span id="status" role="status" aria-live="polite">Loading Signals…</span></div>
+    </section>
+    <section class="method card">
+      <div>
+        <h2>How It Works</h2>
+        <p>Choose a speech sample and algorithm, then adjust the noise level and filter parameters. Listen to the four signals to hear how each filter removes noise from speech.</p>
+      </div>
+      <div class="metric-guide">
+        <p><strong>SNR and Noise Reduction:</strong> Higher is better.</p>
+        <p><strong>Residual MSE:</strong> Lower is better.</p>
+        <p><strong>Convergence:</strong> How the residual error changes over time.</p>
+      </div>
     </section>
     <div class="layout">
       <aside class="card controls">
         <div class="card-head"><h2>Experiment</h2><button class="plain" id="reset" type="button">Reset</button></div>
-        <div class="control"><label for="sample">Speech sample</label><select id="sample"><option value="speech">Female voice</option><option value="rec">Male voice</option></select></div>
-        <div class="control"><label for="algorithm">Algorithm</label><select id="algorithm"><option>FxRLS</option><option>FxNLMS</option><option>FxLMS</option><option>RLS</option><option>NLMS</option><option>LMS</option><option>Wiener</option></select><p class="hint" id="description"></p></div>
-        <div class="control"><label for="noise">Noise intensity <output id="noise-value">100%</output></label><input id="noise" type="range" min="25" max="150" step="5" value="100"><div class="scale"><span>25%</span><span>150%</span></div></div>
-        <div class="control"><label for="length">Filter length <output id="length-value">10</output></label><input id="length" type="range" min="4" max="24" step="2" value="10"><div class="scale"><span>4 taps</span><span>24 taps</span></div></div>
-        <div class="control" id="parameter-control"><label for="parameter"><span id="parameter-label">Forgetting factor</span><output id="parameter-value">0.997</output></label><input id="parameter" type="range" min=".99" max=".999" step=".001" value=".997"><div class="scale"><span id="parameter-min">0.990</span><span id="parameter-max">0.999</span></div></div>
-        <button id="run" class="primary" type="button">Run comparison <span aria-hidden="true">→</span></button>
+        <div class="control"><label for="sample">Speech Sample</label><select id="sample"><option value="speech">Female Voice</option><option value="rec">Male Voice</option></select></div>
+        <div class="control"><label for="algorithm">Algorithm</label><select id="algorithm"><option>Wiener</option><option>LMS</option><option>NLMS</option><option>RLS</option><option>FxLMS</option><option>FxNLMS</option><option selected>FxRLS</option></select></div>
+        <div class="control"><label for="noise">Noise Intensity <output id="noise-value">100%</output></label><input id="noise" type="range" min="25" max="150" step="5" value="100"><div class="scale"><span>25%</span><span>150%</span></div></div>
+        <div class="control"><label for="length">Filter Length <output id="length-value">10</output></label><input id="length" type="range" min="4" max="24" step="2" value="10"><div class="scale"><span>4 taps</span><span>24 taps</span></div></div>
+        <div class="control" id="parameter-control"><label for="parameter"><span id="parameter-label">Forgetting Factor</span><output id="parameter-value">0.997</output></label><input id="parameter" type="range" min=".99" max=".999" step=".001" value=".997"><div class="scale"><span id="parameter-min">0.990</span><span id="parameter-max">0.999</span></div></div>
+        <button id="run" class="primary" type="button">Run Comparison <span aria-hidden="true">→</span></button>
         <p id="error" class="error" role="alert" hidden></p>
-        <div class="run-info"><span>Sample rate</span><b>8,000 Hz</b><span>Duration</span><b>4.00 s</b><span>Reference</span><b>Gaussian noise</b></div>
+        <div class="run-info"><span>Sample Rate</span><b>8,000 Hz</b><span>Duration</span><b>4.00 s</b><span>Reference</span><b>Gaussian Noise</b></div>
       </aside>
       <section class="workspace" aria-label="Experiment results">
         <div class="metrics" aria-label="Performance metrics">
-          <div class="card metric"><span>Input SNR</span><strong id="input-snr">—</strong><small>Before filtering</small></div>
+          <div class="card metric"><span>Input SNR</span><strong id="input-snr">—</strong><small>Before Filtering</small></div>
           <div class="card metric"><span>Output SNR</span><strong id="output-snr">—</strong><small id="metric-method">FxRLS</small></div>
-          <div class="card metric"><span>Noise reduction</span><strong id="reduction" class="accent">—</strong><small>Residual noise power</small></div>
+          <div class="card metric"><span>Noise Reduction</span><strong id="reduction" class="accent">—</strong><small>Residual Noise Power</small></div>
         </div>
         <section class="card playback">
-          <div class="card-head"><div><h2>Listen and compare</h2><p>Select a signal to hear it with matched playback gain.</p></div><span class="pill" id="playback-state">Ready</span></div>
+          <div class="card-head"><div><h2>Listen and Compare</h2><p>Select a signal to hear it with matched playback gain.</p></div><span class="pill" id="playback-state">Ready</span></div>
           <div class="segmented" role="group" aria-label="Audio signal">
-            <button type="button" data-signal="clean">Clean speech</button><button type="button" data-signal="noisy">Noisy speech</button><button type="button" data-signal="filtered" class="active" aria-pressed="true">Filtered speech</button><button type="button" data-signal="noise">Noise only</button>
+            <button type="button" data-signal="clean">Clean Speech</button><button type="button" data-signal="noise">Noise Only</button><button type="button" data-signal="noisy">Noisy Speech</button><button type="button" data-signal="filtered" class="active" aria-pressed="true">Filtered Speech</button>
           </div>
           <div class="wave-frame"><canvas id="wave" role="img" aria-label="Selected signal waveform"></canvas></div>
-          <div class="transport"><button type="button" id="play" class="play" aria-label="Play audio" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button><span class="time" id="elapsed">0:00</span><input id="seek" type="range" min="0" max="4" step=".01" value="0" aria-label="Seek audio" disabled><span class="time" id="duration">0:04</span><audio id="audio" preload="metadata"></audio></div>
+          <div class="transport"><button type="button" id="play" class="play" aria-label="Play Audio" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button><span class="time" id="elapsed">0:00</span><input id="seek" type="range" min="0" max="4" step=".01" value="0" aria-label="Seek Audio" disabled><span class="time" id="duration">0:04</span><audio id="audio" preload="metadata"></audio></div>
         </section>
         <div class="analysis-grid">
-          <section class="card comparison"><div class="card-head"><div><h2>Algorithm comparison</h2><p>Residual MSE · lower is better</p></div><span class="pill">7 filters</span></div><div id="ranking" class="ranking" aria-live="polite"></div><p class="hint ranking-note">Select an algorithm to inspect its output and convergence.</p></section>
-          <section class="card convergence"><div class="card-head"><div><h2>Convergence</h2><p>100-sample moving MSE (dB)</p></div><span class="legend"><i></i><span id="chart-method">FxRLS</span></span></div><div class="chart-frame"><canvas id="chart" role="img" aria-label="Residual mean squared error over time"></canvas></div><div class="chart-foot"><span>Residual MSE</span><strong id="mse">—</strong></div></section>
+          <section class="card comparison"><div class="card-head"><div><h2>Algorithm Comparison</h2><p>Residual MSE · Lower Is Better</p></div><span class="pill">7 Filters</span></div><div id="ranking" class="ranking" aria-live="polite"></div><p class="hint ranking-note">Select an algorithm to inspect its output and convergence.</p></section>
+          <section class="card convergence"><div class="card-head"><div><h2>Convergence</h2><p>100-Sample Moving MSE (dB)</p></div><span class="legend"><i></i><span id="chart-method">FxRLS</span></span></div><div class="chart-frame"><canvas id="chart" role="img" aria-label="Residual mean squared error over time"></canvas></div><div class="chart-foot"><span>Residual MSE</span><strong id="mse">—</strong></div></section>
         </div>
       </section>
     </div>
-    <section class="method card"><div><h2>How it works</h2><p>The reference noise is passed through the primary path and combined with speech. Each filter estimates that noise; the estimate is subtracted from the noisy signal.</p><p class="hint">The JavaScript implementation follows the MATLAB algorithms. A deterministic seed identifies the secondary path; browser and MATLAB results may differ slightly. The experiment is a simulation, not live microphone cancellation.</p></div><div class="diagram" aria-label="The adaptive filter estimates noise from the reference; the estimate is subtracted from noisy speech"><div class="diagram-node">Reference noise</div><span aria-hidden="true">→</span><div class="diagram-node blue">Estimate noise</div><span aria-hidden="true">→</span><div class="diagram-node green">Subtract from noisy speech</div></div></section>
-    <footer><span>Active Noise Cancellation · Aria Ketirani</span><a href="https://github.com/Aketirani/active-noise-cancellation/blob/main/docs/algorithms.md">Mathematical formulation ↗</a></footer>
+    <p class="hint simulation-note">This browser simulation follows the MATLAB algorithms and uses a deterministic secondary-path estimate. Results may differ from MATLAB runs; it is not live microphone noise cancellation.</p>
+    <footer><span>Active Noise Cancellation · Aria Ketirani</span><a href="https://github.com/Aketirani/active-noise-cancellation/blob/main/docs/algorithms.md">Mathematical Formulation ↗</a></footer>
   </main>
 </body>
 </html>

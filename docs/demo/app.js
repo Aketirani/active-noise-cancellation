@@ -1,7 +1,6 @@
 import { FS, METHODS, DEFAULTS } from './filters.js';
 const $=id=>document.getElementById(id);
-const ui=Object.fromEntries(['sample','algorithm','noise','length','parameter','parameter-label','parameter-value','parameter-min','parameter-max','parameter-control','noise-value','length-value','description','run','reset','status','error','input-snr','output-snr','metric-method','reduction','mse','chart-method','ranking','wave','chart','playback-state','play','seek','elapsed','duration','audio'].map(id=>[id,$(id)]));
-const descriptions={Wiener:'Optimal linear benchmark using the full signal.',LMS:'Updates filter weights using the instantaneous error.',NLMS:'Normalizes the step size by the input power.',RLS:'Uses recursive least squares to adapt rapidly.',FxLMS:'Accounts for the secondary path in the LMS update.',FxNLMS:'Normalized filtered-X adaptation.',FxRLS:'Recursive least squares with secondary-path compensation.'};
+const ui=Object.fromEntries(['sample','algorithm','noise','length','parameter','parameter-label','parameter-value','parameter-min','parameter-max','parameter-control','noise-value','length-value','run','reset','status','error','input-snr','output-snr','metric-method','reduction','mse','chart-method','ranking','wave','chart','playback-state','play','seek','elapsed','duration','audio'].map(id=>[id,$(id)]));
 const settings={length:10,noise:1,parameters:{...DEFAULTS}};
 let output=null, algorithm='FxRLS', signal='filtered', request=0, busy=false, timer, url, currentSamples=null, lastTime=0;
 const worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});
@@ -10,11 +9,10 @@ const fmt=v=>Number.isFinite(v)?v.toExponential(2):'—';
 function setStatus(text,pending=false) {ui.status.textContent=text;ui.status.parentElement.classList.toggle('busy',pending);}
 function showError(message) {ui.error.hidden=!message;ui.error.textContent=message||'';}
 function controls(){
-  ui.description.textContent=descriptions[algorithm];
   ui['parameter-control'].hidden=algorithm==='Wiener';
   if(algorithm==='Wiener')return;
   const rls=algorithm.endsWith('RLS');
-  ui['parameter-label'].textContent=rls?'Forgetting factor':'Step size';
+  ui['parameter-label'].textContent=rls?'Forgetting Factor':'Step Size';
   const max=rls?.999:(algorithm==='FxLMS'?.4:.15);
   ui.parameter.min=rls?.99:.01;ui.parameter.max=max;ui.parameter.step=rls?.001:.01;
   ui.parameter.value=settings.parameters[algorithm];
@@ -25,16 +23,16 @@ function choose(name){algorithm=name;ui.algorithm.value=name;controls();if(outpu
 function requestRun(){
   clearTimeout(timer);
   settings.length=Number(ui.length.value);settings.noise=Number(ui.noise.value)/100;
-  const id=++request;busy=true;ui.run.disabled=true;ui.run.firstChild.textContent='Computing… ';ui.play.disabled=true;ui.seek.disabled=true;ui.audio.pause();showError('');setStatus('Computing filters…',true);
+  const id=++request;busy=true;ui.run.disabled=true;ui.run.firstChild.textContent='Computing… ';ui.play.disabled=true;ui.seek.disabled=true;ui.audio.pause();showError('');setStatus('Computing Filters…',true);
   worker.postMessage({id,sample:ui.sample.value,settings});
 }
-function queueRun(){clearTimeout(timer);request++;busy=true;ui.audio.pause();ui.play.disabled=true;ui.seek.disabled=true;setStatus('Updating experiment…',true);timer=setTimeout(requestRun,180);}
+function queueRun(){clearTimeout(timer);request++;busy=true;ui.audio.pause();ui.play.disabled=true;ui.seek.disabled=true;setStatus('Updating Experiment…',true);timer=setTimeout(requestRun,180);}
 worker.onmessage=({data:{id,output:result,error}})=>{
-  if(id!==request)return;busy=false;ui.run.disabled=false;ui.run.firstChild.textContent='Run comparison ';
-  if(error){output=null;currentSamples=null;showError(error);setStatus('Experiment unavailable',true);for(const key of ['input-snr','output-snr','reduction','mse'])ui[key].textContent='—';ui.ranking.replaceChildren();drawWave();drawConvergence();return;}
-  output=result;setStatus('Experiment ready');render();
+  if(id!==request)return;busy=false;ui.run.disabled=false;ui.run.firstChild.textContent='Run Comparison ';
+  if(error){output=null;currentSamples=null;showError(error);setStatus('Experiment Unavailable',true);for(const key of ['input-snr','output-snr','reduction','mse'])ui[key].textContent='—';ui.ranking.replaceChildren();drawWave();drawConvergence();return;}
+  output=result;setStatus('Experiment Ready');render();
 };
-worker.onerror=()=>{busy=false;ui.run.disabled=false;ui.run.firstChild.textContent='Run comparison ';showError('The filter worker could not start. Open the demo using HTTPS or a local web server.');setStatus('Experiment unavailable',true);};
+worker.onerror=()=>{busy=false;ui.run.disabled=false;ui.run.firstChild.textContent='Run Comparison ';showError('The filter worker could not start. Open the demo using HTTPS or a local web server.');setStatus('Experiment Unavailable',true);};
 ui.algorithm.addEventListener('change',()=>choose(ui.algorithm.value));
 ui.sample.addEventListener('change',requestRun);
 ui.noise.addEventListener('input',()=>{ui['noise-value'].textContent=ui.noise.value+'%';queueRun();});
@@ -49,7 +47,7 @@ function render(){
   ui['metric-method'].textContent=algorithm;ui['chart-method'].textContent=algorithm;ui.mse.textContent=result.error?'—':fmt(result.mse);
   showError(result.error);
   const max=Math.max(...METHODS.map(m=>output.results[m].mse||0));
-  const order=[...METHODS].sort((a,b)=>(output.results[a].mse??Infinity)-(output.results[b].mse??Infinity));
+  const order=METHODS;
   ui.ranking.replaceChildren(...order.map(name=>{
     const r=output.results[name],button=document.createElement('button');button.type='button';button.className='rank-row'+(name===algorithm?' selected':'');button.setAttribute('aria-pressed',String(name===algorithm));button.setAttribute('aria-label',name+' residual MSE '+(r.error?'unstable':fmt(r.mse)));
     const label=document.createElement('span');label.className='rank-name';label.textContent=name;
@@ -75,8 +73,8 @@ function wav(samples,gain){
 }
 const time=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
 ui.play.addEventListener('click',async()=>{if(ui.audio.paused){try{await ui.audio.play();}catch(e){showError('Audio playback failed: '+e.message);}}else ui.audio.pause();});
-ui.audio.addEventListener('play',()=>{ui.play.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM14 5h4v14h-4z"/></svg>';ui.play.setAttribute('aria-label','Pause audio');ui['playback-state'].textContent='Playing';requestAnimationFrame(progress);});
-function stopped(){ui.play.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';ui.play.setAttribute('aria-label','Play audio');ui['playback-state'].textContent=ui.audio.ended?'Finished':'Ready';}
+ui.audio.addEventListener('play',()=>{ui.play.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM14 5h4v14h-4z"/></svg>';ui.play.setAttribute('aria-label','Pause Audio');ui['playback-state'].textContent='Playing';requestAnimationFrame(progress);});
+function stopped(){ui.play.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';ui.play.setAttribute('aria-label','Play Audio');ui['playback-state'].textContent=ui.audio.ended?'Finished':'Ready';}
 ui.audio.addEventListener('pause',stopped);ui.audio.addEventListener('ended',()=>{stopped();updateTime();});
 ui.seek.addEventListener('input',()=>{if(currentSamples){ui.audio.currentTime=Number(ui.seek.value);updateTime();}});
 function updateTime(){lastTime=ui.audio.currentTime||0;ui.seek.value=lastTime;ui.elapsed.textContent=time(lastTime);drawWave();}
