@@ -149,3 +149,7 @@ Filtered-X algorithms account for the secondary path during adaptation. In this 
 ## 💡 Conclusion
 
 The choice of adaptive algorithm depends on the desired outcome and parameter selection. Filtered adaptive algorithms achieve lower error floors but converge more slowly than non-filtered adaptive algorithms.
+
+## 💬 Discussions
+
+Visit [GitHub Discussions](https://github.com/Aketirani/active-noise-cancellation/discussions) to ask questions, share results or suggest improvements.
