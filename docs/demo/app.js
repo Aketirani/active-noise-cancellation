@@ -55,7 +55,7 @@ function render(){
 function renderNoiseRanking(){
   if(!output)return;
   const max=Math.max(...METHODS.map(m=>output.results[m].mse||0));
-  const order=rankOrder(output.results,$('noise-sort').value);
+  const order=rankOrder(output.results,$('noise-sort').dataset.order);
   ui.ranking.replaceChildren(...order.map(name=>{
     const r=output.results[name],button=document.createElement('button');button.type='button';button.className='rank-row'+(name===algorithm?' selected':'');button.setAttribute('aria-pressed',String(name===algorithm));button.setAttribute('aria-label',name+' residual MSE '+(r.error?'unstable':fmt(r.mse)));
     const label=document.createElement('span');label.className='rank-name';label.textContent=name;
@@ -216,7 +216,7 @@ function renderAnalysis(name){
   drawAnalysis(name);
 }
 function renderSimulationRanking(){
-  const s=state.simulation;$('sim-ranking').replaceChildren(...ranking(s.output.results,s.selected,name=>{s.selected=name;renderSimulationRanking();drawAnalysis('simulation');},$('sim-sort').value));
+  const s=state.simulation;$('sim-ranking').replaceChildren(...ranking(s.output.results,s.selected,name=>{s.selected=name;renderSimulationRanking();drawAnalysis('simulation');},$('sim-sort').dataset.order));
 }
 function renderOptimizationTable(o){
   const table=document.createElement('table');table.className='result-table';
@@ -262,6 +262,15 @@ for(const name of ['simulation','optimization']){
 for(const id of ['opt-algorithm','opt-lengths','opt-steps'])$(id).addEventListener('input',refreshOpt);
 const observer=new ResizeObserver(()=>{if(mode==='noise'){drawWave();drawNoisePlots();}else drawAnalysis(mode);});
 for(const el of document.querySelectorAll('.workspace'))observer.observe(el);
-$('noise-sort').addEventListener('change',renderNoiseRanking);
-$('sim-sort').addEventListener('change',()=>{if(state.simulation.output)renderSimulationRanking();});
+for(const [id,render] of [['noise-sort',renderNoiseRanking],['sim-sort',()=>{if(state.simulation.output)renderSimulationRanking();}]]){
+  const button=$(id);
+  button.addEventListener('click',()=>{
+    const order=button.dataset.order==='asc'?'desc':'asc';
+    button.dataset.order=order;
+    button.textContent=order==='asc'?'↑':'↓';
+    button.title=order==='asc'?'Sort MSE High to Low':'Sort MSE Low to High';
+    button.setAttribute('aria-label',button.title);
+    render();
+  });
+}
 refreshOpt();controls();changeMode('simulation');requestRun();
