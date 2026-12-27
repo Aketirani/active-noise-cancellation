@@ -57,8 +57,6 @@ The `!` prefix executes Git commands in MATLAB. If local plots or results block 
 
 Open the [Interactive Demo](https://aketirani.github.io/active-noise-cancellation/web/) to compare the seven filters directly in your browser without installing MATLAB.
 
-Select a mode, adjust the parameters and run the experiment. In Noise Reduction, listen to the audio signals and compare filter performance using the tables and plots.
-
 ### MATLAB GUI
 
 Open [run.m](run.m) in MATLAB and press **Run** to launch the GUI.
