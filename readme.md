@@ -114,8 +114,6 @@ active-noise-cancellation/
 
 See [Dataset Details](docs/dataset.md) for generation parameters and benchmark comparisons.
 
-**Audio examples:** [Clean speech](data/previews/speech.wav) · [Noisy speech](data/previews/noisy_speech.wav) · [Filtered speech](data/previews/filtered_speech.wav) · [Example recording](data/previews/rec.wav) · [Noise](data/previews/noise.wav) · [Primary path](data/previews/bpir.wav)
-
 ## 🧠 Methodology
 
 See [Mathematical Formulation](docs/algorithms.md) for equations, experimental assumptions and filter validation.
