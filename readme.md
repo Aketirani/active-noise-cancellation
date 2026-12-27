@@ -113,7 +113,7 @@ active-noise-cancellation/
   </tbody>
 </table>
 
-See [Dataset Details](docs/dataset.md) for generation parameters and benchmark comparisons.
+See [Dataset Details](docs/dataset.md) for generation parameters.
 
 ## 🧠 Methodology
 
