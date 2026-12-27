@@ -49,7 +49,7 @@ Close the GUI and run from the project directory:
 clear classes
 ```
 
-The `!` prefix executes Git commands in MATLAB. If local plots or results block the pull, save them with `!git stash push -- plots/ results/` before retrying.
+The `!` prefix executes Git commands in MATLAB.
 
 ## 🚀 Execution
 
