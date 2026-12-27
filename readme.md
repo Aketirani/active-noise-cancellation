@@ -25,49 +25,6 @@ Active Noise Cancellation (ANC) reduces unwanted noise by generating an opposing
 - **Filtered adaptive:** FxLMS, FxNLMS and FxRLS.
 - **Benchmark:** Wiener filter.
 
-## 🌐 Interactive Demo
-
-Open the [Interactive Demo](https://aketirani.github.io/active-noise-cancellation/web/) to compare the seven filters directly in your browser without installing MATLAB.
-
-### Execution Modes
-
-<table>
-  <thead>
-    <tr><th align="left">Mode</th><th align="left">Description</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>Simulate Filters</td><td>Compare filter performance</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td>Optimize Parameters</td><td>Find optimal filter parameters</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td>Noise Reduction</td><td>Reduce noise in speech and compare audio signals</td></tr>
-  </tbody>
-</table>
-
-Select the desired mode and adjust the parameters. Click **Run Simulation** or **Run Optimization** to start, or select an algorithm in Noise Reduction to compare the audio signals and plots.
-
-### Performance Metrics
-
-<table>
-  <thead>
-    <tr><th align="left">Metric</th><th align="left">Description</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>SNR</td><td>Signal-to-noise ratio (higher is better)</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td>Noise Reduction</td><td>Reduction in residual noise power (higher is better)</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td>MSE</td><td>Mean squared error (lower is better)</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td>Convergence</td><td>Residual error over time</td></tr>
-  </tbody>
-</table>
-
 ## 📦 Installation
 
 Install [MATLAB](https://www.mathworks.com/help/install/eg/install-mathworks-software.html) and Git. Tested with MATLAB R2025b and Signal Processing Toolbox.
@@ -96,6 +53,14 @@ The `!` prefix executes Git commands in MATLAB. If local plots or results block 
 
 ## 🚀 Execution
 
+### Interactive Demo
+
+Open the [Interactive Demo](https://aketirani.github.io/active-noise-cancellation/web/) to compare the seven filters directly in your browser without installing MATLAB.
+
+Select a mode, adjust the parameters and run the experiment. In Noise Reduction, listen to the audio signals and compare filter performance using the tables and plots.
+
+### MATLAB GUI
+
 Open [run.m](run.m) in MATLAB and press **Run** to launch the GUI.
 
 ### Execution Modes
@@ -105,7 +70,7 @@ Open [run.m](run.m) in MATLAB and press **Run** to launch the GUI.
     <tr><th align="left">Mode</th><th align="left">Description</th></tr>
   </thead>
   <tbody>
-    <tr><td>Record Audio</td><td>Record speech using a microphone</td></tr>
+    <tr><td>Record Audio</td><td>Record speech using a microphone (MATLAB only)</td></tr>
   </tbody>
   <tbody>
     <tr><td>Simulate Filters</td><td>Compare filter performance</td></tr>
@@ -118,9 +83,11 @@ Open [run.m](run.m) in MATLAB and press **Run** to launch the GUI.
   </tbody>
 </table>
 
-Select the desired modes and click **Run** to start or **Stop** to cancel.
+In MATLAB, select the desired modes and click **Run** to start or **Stop** to cancel.
 
 ### Project Resources
+
+The following resources are available in the MATLAB GUI.
 
 <table>
   <thead>
