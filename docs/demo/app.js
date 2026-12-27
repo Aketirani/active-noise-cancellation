@@ -272,5 +272,8 @@ for(const [id,render] of [['noise-sort',renderNoiseRanking],['sim-sort',()=>{if(
     button.setAttribute('aria-label',button.title);
     render();
   });
+  $(id+'-reset').addEventListener('click',()=>{
+    button.dataset.order='default';button.textContent='↕';button.title='Sort MSE Low to High';button.setAttribute('aria-label',button.title);render();
+  });
 }
 refreshOpt();controls();changeMode('simulation');requestRun();
