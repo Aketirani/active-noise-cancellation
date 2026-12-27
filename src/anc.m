@@ -23,6 +23,13 @@ visibility = get(groot, 'DefaultFigureVisible');
 figure_cleanup = onCleanup(@() set(groot, 'DefaultFigureVisible', visibility));
 set(groot, 'DefaultFigureVisible', 'off');
 
+% initialize execution log and section timers
+run_timer = tic;
+started_at = datetime('now', 'Format', 'dd-MMM-yyyy HH:mm:ss');
+section_names = {};
+section_times = [];
+active_section = '';
+section_timer = [];
 log_file = -1;
 try
     % read config
@@ -39,16 +46,20 @@ try
     if rec_mode && ~isfolder(c.data_path), mkdir(c.data_path); end
 
     % open daily log file
-    log_name = fullfile(c.log_path, [c.log1, char(datetime('now', 'Format', c.log2)), c.log3]);
+    log_date = started_at;
+    log_date.Format = c.log2;
+    log_name = fullfile(c.log_path, [c.log1, char(log_date), c.log3]);
     log_file = fopen(log_name, 'a');
     if log_file == -1
         error('Unable to open log file: %s', log_name);
     end
     log_cleanup = onCleanup(@() fclose(log_file));
-    fprintf(log_file, 'Application Started On %s \n', char(datetime('now', 'Format', 'dd-MMM-yyyy HH:mm:ss')));
+    banner('ACTIVE NOISE CANCELLATION');
+    field('Started', char(started_at));
+    report('');
 
-    % load data
-    report('Loading Data...');
+    % load data and initialize parameters
+    begin_section('Data and Parameters');
     if sim_mode || optpara_mode || ns_mode
         Pw = load(fullfile(c.data_path, c.data3));
     end
@@ -59,60 +70,97 @@ try
             src = s.speech;
         end
     end
-
-    % initialize parameters
-    report('Initializing Parameters...');
     if nargin < 7
         params = parameters();
     else
         params = parameters(params);
     end
-    report(sprintf('Recording: d=%g s, p=%d', params.d, params.p));
-    report(sprintf('Simulation and Noise Reduction: T=%d, N=%d, L=%d, play=%s', ...
-        params.T, params.N, params.L, params.play));
-    report(sprintf('Optimization: alg=%s, L_vec=%s, mu_vec=%s', ...
-        params.alg, mat2str(params.L_vec), mat2str(params.mu_vec)));
+    field('Sampling rate', [count_text(c.fs), ' Hz']);
+    if ns_mode
+        if ~rec_mode
+            field('Speech samples', count_text(numel(src)));
+        end
+        field('Noise samples', count_text(numel(x.noise)));
+    end
+    if sim_mode || optpara_mode || ns_mode
+        field('Primary path taps', count_text(numel(Pw.bpir)));
+    end
+    report('');
+    end_section();
 
     % run record audio
-    if rec_mode == true
+    if rec_mode
+        begin_section('Record Audio');
+        field('Recording duration', sprintf('%g s', params.d));
+        field('Audio playback', num2str(params.p));
+        report('');
         if ns_mode
             assert(round(params.d*c.fs) >= max(2, params.L), ...
                 'Recording duration is too short for the selected filter length.');
         end
-        report('Running Record Audio...');
+        report('Recording audio...');
         src = recorder(params.d, c, params.p, checkpoint);
+        field('Recorded samples', count_text(numel(src)));
+        report('Recording saved.');
+        report('');
+        end_section();
     end
 
     % run simulate adaptive filters
-    if sim_mode == true
-        report('Running Simulate Adaptive Filters...');
-        simulation(params.T, params.N, params.L, Pw.bpir, c, checkpoint, @report);
+    if sim_mode
+        begin_section('Simulate Filters');
+        field('Experiments', count_text(params.N));
+        field('Iterations', count_text(params.T));
+        field('Filter length', count_text(params.L));
+        report('');
+        results = simulation(params.T, params.N, params.L, Pw.bpir, c, checkpoint, @report);
+        report_results(results);
+        end_section();
     end
 
     % run optimize parameters
-    if optpara_mode == true
-        report('Running Optimize Parameters...');
-        optpara(params.T, params.N, params.L_vec, params.mu_vec, Pw.bpir, ...
+    if optpara_mode
+        begin_section('Optimize Parameters');
+        field('Algorithm', params.alg);
+        field('Filter lengths', mat2str(params.L_vec));
+        combinations = numel(params.L_vec);
+        if any(strcmpi(params.alg, {'LMS', 'NLMS', 'FxLMS', 'FxNLMS'}))
+            field('Step sizes', mat2str(params.mu_vec));
+            combinations = combinations*numel(params.mu_vec);
+        end
+        field('Parameter combinations', count_text(combinations));
+        report('');
+        [opt_L, opt_mu] = optpara(params.T, params.N, params.L_vec, params.mu_vec, Pw.bpir, ...
             params.alg, c, checkpoint, @report);
+        report('');
+        field('Optimal filter length', count_text(opt_L));
+        if isfinite(opt_mu)
+            field('Optimal step size', num2str(opt_mu));
+        end
+        end_section();
     end
 
     % run noise reduction on noisy speech or recording
-    if ns_mode == true
-        report('Running Noise Reduction On Noisy Speech...');
-        noisyspeech(src, x.noise, params.L, Pw.bpir, c, params.play, checkpoint, @report);
+    if ns_mode
+        begin_section('Noise Reduction');
+        field('Filter length', count_text(params.L));
+        field('Audio playback', params.play);
+        results = noisyspeech(src, x.noise, params.L, Pw.bpir, c, params.play, checkpoint, @report);
+        report_results(results);
+        end_section();
     end
 
     checkpoint();
-
-    % finish execution
-    fprintf(log_file, 'Application Finished On %s \n', char(datetime('now', 'Format', 'dd-MMM-yyyy HH:mm:ss')));
+    summary('Completed');
 catch ME
     if log_file ~= -1
         try
             if strcmp(ME.identifier, 'ANC:Stopped')
-                fprintf(log_file, '%s\n', ME.message);
+                emit(ME.message);
+                summary('Stopped');
             else
-                fprintf(log_file, 'Error: %s\n', ME.message);
+                emit(['Error: ', ME.message]);
+                summary('Failed');
             end
         catch
             % preserve the original error if logging fails
@@ -121,11 +169,96 @@ catch ME
     rethrow(ME);
 end
 
+    % begin a numbered section and start its timer
+    function begin_section(name)
+        active_section = name;
+        section_timer = tic;
+        report(sprintf('[%02d] %s', numel(section_names)+1, upper(name)));
+        report(repmat('-', 1, 60));
+    end
+
+    % store the section duration
+    function end_section()
+        elapsed = toc(section_timer);
+        section_names{end+1} = active_section;
+        section_times(end+1) = elapsed;
+        active_section = '';
+        field('Duration', duration_text(elapsed));
+        report('');
+    end
+
+    % report measured filter errors
+    function report_results(results)
+        report('');
+        report(sprintf('%-24s%s', 'Method', 'MSE'));
+        for i = 1:height(results)
+            report(sprintf('%-24s%.6e', results.Method{i}, results.Error(i)));
+        end
+        [~, best] = min(results.Error);
+        report('');
+        field('Best method', results.Method{best});
+    end
+
+    % render completion or failure without a cancellation checkpoint
+    function summary(status)
+        if ~isempty(active_section)
+            elapsed = toc(section_timer);
+            section_names{end+1} = active_section;
+            section_times(end+1) = elapsed;
+            active_section = '';
+            emit(sprintf('%-24s: %s', 'Duration', duration_text(elapsed)));
+            emit('');
+        end
+        banner_line = repmat('=', 1, 60);
+        emit(banner_line);
+        emit(centered('EXECUTION SUMMARY'));
+        emit(banner_line);
+        for i = 1:numel(section_names)
+            emit(sprintf('%-24s: %s', section_names{i}, duration_text(section_times(i))));
+        end
+        emit(repmat('-', 1, 60));
+        emit(sprintf('%-24s: %s', 'Total execution time', duration_text(toc(run_timer))));
+        emit(sprintf('%-24s: %s', 'Finished', char(datetime('now', 'Format', 'dd-MMM-yyyy HH:mm:ss'))));
+        emit(sprintf('%-24s: %s', 'Status', status));
+        emit(banner_line);
+    end
+
+    function banner(title)
+        report(repmat('=', 1, 60));
+        report(centered(title));
+        report(repmat('=', 1, 60));
+    end
+
+    function text = centered(title)
+        text = [repmat(' ', 1, floor((60-numel(title))/2)), title];
+    end
+
+    function field(label, value)
+        report(sprintf('%-24s: %s', label, value));
+    end
+
+    function text = count_text(value)
+        text = regexprep(sprintf('%d', value), '(?<=\d)(?=(\d{3})+$)', ',');
+    end
+
+    function text = duration_text(seconds)
+        seconds = floor(seconds);
+        text = sprintf('%02d:%02d:%02d', floor(seconds/3600), ...
+            mod(floor(seconds/60), 60), mod(seconds, 60));
+    end
+
     % log and report the current execution stage
     function report(message)
         checkpoint();
+        if startsWith(message, 'Saving ')
+            emit('');
+        end
+        emit(message);
+        checkpoint();
+    end
+
+    function emit(message)
         fprintf(log_file, '%s\n', message);
         progress(message);
-        checkpoint();
     end
 end

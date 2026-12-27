@@ -347,7 +347,7 @@ classdef gui < matlab.apps.AppBase
                 return
             end
 
-            app.OutputTextArea.Value = {'Running application...'};
+            app.OutputTextArea.Value = {''};
             app.StopRequested = false;
             app.StageCount = nnz(modes);
             app.StageIndex = 0;
@@ -368,16 +368,21 @@ classdef gui < matlab.apps.AppBase
                 app.setProgress(app.StageCount);
                 app.StageLabel.Text = sprintf('%d/%d Stages Completed', app.StageCount, app.StageCount);
                 app.setStatus('Completed', [0.16 0.45 0.27]);
-                app.logMessage('Application completed successfully.');
+                app.updateElapsed();
             catch ME
                 app.StopAppButton.Enable = 'off';
                 if strcmp(ME.identifier, 'ANC:Stopped')
                     app.setStatus('Stopped', [0.55 0.32 0.12]);
-                    app.logMessage(ME.message);
+                    if ~any(startsWith(app.OutputTextArea.Value, 'Status '))
+                        app.logMessage(ME.message);
+                    end
                 else
                     app.setStatus('Failed', [0.65 0.20 0.18]);
-                    app.logMessage(['Error: ', ME.message]);
+                    if ~any(startsWith(app.OutputTextArea.Value, 'Status '))
+                        app.logMessage(['Error: ', ME.message]);
+                    end
                 end
+                app.updateElapsed();
             end
         end
 
@@ -425,16 +430,17 @@ classdef gui < matlab.apps.AppBase
             end
         end
 
-        % report stage progress using the existing pipeline messages
+        % report stage progress using the structured pipeline messages
         function reportProgress(app, message)
-            if startsWith(message, 'Running ')
+            section = regexp(message, '^\[\d+\] (.+)$', 'tokens', 'once');
+            if ~isempty(section) && ~strcmp(section{1}, 'DATA AND PARAMETERS')
                 app.StageIndex = app.StageIndex + 1;
                 completed = app.StageIndex - 1;
                 app.setProgress(completed);
                 app.StageLabel.Text = sprintf('%d/%d Stages Completed', completed, app.StageCount);
-                app.StatusLabel.Text = ['Running: ', erase(message(9:end), '...')];
-            elseif startsWith(message, 'Parameter Combinations Completed: ')
-                app.StatusLabel.Text = ['Optimizing Parameters: ', char(extractAfter(message, ': '))];
+                app.StatusLabel.Text = ['Running: ', section{1}];
+            elseif startsWith(message, 'Progress:')
+                app.StatusLabel.Text = message;
             elseif startsWith(message, 'Saving ')
                 app.StatusLabel.Text = erase(message, '...');
             end
@@ -481,7 +487,11 @@ classdef gui < matlab.apps.AppBase
 
         % append execution messages
         function logMessage(app, message)
-            app.OutputTextArea.Value = [app.OutputTextArea.Value(:); {message}];
+            if numel(app.OutputTextArea.Value) == 1 && isempty(app.OutputTextArea.Value{1})
+                app.OutputTextArea.Value = {message};
+            else
+                app.OutputTextArea.Value = [app.OutputTextArea.Value(:); {message}];
+            end
             if app.Running
                 app.updateElapsed();
             end

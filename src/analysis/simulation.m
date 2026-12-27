@@ -63,6 +63,10 @@ for i = 1:N
     [yFxNLMS, eFxNLMS] = fxnlms(xn, d, L, mu_FxNLMS, Sw, Shw, [], delta, checkpoint);
     [yFxRLS, eFxRLS] = fxrls(xn, d, L, beta, lambda, Sw, Shw, [], checkpoint);
     errors = errors+[eW,eLMS,eNLMS,eRLS,eFxLMS,eFxNLMS,eFxRLS];
+
+    if floor(5*i/N) > floor(5*(i-1)/N)
+        progress(sprintf('Progress: %3d%% (%d/%d)', floor(100*i/N), i, N));
+    end
 end
 
 checkpoint();
