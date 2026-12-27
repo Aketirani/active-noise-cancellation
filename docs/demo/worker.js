@@ -1,4 +1,5 @@
 import { experiment, readMat } from './filters.js';
+import { simulation, optimization } from './analysis.js';
 const data = {};
 async function load(name) {
   if (!data[name]) {
@@ -8,9 +9,16 @@ async function load(name) {
   }
   return data[name];
 }
-self.onmessage = async ({data: {id, sample, settings}}) => {
+self.onmessage = async ({data: {id, sample, settings, mode='noise'}}) => {
   try {
-    const [speech, noise, path] = await Promise.all([load(sample), load('noise'), load('bpir')]);
-    self.postMessage({id, output: experiment(speech, noise, path, settings)});
+    const path = await load('bpir');
+    if(mode==='noise'){
+      const [speech,noise]=await Promise.all([load(sample),load('noise')]);
+      self.postMessage({id,output:experiment(speech,noise,path,settings)});
+    }else{
+      const progress=(completed,total)=>self.postMessage({id,progress:{completed,total}});
+      const output=mode==='simulation'?simulation(path,settings,progress):optimization(path,settings,progress);
+      self.postMessage({id,output});
+    }
   } catch (e) { self.postMessage({id, error:e.message}); }
 };

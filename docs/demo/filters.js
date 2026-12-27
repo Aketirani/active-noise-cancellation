@@ -15,19 +15,19 @@ export function fir(w, x) {
 }
 
 // Deterministic excitation for the secondary-path LMS identification.
-function gaussian(n, seed = 20261227) {
+export function gaussian(n, seed = 20261227) {
   let state = seed >>> 0;
   const uniform = () => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return (state + .5) / 4294967296; };
   return Float64Array.from({ length:n }, () => Math.sqrt(-2*Math.log(uniform())) * Math.cos(2*Math.PI*uniform()));
 }
 
 // Same delay lines and update equations as src/filters/*.m.
-export function adaptive(method, x, d, length, parameter, sw, shw) {
+export function adaptive(method, x, d, length, parameter, sw, shw, delta=.1) {
   const L = length, out = zeros(x.length), w = zeros(L), xv = zeros(L);
   const filtered = method.startsWith('Fx'), recursive = method.endsWith('RLS'), normalized = method.endsWith('NLMS');
   const sx = filtered ? zeros(sw.length) : null, shx = filtered ? zeros(L) : null, shy = filtered ? zeros(L) : null;
   const p = recursive ? zeros(L*L) : null, z = recursive ? zeros(L) : null, row = recursive ? zeros(L) : null;
-  const delta = .1, lambda = .1;
+  const lambda = .1;
   if (recursive) for (let k=0;k<L;k++) p[k*L+k] = 1/lambda;
   for (let n=0;n<x.length;n++) {
     push(xv, x[n]);
