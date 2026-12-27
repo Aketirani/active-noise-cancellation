@@ -169,7 +169,20 @@ Filtered-X algorithms account for the secondary path during adaptation. In this 
 
 ## 📈 Results
 
-**CSV results:** [Simulation](results/SimulationErrors.csv) · [Noisy Speech](results/NoisySpeechErrors.csv) · [Optimal Parameters](results/OptimalParameters.csv)
+<table>
+  <thead>
+    <tr><th align="left">CSV Results</th><th align="left">Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><a href="results/SimulationErrors.csv"><code>results/SimulationErrors.csv</code></a></td><td>Filter errors for simulated signals</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td><a href="results/NoisySpeechErrors.csv"><code>results/NoisySpeechErrors.csv</code></a></td><td>Filter errors for noisy speech</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td><a href="results/OptimalParameters.csv"><code>results/OptimalParameters.csv</code></a></td><td>Optimized filter parameters</td></tr>
+  </tbody>
+</table>
 
 <p align="center">
   <a href="plots/SimulationPerformance.png"><img src="plots/SimulationPerformance.png" alt="Simulation Performance" width="350" /></a>
