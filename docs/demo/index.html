@@ -63,16 +63,16 @@
           <div class="wave-frame"><canvas id="wave" role="img" aria-label="Selected signal waveform"></canvas></div>
           <div class="transport"><button type="button" id="play" class="play" aria-label="Play Audio" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button><span class="time" id="elapsed">0:00</span><input id="seek" type="range" min="0" max="4" step=".01" value="0" aria-label="Seek Audio" disabled><span class="time" id="duration">0:04</span><audio id="audio" preload="metadata"></audio></div>
         </section>
-        <div class="analysis-grid">
-          <section class="card comparison"><div class="card-head"><div><h2>Algorithm Comparison</h2><p>Residual MSE · Lower Is Better</p></div><select id="noise-sort" aria-label="Sort Algorithm Comparison"><option value="default">Algorithm Order</option><option value="asc">MSE: Low to High</option><option value="desc">MSE: High to Low</option></select></div><div id="ranking" class="ranking" aria-live="polite"></div><p class="hint ranking-note">Select an algorithm to inspect its output and convergence.</p></section>
-          <section class="card convergence"><div class="card-head"><div><h2>Noisy Speech Convergence</h2><p>Residual Noise Error</p></div><span class="pill" id="chart-method">FxRLS</span></div><div class="chart-legend" id="noise-conv-legend"></div><div class="chart-frame"><canvas id="chart" role="img" aria-label="Residual noise amplitude over time"></canvas></div><div class="chart-foot"><span>Residual MSE</span><strong id="mse">—</strong></div></section>
-        </div>
-        <section class="card plot-card">
+        
+          <section class="card comparison"><div class="card-head"><div><h2>Algorithm Comparison</h2><p>Residual MSE · Lower Is Better</p></div><button type="button" class="sort-arrow" id="noise-sort" data-order="default" aria-label="Sort MSE Low to High" title="Sort MSE Low to High">↕</button></div><div id="ranking" class="ranking" aria-live="polite"></div><p class="hint ranking-note">Select an algorithm to inspect its output and convergence.</p></section>
+        <section class="card plots"><h2 class="plots-title">Plots</h2>
+          <section class="plot-item"><div class="card-head"><div><h2>Noisy Speech Convergence</h2><p>Residual Noise Error</p></div><span class="pill" id="chart-method">FxRLS</span></div><div class="chart-legend" id="noise-conv-legend"></div><div class="chart-frame"><canvas id="chart" role="img" aria-label="Residual noise amplitude over time"></canvas></div><div class="chart-foot"><span>Residual MSE</span><strong id="mse">—</strong></div></section>
+        <section class="plot-item">
           <div class="card-head"><div><h2>Noisy Speech Performance</h2><p>100-Sample Moving MSE (dB)</p></div></div>
           <div class="chart-legend" id="noise-legend"></div>
           <div class="chart-frame wide-chart"><canvas id="noise-performance" role="img" aria-label="Moving residual MSE for all seven filters"></canvas></div>
         </section>
-        <section class="card plot-card">
+        <section class="plot-item">
           <div class="card-head"><div><h2>Noisy Speech Comparisons</h2><p>Time–Frequency Magnitude · Shared 80 dB Scale</p></div><span class="pill" id="spec-method">FxRLS</span></div>
           <div class="spectrogram-grid">
             <div><h3>Clean Speech</h3><div class="heat-frame"><canvas id="spec-clean" role="img" aria-label="Clean speech spectrogram"></canvas></div></div>
@@ -81,6 +81,7 @@
             <div><h3>Filtered Speech</h3><div class="heat-frame"><canvas id="spec-filtered" role="img" aria-label="Filtered speech spectrogram"></canvas></div></div>
           </div>
           <div class="heat-legend"><span id="spec-min">Low Magnitude</span><i></i><span id="spec-max">High Magnitude</span></div>
+        </section>
         </section>
       </section>
     </div>
@@ -101,11 +102,12 @@
           <div class="card metric"><span>Best MSE</span><strong id="sim-mse">—</strong><small>Average Across Experiments</small></div>
           <div class="card metric"><span>Experiments</span><strong id="sim-count">—</strong><small id="sim-duration">Not Run</small></div>
         </div>
-        <div class="analysis-grid">
-          <section class="card comparison"><div class="card-head"><div><h2>Algorithm Comparison</h2><p>Final 100 Iterations · Lower Is Better</p></div><select id="sim-sort" aria-label="Sort Algorithm Comparison"><option value="default">Algorithm Order</option><option value="asc">MSE: Low to High</option><option value="desc">MSE: High to Low</option></select></div><div class="ranking" id="sim-ranking"><p class="hint">Run a simulation to compare the seven algorithms.</p></div></section>
-          <section class="card plot-card"><div class="card-head"><div><h2>Simulation Convergence</h2><p>Residual Error · Last Experiment</p></div></div><div class="chart-legend" id="sim-conv-legend"></div><div class="chart-frame"><canvas id="sim-convergence" role="img" aria-label="Residual errors from the final simulation trial"></canvas></div></section>
-        </div>
-        <section class="card plot-card"><div class="card-head"><div><h2>Simulation Performance</h2><p>Average MSE Across Experiments (dB)</p></div></div><div class="chart-legend" id="sim-legend"></div><div class="chart-frame wide-chart"><canvas id="sim-performance" role="img" aria-label="Average MSE across all experiments"></canvas></div></section>
+        
+          <section class="card comparison"><div class="card-head"><div><h2>Algorithm Comparison</h2><p>Final 100 Iterations · Lower Is Better</p></div><button type="button" class="sort-arrow" id="sim-sort" data-order="default" aria-label="Sort MSE Low to High" title="Sort MSE Low to High">↕</button></div><div class="ranking" id="sim-ranking"><p class="hint">Run a simulation to compare the seven algorithms.</p></div></section>
+        <section class="card plots"><h2 class="plots-title">Plots</h2>
+          <section class="plot-item"><div class="card-head"><div><h2>Simulation Convergence</h2><p>Residual Error · Last Experiment</p></div></div><div class="chart-legend" id="sim-conv-legend"></div><div class="chart-frame"><canvas id="sim-convergence" role="img" aria-label="Residual errors from the final simulation trial"></canvas></div></section>
+        <section class="plot-item"><div class="card-head"><div><h2>Simulation Performance</h2><p>Average MSE Across Experiments (dB)</p></div></div><div class="chart-legend" id="sim-legend"></div><div class="chart-frame wide-chart"><canvas id="sim-performance" role="img" aria-label="Average MSE across all experiments"></canvas></div></section>
+        </section>
       </section>
     </div>
     <div class="layout" id="optimization-panel" hidden>
@@ -127,7 +129,7 @@
           <div class="card metric"><span>Optimal Step Size</span><strong id="opt-best-step">—</strong><small>Minimum Average MSE</small></div>
           <div class="card metric"><span>Best MSE</span><strong id="opt-mse">—</strong><small id="opt-duration">Not Run</small></div>
         </div>
-        <section class="card plot-card"><div class="card-head"><div><h2>Optimal Parameters</h2><p>Average MSE Over All Iterations and Experiments (dB)</p></div><span class="pill" id="opt-method">LMS</span></div><div class="chart-legend" id="opt-legend"></div><div class="chart-frame wide-chart"><canvas id="opt-chart" role="img" aria-label="Parameter optimization mean squared error"></canvas></div></section>
+        <section class="card plots"><h2 class="plots-title">Plots</h2><section class="plot-item"><div class="card-head"><div><h2>Optimal Parameters</h2><p>Average MSE Over All Iterations and Experiments (dB)</p></div><span class="pill" id="opt-method">LMS</span></div><div class="chart-legend" id="opt-legend"></div><div class="chart-frame wide-chart"><canvas id="opt-chart" role="img" aria-label="Parameter optimization mean squared error"></canvas></div></section></section>
         <section class="card plot-card"><div class="card-head"><div><h2>Parameter Comparison</h2><p>Lowest MSE Highlighted</p></div></div><div class="table-wrap" id="opt-table"><p class="hint">Run optimization to find the best combination.</p></div></section>
       </section>
     </div>
