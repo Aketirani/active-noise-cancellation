@@ -251,7 +251,7 @@ classdef gui < matlab.apps.AppBase
             files = cellfun(@(name) fullfile(app.Config.plot_path, app.Config.(name)), ...
                 names(order), 'UniformOutput', false);
             page = app.createPage('Plots');
-            plotviewer(page, files, app.IconPath);
+            plotviewer(page, files, app.IconPath, app.Config.time_zone);
         end
 
         % display the configured result files
@@ -275,7 +275,7 @@ classdef gui < matlab.apps.AppBase
                 end
                 try
                     info = dir(file);
-                    uilabel(content, 'Text', ['File Updated: ', info.date], 'FontColor', app.MutedColor);
+                    uilabel(content, 'Text', ['File Updated: ', filetimestamp(info, app.Config.time_zone)], 'FontColor', app.MutedColor);
                     data = readtable(file, 'VariableNamingRule', 'preserve');
                     if ismember('Error', data.Properties.VariableNames)
                         data.Error = compose('%.4e', data.Error);
