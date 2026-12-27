@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import { readMat, experiment, fir, adaptive, METHODS, DEFAULTS } from '../docs/demo/filters.js';
+const load=async name=>{
+  const data=await readFile(new URL('../data/'+name+'.mat',import.meta.url));
+  return readMat(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength));
+};
+const [speech,rec,noise,bpir]=await Promise.all(['speech','rec','noise','bpir'].map(load));
+test('reads published MATLAB vectors',()=>{
+  assert.equal(speech.length,32000);assert.equal(rec.length,32000);assert.equal(noise.length,32000);assert.equal(bpir.length,13);
+  assert.ok(Math.abs(Math.sqrt(noise.reduce((sum,v)=>sum+v*v,0)/noise.length)-.200474)<1e-6);
+});
+test('FIR and LMS agree with known samples',()=>{
+  assert.deepEqual([...fir([1,2],[1,2,3])],[1,4,7]);
+  const {out,w}=adaptive('LMS',[1,1,1],[1,1,1],1,.5);
+  assert.deepEqual([...out],[0,.5,.75]);assert.equal(w[0],.875);
+});
+test('unit secondary path makes Filtered-X updates equivalent to unfiltered updates',()=>{
+  const x=[.2,-.3,.5,1,-.2,.3],d=[1,.5,-.4,.8,.2,-.1];
+  for(const [name,parameter] of [['LMS',.05],['NLMS',.05],['RLS',.997]]){
+    const direct=adaptive(name,x,d,2,parameter).out;
+    const filtered=adaptive('Fx'+name,x,d,2,parameter,[1],[1,0]).out;
+    assert.deepEqual([...direct],[...filtered]);
+  }
+});
+test('all seven methods produce finite default results close to MATLAB reference',()=>{
+  const output=experiment(speech,noise,bpir);
+  const reference=[7.66032422020142e-5,.000164299108447837,.000149619371154063,.000105244927654565,6.65427201162729e-5,3.7669199457831e-5,1.28384221320116e-5];
+  METHODS.forEach((name,i)=>{
+    const r=output.results[name];assert.ok(!r.error,name+': '+r.error);assert.ok(r.mse>0&&r.mse<output.inputMSE);
+    // MATLAB uses a different random excitation for secondary-path identification.
+    const tolerance=name.startsWith('Fx')?.25:.00001;
+    assert.ok(Math.abs(r.mse/reference[i]-1)<tolerance,name+': '+r.mse+' expected '+reference[i]);
+    assert.equal(r.filtered.length,32000);assert.ok(r.convergence.every(Number.isFinite));
+    assert.ok(Math.abs(r.snr-output.inputSNR-r.reduction)<1e-10);
+  });
+  assert.equal(Object.keys(output.results).sort((a,b)=>output.results[a].mse-output.results[b].mse)[0],'FxRLS');
+});
+test('alternate sample and adjustable parameters change measurements',()=>{
+  const a=experiment(rec,noise,bpir,{length:10,noise:.5});
+  const b=experiment(rec,noise,bpir,{length:16,noise:1.5,parameters:{...DEFAULTS,LMS:.08}});
+  assert.ok(Math.abs(b.inputMSE/a.inputMSE-9)<1e-9);
+  assert.notEqual(a.results.LMS.mse,b.results.LMS.mse);
+  for(const method of METHODS)assert.ok(Number.isFinite(b.results[method].mse),method);
+});
