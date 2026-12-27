@@ -142,7 +142,7 @@ Filtered-X algorithms account for the secondary path during adaptation. In this 
 
 ## 📈 Results
 
-The MATLAB results below use the regenerated dataset. See [Dataset Benchmark](docs/dataset.md#benchmark) for the before-and-after comparison.
+The MATLAB results below use the regenerated dataset. 
 
 <table>
   <thead>
