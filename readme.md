@@ -13,6 +13,7 @@
 </p>
 
 <p align="center">
+  <a href="https://aketirani.github.io/active-noise-cancellation/docs/demo/"><img src="https://img.shields.io/badge/Interactive%20Demo-2763C5" alt="Try Interactive Demo" /></a>
   <a href="https://matlab.mathworks.com/open/github/v1?repo=Aketirani/active-noise-cancellation&amp;file=run.m"><img src="https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg" alt="Open in MATLAB Online" /></a>
   <a href="https://se.mathworks.com/matlabcentral/fileexchange/185639-active-noise-cancellation-using-filtered-adaptive-algorithms"><img src="https://www.mathworks.com/matlabcentral/images/matlab-file-exchange.svg" alt="View on MATLAB File Exchange" /></a>
 </p>
@@ -104,7 +105,7 @@ active-noise-cancellation/
 ├── assets/                  # Images, icons, diagrams and flowchart source
 ├── config/                  # Configuration
 ├── data/                    # MATLAB signal data
-├── docs/                    # Mathematical documentation
+├── docs/                    # Mathematical documentation and web demo
 ├── logs/                    # Execution logs (generated at runtime)
 ├── plots/                   # Generated plots
 ├── results/                 # Experiment results
@@ -117,6 +118,8 @@ active-noise-cancellation/
 ├── tests/                   # Independent filter validation
 ├── .gitattributes           # Git file attributes
 ├── .gitignore               # Git ignore rules
+├── .nojekyll                # Serve static GitHub Pages files
+├── index.html               # Web demo entry point
 ├── license.md               # Source code license
 ├── readme.md                # Project documentation
 └── run.m                    # Main MATLAB script
