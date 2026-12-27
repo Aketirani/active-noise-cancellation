@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(['sample','algorithm','noise','length','parameter','parameter-label','parameter-value','parameter-min','parameter-max','parameter-control','noise-value','length-value','reset','status','error','input-snr','output-snr','metric-method','reduction','mse','chart-method','ranking','wave','chart','playback-state','play','seek','elapsed','duration','audio'].map(id=>[id,$(id)]));
 const settings={length:10,noise:1,parameters:{...DEFAULTS}};
 let mode='simulation', noiseStatus={text:'Loading Signals…',pending:true}, stfts=null;
-let output=null, algorithm='FxRLS', signal='filtered', request=0, busy=false, timer, url, currentSamples=null, lastTime=0;
+let output=null, algorithm='Wiener', signal='filtered', request=0, busy=false, timer, url, currentSamples=null, lastTime=0;
 const worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});
 const db=v=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(2)+' dB':'—';
 const fmt=v=>Number.isFinite(v)?v.toExponential(2):'—';
@@ -42,7 +42,7 @@ ui.sample.addEventListener('change',requestRun);
 ui.noise.addEventListener('input',()=>{ui['noise-value'].textContent=ui.noise.value+'%';queueRun();});
 ui.length.addEventListener('input',()=>{ui['length-value'].textContent=ui.length.value;queueRun();});
 ui.parameter.addEventListener('input',()=>{settings.parameters[algorithm]=Number(ui.parameter.value);ui['parameter-value'].textContent=Number(ui.parameter.value).toFixed(algorithm.endsWith('RLS')?3:2);queueRun();});
-ui.reset.addEventListener('click',()=>{ui.sample.value='speech';ui.algorithm.value='FxRLS';algorithm='FxRLS';ui.noise.value=100;ui.length.value=10;ui['noise-value'].textContent='100%';ui['length-value'].textContent='10';settings.parameters={...DEFAULTS};controls();requestRun();});
+ui.reset.addEventListener('click',()=>{ui.sample.value='speech';ui.algorithm.value='Wiener';algorithm='Wiener';ui.noise.value=100;ui.length.value=10;ui['noise-value'].textContent='100%';ui['length-value'].textContent='10';settings.parameters={...DEFAULTS};controls();requestRun();});
 for(const button of document.querySelectorAll('[data-signal]'))button.addEventListener('click',()=>{signal=button.dataset.signal;selectSignal();});
 function render(){
   const result=output.results[algorithm];ui['input-snr'].textContent=db(output.inputSNR);
@@ -205,7 +205,7 @@ function renderAnalysis(name){
   const s=state[name],o=s.output;
   if(name==='simulation'){
     const best=o?[...METHODS].filter(n=>!o.results[n].error).sort((a,b)=>o.results[a].mse-o.results[b].mse)[0]:null;
-    s.selected=best||null;$('sim-best').textContent=best||'—';$('sim-mse').textContent=best?fmt(o.results[best].mse):'—';$('sim-count').textContent=o?o.experiments:'—';$('sim-duration').textContent=o?'Duration: '+s.duration:'Not Run';
+    s.selected=o?'Wiener':null;$('sim-best').textContent=best||'—';$('sim-mse').textContent=best?fmt(o.results[best].mse):'—';$('sim-count').textContent=o?o.experiments:'—';$('sim-duration').textContent=o?'Duration: '+s.duration:'Not Run';
     if(o)renderSimulationRanking();
     else $('sim-ranking').innerHTML='<p class="hint">Run a simulation to compare the seven algorithms.</p>';
   }else{
