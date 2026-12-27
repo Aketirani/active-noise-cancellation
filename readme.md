@@ -57,7 +57,7 @@ The project can be run directly in a web browser or through the MATLAB GUI.
 
 ### Interactive Demo
 
-Launch the [Interactive Demo](https://aketirani.github.io/active-noise-cancellation/web/) to simulate filters, optimize parameters and explore noise reduction. No installation is required.
+Launch the [Interactive Demo](https://aketirani.github.io/active-noise-cancellation/web/) to simulate filters, optimize parameters and explore noise reduction.
 
 ### MATLAB GUI
 
