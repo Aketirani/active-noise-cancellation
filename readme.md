@@ -136,19 +136,38 @@ Filtered-X algorithms account for the secondary path during adaptation. In this 
 
 **CSV results:** [Simulation](results/SimulationErrors.csv) · [Noisy Speech](results/NoisySpeechErrors.csv) · [Optimal Parameters](results/OptimalParameters.csv)
 
-### Simulation
-
-<p align="center">
-  <img src="plots/SimulationPerformance.png" alt="Simulated adaptive filter performance comparison" width="750" height="450" />
-</p>
-
-### Noisy Speech
-
-<p align="center">
-  <img src="plots/NoisySpeechComparisons.png" alt="Noisy speech and noise-reduced signal comparisons" width="750" height="600" />
-</p>
-
-**Additional plots:** [Simulation Convergence](plots/SimulationConvergence.png) · [Noisy Speech Convergence](plots/NoisySpeechConvergence.png) · [Noisy Speech Performance](plots/NoisySpeechPerformance.png) · [Optimal Parameters](plots/OptimalParameters.png)
+<table>
+  <tr>
+    <td align="center">
+      <a href="plots/SimulationPerformance.png"><img src="plots/SimulationPerformance.png" alt="Simulation Performance" width="350" /></a><br />
+      <strong>Simulation Performance</strong>
+    </td>
+    <td align="center">
+      <a href="plots/SimulationConvergence.png"><img src="plots/SimulationConvergence.png" alt="Simulation Convergence" width="350" /></a><br />
+      <strong>Simulation Convergence</strong>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="plots/NoisySpeechComparisons.png"><img src="plots/NoisySpeechComparisons.png" alt="Noisy Speech Comparisons" width="350" /></a><br />
+      <strong>Noisy Speech Comparisons</strong>
+    </td>
+    <td align="center">
+      <a href="plots/NoisySpeechPerformance.png"><img src="plots/NoisySpeechPerformance.png" alt="Noisy Speech Performance" width="350" /></a><br />
+      <strong>Noisy Speech Performance</strong>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="plots/NoisySpeechConvergence.png"><img src="plots/NoisySpeechConvergence.png" alt="Noisy Speech Convergence" width="350" /></a><br />
+      <strong>Noisy Speech Convergence</strong>
+    </td>
+    <td align="center">
+      <a href="plots/OptimalParameters.png"><img src="plots/OptimalParameters.png" alt="Optimal Parameters" width="350" /></a><br />
+      <strong>Optimal Parameters</strong>
+    </td>
+  </tr>
+</table>
 
 ## 💡 Conclusion
 
