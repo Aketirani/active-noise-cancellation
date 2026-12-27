@@ -134,6 +134,8 @@ Filtered-X algorithms account for the secondary path during adaptation. In this 
 
 ## 📈 Results
 
+**CSV results:** [Simulation](results/SimulationErrors.csv) · [Noisy Speech](results/NoisySpeechErrors.csv) · [Optimal Parameters](results/OptimalParameters.csv)
+
 ### Simulation
 
 <p align="center">
