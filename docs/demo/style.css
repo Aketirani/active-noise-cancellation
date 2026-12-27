@@ -11,3 +11,5 @@ main{max-width:1340px;padding:34px 30px 18px;margin:auto}.intro{display:flex;gap
 @media(max-width:720px){.mode-tabs{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.mode-tabs button{font-size:11px;padding:10px 3px}.plot-card{padding:15px}.wide-chart{height:240px}.spectrogram-grid{grid-template-columns:1fr}.controls .run-actions,.controls .progress-block,.controls>.hint{grid-column:1/-1}.heat-frame{height:135px}}
 
 .sort-arrow{border:0;background:transparent;color:var(--muted);font-size:20px;line-height:1;padding:5px 8px;border-radius:6px}.sort-arrow:hover{background:var(--soft);color:var(--blue)}.sort-arrow[data-order=asc],.sort-arrow[data-order=desc]{color:var(--blue)}.plots{padding:20px;display:grid;gap:24px}.plots-title{margin:0;font-size:16px;letter-spacing:-.35px}.plot-item{min-width:0}.plot-item .card-head h2{font-size:14px}.plot-item .chart-frame{height:290px}@media(max-width:720px){.plots{padding:15px;gap:20px}.plot-item .chart-frame{height:240px}}
+
+.sort-actions{display:flex;align-items:center;gap:4px}
