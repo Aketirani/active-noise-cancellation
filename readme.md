@@ -200,7 +200,7 @@ The MATLAB results below use the regenerated dataset.
 
 ## 💡 Conclusion
 
-FxNLMS achieves the lowest simulation error, while FxRLS delivers the best noise reduction on speech. The optimal LMS filter length is 14 with a step size of 0.07.
+The choice of adaptive algorithm depends on the desired outcome and parameter selection. Filtered adaptive algorithms achieve lower error floors but converge more slowly than non-filtered adaptive algorithms.
 
 ## 💬 Discussions
 
