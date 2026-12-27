@@ -1,7 +1,7 @@
 <h1 align="center">🔇 Active Noise Cancellation Using Filtered Adaptive Algorithms</h1>
 
 <p align="center">
-  Implementation and comparison of adaptive noise cancellation algorithms using MATLAB, evaluated on simulated signals and noisy speech.
+  MATLAB project for active noise cancellation, adaptive filtering and digital signal processing (DSP), comparing seven filters on simulated signals and noisy speech.
 </p>
 
 <p align="center">
