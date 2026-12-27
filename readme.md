@@ -118,8 +118,6 @@ active-noise-cancellation/
 ├── tests/                   # Independent filter validation
 ├── .gitattributes           # Git file attributes
 ├── .gitignore               # Git ignore rules
-├── .nojekyll                # Serve static GitHub Pages files
-├── index.html               # Web demo entry point
 ├── license.md               # Source code license
 ├── readme.md                # Project documentation
 └── run.m                    # Main MATLAB script
