@@ -27,7 +27,7 @@ Active Noise Cancellation (ANC) reduces unwanted noise by generating an opposing
 
 ## 📦 Installation
 
-Install [MATLAB](https://www.mathworks.com/help/install/eg/install-mathworks-software.html) and Git. Tested with MATLAB R2025b and Signal Processing Toolbox.
+For the MATLAB GUI, install [MATLAB](https://www.mathworks.com/help/install/eg/install-mathworks-software.html) and Git. Tested with MATLAB R2025b and Signal Processing Toolbox.
 
 ### Clone Repository
 
@@ -67,6 +67,7 @@ Open the project in MATLAB or [MATLAB Online](https://matlab.mathworks.com/open/
 
 ```text
 active-noise-cancellation/
+├── .github/                 # GitHub Actions workflows
 ├── assets/                  # Images, icons, diagrams and flowchart source
 ├── config/                  # Configuration
 ├── data/                    # MATLAB signal data
@@ -141,8 +142,6 @@ Filtered-X algorithms account for the secondary path during adaptation. In this 
 </p>
 
 ## 📈 Results
-
-The MATLAB results below use the regenerated dataset. 
 
 <table>
   <thead>
