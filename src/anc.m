@@ -25,7 +25,7 @@ set(groot, 'DefaultFigureVisible', 'off');
 
 % initialize execution log and section timers
 run_timer = tic;
-started_at = datetime('now', 'Format', 'dd-MMM-yyyy HH:mm:ss');
+started_at = datetime('now', 'TimeZone', 'local', 'Format', 'dd-MMM-yyyy HH:mm:ss');
 section_names = {};
 section_times = [];
 active_section = '';
@@ -36,6 +36,10 @@ try
     if nargin < 8
         c = loadconfig();
     end
+    if ~isfield(c, 'time_zone')
+        c.time_zone = 'Europe/Copenhagen';
+    end
+    started_at.TimeZone = c.time_zone;
 
     % create output directories
     if ~isfolder(c.log_path), mkdir(c.log_path); end
@@ -218,7 +222,7 @@ end
         end
         emit(repmat('-', 1, 60));
         emit(sprintf('%-24s: %s', 'Total execution time', duration_text(toc(run_timer))));
-        emit(sprintf('%-24s: %s', 'Finished', char(datetime('now', 'Format', 'dd-MMM-yyyy HH:mm:ss'))));
+        emit(sprintf('%-24s: %s', 'Finished', char(datetime('now', 'TimeZone', c.time_zone, 'Format', 'dd-MMM-yyyy HH:mm:ss'))));
         emit(sprintf('%-24s: %s', 'Status', status));
         emit(banner_line);
     end

@@ -1,10 +1,15 @@
-function plotviewer(parent, files, iconPath)
+function plotviewer(parent, files, iconPath, time_zone)
 % Displays saved plots with previous and next navigation
 %
 % Inputs:
 %   parent   : MATLAB UI panel
 %   files    : cell array of plot file paths in display order
 %   iconPath : directory containing GUI icons
+%   time_zone: display time zone (optional)
+
+if nargin < 4
+    time_zone = 'Europe/Copenhagen';
+end
 
 % create viewer layout
 layout = uigridlayout(parent, [3 1], 'RowHeight', {'1x', 24, 34}, ...
@@ -37,7 +42,7 @@ end
         try
             plotImage.ImageSource = imread(files{figIndex});
             info = dir(files{figIndex});
-            counter.Text = sprintf('Plot %d of %d | File Updated: %s', figIndex, numPlots, info.date);
+            counter.Text = sprintf('Plot %d of %d | File Updated: %s', figIndex, numPlots, filetimestamp(info, time_zone));
         catch
             plotImage.ImageSource = '';
             counter.Text = sprintf('Plot %d of %d - Unavailable', figIndex, numPlots);

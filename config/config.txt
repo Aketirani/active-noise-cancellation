@@ -5,6 +5,9 @@
 %           paramName: paramValue
 %       Values are text or numbers. Blank lines and comments are ignored.
 
+% display timestamps in this time zone (daylight saving handled automatically)
+time_zone: 'Europe/Copenhagen'
+
 % set logs path and names
 log_path: 'logs/'
     log1: 'log_'
