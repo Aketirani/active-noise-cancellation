@@ -26,6 +26,31 @@ Active Noise Cancellation (ANC) reduces unwanted noise by generating an opposing
 - **Filtered adaptive:** FxLMS, FxNLMS and FxRLS.
 - **Benchmark:** Wiener filter.
 
+## 🌐 Interactive Demo
+
+Open the [Interactive Demo](https://aketirani.github.io/active-noise-cancellation/web/) to explore the seven noise cancellation algorithms directly in your browser without installing MATLAB.
+
+<table>
+  <thead>
+    <tr><th align="left">Mode</th><th align="left">Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Simulate Filters</td><td>Compare algorithm performance and convergence across simulated experiments</td></tr>
+    <tr><td>Optimize Parameters</td><td>Find the filter length and step size that minimize mean squared error (MSE)</td></tr>
+    <tr><td>Noise Reduction</td><td>Apply filters to noisy speech and compare audio signals, performance and spectrograms</td></tr>
+  </tbody>
+</table>
+
+Select a mode and adjust the experiment parameters:
+
+- **Simulate Filters:** Set the iterations, experiments and filter length, then click **Run Simulation**.
+- **Optimize Parameters:** Select an algorithm, configure the parameter combinations and click **Run Optimization**.
+- **Noise Reduction:** Select a speech sample and algorithm, adjust the noise intensity and filter parameters, and listen to the clean speech, noise only, noisy speech and filtered speech.
+
+Use the algorithm comparison tables and plots to evaluate the results. Higher signal-to-noise ratio (SNR) and noise reduction indicate better noise suppression, while lower MSE indicates lower residual error. Convergence plots show how the error develops over time.
+
+The demo uses the project's bundled signals and browser implementations of the MATLAB algorithms.
+
 ## 📦 Installation
 
 Install [MATLAB](https://www.mathworks.com/help/install/eg/install-mathworks-software.html) and Git. Tested with MATLAB R2025b and Signal Processing Toolbox.
@@ -53,6 +78,8 @@ clear classes
 The `!` prefix executes Git commands in MATLAB. If local plots or results block the pull, save them with `!git stash push -- plots/ results/` before retrying.
 
 ## 🚀 Execution
+
+### MATLAB GUI
 
 Open [run.m](run.m) in MATLAB and press **Run** to launch the GUI.
 
