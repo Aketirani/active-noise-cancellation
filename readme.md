@@ -98,10 +98,10 @@ active-noise-cancellation/
 
 | File | Description |
 | --- | --- |
-| `data/speech.mat` | Speech signal |
-| `data/noise.mat` | Noise signal |
-| `data/bpir.mat` | Primary path impulse response |
-| `data/rec.mat` | Bundled example recording |
+| [`data/speech.mat`](data/speech.mat) | Speech signal |
+| [`data/noise.mat`](data/noise.mat) | Noise signal |
+| [`data/bpir.mat`](data/bpir.mat) | Primary path impulse response |
+| [`data/rec.mat`](data/rec.mat) | Bundled example recording |
 | `data/recording.mat` | Personal recording, generated locally and ignored by Git |
 
 The noise reference should be uncorrelated with the speech signal.
