@@ -52,12 +52,10 @@ Open [run.m](run.m) in MATLAB and press **Run** to launch the GUI.
 
 ### Execution Modes
 
-| Mode | Description |
-| --- | --- |
-| Record Audio | Record speech using a microphone |
-| Simulate Filters | Compare filter performance |
-| Optimize Parameters | Find optimal filter parameters |
-| Noise Reduction | Reduce noise in speech or recorded audio |
+- **Record Audio:** Record speech using a microphone.
+- **Simulate Filters:** Compare filter performance.
+- **Optimize Parameters:** Find optimal filter parameters.
+- **Noise Reduction:** Reduce noise in speech or recorded audio.
 
 Select the desired modes and click **Run** to start or **Stop** to cancel.
 
