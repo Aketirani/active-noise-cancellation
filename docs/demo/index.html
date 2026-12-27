@@ -23,9 +23,9 @@
       <div class="sample-info"><span class="status-dot"></span><span id="status" role="status" aria-live="polite">Loading Signals…</span></div>
     </section>
     <nav class="mode-tabs" aria-label="Experiment Modes">
-      <button type="button" class="active" data-mode="noise" aria-pressed="true">Noise Reduction</button>
-      <button type="button" data-mode="simulation" aria-pressed="false">Simulation</button>
-      <button type="button" data-mode="optimization" aria-pressed="false">Optimization</button>
+      <button type="button" class="active" data-mode="simulation" aria-pressed="true">Simulate Filters</button>
+      <button type="button" data-mode="optimization" aria-pressed="false">Optimize Parameters</button>
+      <button type="button" data-mode="noise" aria-pressed="false">Noise Reduction</button>
     </nav>
     <section class="method card">
       <div>
@@ -38,7 +38,7 @@
         <p><strong>Convergence:</strong> How the residual error changes over time.</p>
       </div>
     </section>
-    <div class="layout" id="noise-panel">
+    <div class="layout" id="noise-panel" hidden>
       <aside class="card controls">
         <div class="card-head"><h2>Experiment</h2><button class="plain" id="reset" type="button">Reset</button></div>
         <div class="control"><label for="sample">Speech Sample</label><select id="sample"><option value="speech">Female Voice</option><option value="rec">Male Voice</option></select></div>
@@ -64,7 +64,7 @@
           <div class="transport"><button type="button" id="play" class="play" aria-label="Play Audio" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button><span class="time" id="elapsed">0:00</span><input id="seek" type="range" min="0" max="4" step=".01" value="0" aria-label="Seek Audio" disabled><span class="time" id="duration">0:04</span><audio id="audio" preload="metadata"></audio></div>
         </section>
         <div class="analysis-grid">
-          <section class="card comparison"><div class="card-head"><div><h2>Algorithm Comparison</h2><p>Residual MSE · Lower Is Better</p></div><span class="pill">7 Filters</span></div><div id="ranking" class="ranking" aria-live="polite"></div><p class="hint ranking-note">Select an algorithm to inspect its output and convergence.</p></section>
+          <section class="card comparison"><div class="card-head"><div><h2>Algorithm Comparison</h2><p>Residual MSE · Lower Is Better</p></div><select id="noise-sort" aria-label="Sort Algorithm Comparison"><option value="default">Algorithm Order</option><option value="asc">MSE: Low to High</option><option value="desc">MSE: High to Low</option></select></div><div id="ranking" class="ranking" aria-live="polite"></div><p class="hint ranking-note">Select an algorithm to inspect its output and convergence.</p></section>
           <section class="card convergence"><div class="card-head"><div><h2>Noisy Speech Convergence</h2><p>Residual Noise Error</p></div><span class="pill" id="chart-method">FxRLS</span></div><div class="chart-legend" id="noise-conv-legend"></div><div class="chart-frame"><canvas id="chart" role="img" aria-label="Residual noise amplitude over time"></canvas></div><div class="chart-foot"><span>Residual MSE</span><strong id="mse">—</strong></div></section>
         </div>
         <section class="card plot-card">
@@ -84,7 +84,7 @@
         </section>
       </section>
     </div>
-    <div class="layout" id="simulation-panel" hidden>
+    <div class="layout" id="simulation-panel">
       <aside class="card controls">
         <div class="card-head"><h2>Simulation</h2><button class="plain" id="sim-reset" type="button">Reset</button></div>
         <div class="control"><label for="sim-iterations">Iterations</label><input id="sim-iterations" type="number" min="100" max="10000" step="100" value="2000"></div>
@@ -102,7 +102,7 @@
           <div class="card metric"><span>Experiments</span><strong id="sim-count">—</strong><small id="sim-duration">Not Run</small></div>
         </div>
         <div class="analysis-grid">
-          <section class="card comparison"><div class="card-head"><div><h2>Algorithm Comparison</h2><p>Final 100 Iterations · Lower Is Better</p></div></div><div class="ranking" id="sim-ranking"><p class="hint">Run a simulation to compare the seven algorithms.</p></div></section>
+          <section class="card comparison"><div class="card-head"><div><h2>Algorithm Comparison</h2><p>Final 100 Iterations · Lower Is Better</p></div><select id="sim-sort" aria-label="Sort Algorithm Comparison"><option value="default">Algorithm Order</option><option value="asc">MSE: Low to High</option><option value="desc">MSE: High to Low</option></select></div><div class="ranking" id="sim-ranking"><p class="hint">Run a simulation to compare the seven algorithms.</p></div></section>
           <section class="card plot-card"><div class="card-head"><div><h2>Simulation Convergence</h2><p>Residual Error · Last Experiment</p></div></div><div class="chart-legend" id="sim-conv-legend"></div><div class="chart-frame"><canvas id="sim-convergence" role="img" aria-label="Residual errors from the final simulation trial"></canvas></div></section>
         </div>
         <section class="card plot-card"><div class="card-head"><div><h2>Simulation Performance</h2><p>Average MSE Across Experiments (dB)</p></div></div><div class="chart-legend" id="sim-legend"></div><div class="chart-frame wide-chart"><canvas id="sim-performance" role="img" aria-label="Average MSE across all experiments"></canvas></div></section>
