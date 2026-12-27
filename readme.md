@@ -63,7 +63,7 @@ Launch the [Interactive Demo](https://aketirani.github.io/active-noise-cancellat
 
 ### MATLAB GUI
 
-Open the project in MATLAB or [MATLAB Online](https://matlab.mathworks.com/open/github/v1?repo=Aketirani/active-noise-cancellation&amp;file=run.m) and execute [run.m](run.m) to launch the GUI.
+Open the project in MATLAB Desktop or [MATLAB Online](https://matlab.mathworks.com/open/github/v1?repo=Aketirani/active-noise-cancellation&amp;file=run.m) and execute [run.m](run.m) to launch the GUI.
 
 ## 📂 Structure
 
