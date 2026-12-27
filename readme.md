@@ -12,6 +12,10 @@
   <img src="assets/anc.gif" alt="Active noise cancellation animation" width="400" height="250" />
 </p>
 
+<p align="center">
+  <a href="https://matlab.mathworks.com/open/github/v1?repo=Aketirani/active-noise-cancellation&amp;file=run.m"><img src="https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg" alt="Open in MATLAB Online" /></a>
+</p>
+
 ## 🔍 Overview
 
 Active Noise Cancellation (ANC) reduces unwanted noise by generating an opposing signal. This project compares seven filters using simulations and noisy speech:
