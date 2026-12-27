@@ -1,11 +1,13 @@
-<h1 align="center">🔇 Active Noise Cancellation Using Filtered Adaptive Algorithms</h1>
+<h1 align="center">🔇 Active Noise Cancellation</h1>
 
 <p align="center">
-  MATLAB project for active noise cancellation, adaptive filtering and digital signal processing (DSP), comparing seven filters on simulated signals and noisy speech.
+  Exploring active noise cancellation through adaptive filtering, signal simulation and speech enhancement.
 </p>
 
 <p align="center">
-  <strong>MATLAB · Signal Processing · Adaptive Filtering</strong>
+  <img src="https://img.shields.io/badge/MATLAB-0076A8" alt="MATLAB" />
+  <img src="https://img.shields.io/badge/Signal%20Processing-0076A8" alt="Signal Processing" />
+  <img src="https://img.shields.io/badge/Adaptive%20Filtering-0076A8" alt="Adaptive Filtering" />
 </p>
 
 <p align="center">
