@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Experiment with seven active noise cancellation algorithms, hear filtered speech, and compare live performance.">
   <title>Active Noise Cancellation | Interactive Demo</title>
-  <link rel="stylesheet" href="style.css?v=4">
-  <script type="module" src="app.js?v=4"></script>
+  <link rel="stylesheet" href="style.css?v=5">
+  <script type="module" src="app.js?v=5"></script>
 </head>
 <body>
   <header class="topbar"><div class="top-inner">
@@ -42,7 +42,7 @@
       <aside class="card controls">
         <div class="card-head"><h2>Experiment</h2><button class="plain" id="reset" type="button">Reset</button></div>
         <div class="control"><label for="sample">Speech Sample</label><select id="sample"><option value="speech">Female Voice</option><option value="rec">Male Voice</option></select></div>
-        <div class="control"><label for="algorithm">Algorithm</label><select id="algorithm"><option>Wiener</option><option>LMS</option><option>NLMS</option><option>RLS</option><option>FxLMS</option><option>FxNLMS</option><option selected>FxRLS</option></select></div>
+        <div class="control"><label for="algorithm">Algorithm</label><select id="algorithm"><option selected>Wiener</option><option>LMS</option><option>NLMS</option><option>RLS</option><option>FxLMS</option><option>FxNLMS</option><option>FxRLS</option></select></div>
         <div class="control"><label for="noise">Noise Intensity <output id="noise-value">100%</output></label><input id="noise" type="range" min="25" max="150" step="5" value="100"><div class="scale"><span>25%</span><span>150%</span></div></div>
         <div class="control"><label for="length">Filter Length <output id="length-value">10</output></label><input id="length" type="range" min="4" max="24" step="2" value="10"><div class="scale"><span>4 taps</span><span>24 taps</span></div></div>
         <div class="control" id="parameter-control"><label for="parameter"><span id="parameter-label">Forgetting Factor</span><output id="parameter-value">0.997</output></label><input id="parameter" type="range" min=".99" max=".999" step=".001" value=".997"><div class="scale"><span id="parameter-min">0.990</span><span id="parameter-max">0.999</span></div></div>
@@ -52,7 +52,7 @@
       <section class="workspace" aria-label="Experiment results">
         <div class="metrics" aria-label="Performance metrics">
           <div class="card metric"><span>Input SNR</span><strong id="input-snr">—</strong><small>Before Filtering</small></div>
-          <div class="card metric"><span>Output SNR</span><strong id="output-snr">—</strong><small id="metric-method">FxRLS</small></div>
+          <div class="card metric"><span>Output SNR</span><strong id="output-snr">—</strong><small id="metric-method">Wiener</small></div>
           <div class="card metric"><span>Noise Reduction</span><strong id="reduction" class="accent">—</strong><small>Residual Noise Power</small></div>
         </div>
         <section class="card playback">
@@ -66,14 +66,14 @@
         
           <section class="card comparison"><div class="card-head"><div><h2>Algorithm Comparison</h2><p>Residual MSE · Lower Is Better</p></div><div class="sort-actions"><button type="button" class="sort-arrow" id="noise-sort-reset" title="Reset Algorithm Order" aria-label="Reset Algorithm Order">↶</button><button type="button" class="sort-arrow" id="noise-sort" data-order="default" aria-label="Sort MSE Low to High" title="Sort MSE Low to High">↕</button></div></div><div id="ranking" class="ranking" aria-live="polite"></div><p class="hint ranking-note">Select an algorithm to inspect its output and convergence.</p></section>
         
-          <section class="card plot-card"><div class="card-head"><div><h2>Noisy Speech Convergence</h2><p>Residual Noise Error</p></div><span class="pill" id="chart-method">FxRLS</span></div><div class="chart-legend" id="noise-conv-legend"></div><div class="chart-frame"><canvas id="chart" role="img" aria-label="Residual noise amplitude over time"></canvas></div><div class="chart-foot"><span>Residual MSE</span><strong id="mse">—</strong></div></section>
+          <section class="card plot-card"><div class="card-head"><div><h2>Noisy Speech Convergence</h2><p>Residual Noise Error</p></div><span class="pill" id="chart-method">Wiener</span></div><div class="chart-legend" id="noise-conv-legend"></div><div class="chart-frame"><canvas id="chart" role="img" aria-label="Residual noise amplitude over time"></canvas></div><div class="chart-foot"><span>Residual MSE</span><strong id="mse">—</strong></div></section>
         <section class="card plot-card">
           <div class="card-head"><div><h2>Noisy Speech Performance</h2><p>100-Sample Moving MSE (dB)</p></div></div>
           <div class="chart-legend" id="noise-legend"></div>
           <div class="chart-frame wide-chart"><canvas id="noise-performance" role="img" aria-label="Moving residual MSE for all seven filters"></canvas></div>
         </section>
         <section class="card plot-card">
-          <div class="card-head"><div><h2>Noisy Speech Comparisons</h2><p>Time–Frequency Magnitude · Shared 80 dB Scale</p></div><span class="pill" id="spec-method">FxRLS</span></div>
+          <div class="card-head"><div><h2>Noisy Speech Comparisons</h2><p>Time–Frequency Magnitude · Shared 80 dB Scale</p></div><span class="pill" id="spec-method">Wiener</span></div>
           <div class="spectrogram-grid">
             <div><h3>Clean Speech</h3><div class="heat-frame"><canvas id="spec-clean" role="img" aria-label="Clean speech spectrogram"></canvas></div></div>
             <div><h3>Noise Only</h3><div class="heat-frame"><canvas id="spec-noise" role="img" aria-label="Noise spectrogram"></canvas></div></div>
