@@ -13,7 +13,6 @@
 </p>
 
 <p align="center">
-  <a href="https://aketirani.github.io/active-noise-cancellation/web/"><img src="https://img.shields.io/badge/Interactive%20Demo-2763C5" alt="Try Interactive Demo" /></a>
   <a href="https://matlab.mathworks.com/open/github/v1?repo=Aketirani/active-noise-cancellation&amp;file=run.m"><img src="https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg" alt="Open in MATLAB Online" /></a>
   <a href="https://se.mathworks.com/matlabcentral/fileexchange/185639-active-noise-cancellation-using-filtered-adaptive-algorithms"><img src="https://www.mathworks.com/matlabcentral/images/matlab-file-exchange.svg" alt="View on MATLAB File Exchange" /></a>
 </p>
