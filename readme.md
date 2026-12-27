@@ -96,23 +96,21 @@ active-noise-cancellation/
     <tr><th align="left">File</th><th align="left">Description</th></tr>
   </thead>
   <tbody>
-    <tr><td><a href="data/speech.mat"><code>data/speech.mat</code></a></td><td>Generated clean speech signal</td></tr>
+    <tr><td><a href="data/speech.mat"><code>data/speech.mat</code></a></td><td>Generated clean speech signal (8 kHz)</td></tr>
   </tbody>
   <tbody>
-    <tr><td><a href="data/noise.mat"><code>data/noise.mat</code></a></td><td>Noise signal</td></tr>
+    <tr><td><a href="data/noise.mat"><code>data/noise.mat</code></a></td><td>Seeded Gaussian noise (8 kHz)</td></tr>
   </tbody>
   <tbody>
-    <tr><td><a href="data/bpir.mat"><code>data/bpir.mat</code></a></td><td>Primary path impulse response</td></tr>
+    <tr><td><a href="data/bpir.mat"><code>data/bpir.mat</code></a></td><td>Designed FIR primary path impulse response (8 kHz)</td></tr>
   </tbody>
   <tbody>
-    <tr><td><a href="data/rec.mat"><code>data/rec.mat</code></a></td><td>Generated example recording</td></tr>
+    <tr><td><a href="data/rec.mat"><code>data/rec.mat</code></a></td><td>Generated example recording (8 kHz)</td></tr>
   </tbody>
   <tbody>
     <tr><td><code>data/recording.mat</code></td><td>Personal recording, generated locally and ignored by Git</td></tr>
   </tbody>
 </table>
-
-The bundled signals use an 8 kHz sampling rate. The speech and example recording are generated voices, the noise is seeded Gaussian noise, and the primary path is a designed FIR filter.
 
 See [Dataset Details](docs/dataset.md) for generation parameters and benchmark comparisons.
 
