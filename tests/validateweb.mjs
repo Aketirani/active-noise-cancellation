@@ -82,3 +82,16 @@ test('spectrogram locates a 1 kHz sinusoid in the correct FFT bin',()=>{
   assert.equal(spec.frames,1);assert.equal(spec.bins,129);
   assert.equal(spec.values.indexOf(Math.max(...spec.values)),32);
 });
+
+
+test('comparison sorting preserves default order and puts unstable filters last',async()=>{
+  const source=await readFile(new URL('../docs/demo/app.js',import.meta.url),'utf8');
+  const code=source.slice(source.indexOf('function rankOrder('),source.indexOf('\nfunction ranking('));
+  const rankOrder=new Function('METHODS',code+';return rankOrder;')(METHODS);
+  const results=Object.fromEntries(METHODS.map((name,i)=>[name,{mse:7-i}]));
+  results.RLS.error='Unstable';
+  assert.deepEqual(rankOrder(results,'default'),METHODS);
+  assert.deepEqual(rankOrder(results,'asc'),['FxRLS','FxNLMS','FxLMS','NLMS','LMS','Wiener','RLS']);
+  assert.deepEqual(rankOrder(results,'desc'),['Wiener','LMS','NLMS','FxLMS','FxNLMS','FxRLS','RLS']);
+  assert.deepEqual(rankOrder(results,'default'),METHODS);
+});
