@@ -4,7 +4,7 @@ import { COLORS, legend, lineChart, spectrogram, heatmap } from './charts.js';
 const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(['sample','algorithm','noise','length','parameter','parameter-label','parameter-value','parameter-min','parameter-max','parameter-control','noise-value','length-value','reset','status','error','input-snr','output-snr','metric-method','reduction','mse','chart-method','ranking','wave','chart','playback-state','play','seek','elapsed','duration','audio'].map(id=>[id,$(id)]));
 const settings={length:10,noise:1,parameters:{...DEFAULTS}};
-let mode='noise', noiseStatus={text:'Loading Signals…',pending:true}, stfts=null;
+let mode='simulation', noiseStatus={text:'Loading Signals…',pending:true}, stfts=null;
 let output=null, algorithm='FxRLS', signal='filtered', request=0, busy=false, timer, url, currentSamples=null, lastTime=0;
 const worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});
 const db=v=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(2)+' dB':'—';
@@ -49,15 +49,19 @@ function render(){
   ui['output-snr'].textContent=result.error?'—':db(result.snr);ui.reduction.textContent=result.error?'—':db(result.reduction);
   ui['metric-method'].textContent=algorithm;ui['chart-method'].textContent=algorithm;ui.mse.textContent=result.error?'—':fmt(result.mse);
   showError(result.error);
+  renderNoiseRanking();
+  prepareSpectrograms();drawNoisePlots();selectSignal();
+}
+function renderNoiseRanking(){
+  if(!output)return;
   const max=Math.max(...METHODS.map(m=>output.results[m].mse||0));
-  const order=METHODS;
+  const order=rankOrder(output.results,$('noise-sort').value);
   ui.ranking.replaceChildren(...order.map(name=>{
     const r=output.results[name],button=document.createElement('button');button.type='button';button.className='rank-row'+(name===algorithm?' selected':'');button.setAttribute('aria-pressed',String(name===algorithm));button.setAttribute('aria-label',name+' residual MSE '+(r.error?'unstable':fmt(r.mse)));
     const label=document.createElement('span');label.className='rank-name';label.textContent=name;
     const track=document.createElement('span');track.className='rank-track';const bar=document.createElement('span');bar.className='rank-bar';bar.style.display='block';bar.style.width=(r.error?0:Math.max(1,100*r.mse/max))+'%';track.append(bar);
     const value=document.createElement('span');value.className='rank-mse';value.textContent=r.error?'Unstable':fmt(r.mse);button.append(label,track,value);button.addEventListener('click',()=>choose(name));return button;
   }));
-  prepareSpectrograms();drawNoisePlots();selectSignal();
 }
 function selectSignal(){
   for(const button of document.querySelectorAll('[data-signal]')){const active=button.dataset.signal===signal;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));}
@@ -179,9 +183,18 @@ function runAnalysis(name){
   localWorker.onerror=()=>{localWorker.terminate();s.worker=null;$(p+'-progress').hidden=true;updateAnalysisStatus(name,'Experiment Unavailable');showAnalysisError(name,'Could not start the analysis worker.');};
   localWorker.postMessage({id:1,mode:name,settings});
 }
-function ranking(results,selected,onSelect){
+function rankOrder(results,order){
+  if(order==='default')return METHODS;
+  const valid=name=>!results[name].error&&Number.isFinite(results[name].mse);
+  return [...METHODS].sort((a,b)=>{
+    if(valid(a)!==valid(b))return valid(a)?-1:1;
+    if(!valid(a))return 0;
+    return (order==='asc'?1:-1)*(results[a].mse-results[b].mse);
+  });
+}
+function ranking(results,selected,onSelect,order){
   const max=Math.max(...METHODS.map(m=>results[m].mse||0));
-  return METHODS.map(name=>{
+  return rankOrder(results,order).map(name=>{
     const r=results[name],button=document.createElement('button');button.type='button';button.className='rank-row'+(selected===name?' selected':'');button.setAttribute('aria-pressed',String(selected===name));
     const label=document.createElement('span');label.className='rank-name';label.textContent=name;
     const track=document.createElement('span');track.className='rank-track';const bar=document.createElement('span');bar.className='rank-bar';bar.style.display='block';bar.style.width=(r.error?0:Math.max(1,100*r.mse/max))+'%';track.append(bar);
@@ -203,7 +216,7 @@ function renderAnalysis(name){
   drawAnalysis(name);
 }
 function renderSimulationRanking(){
-  const s=state.simulation;$('sim-ranking').replaceChildren(...ranking(s.output.results,s.selected,name=>{s.selected=name;renderSimulationRanking();drawAnalysis('simulation');}));
+  const s=state.simulation;$('sim-ranking').replaceChildren(...ranking(s.output.results,s.selected,name=>{s.selected=name;renderSimulationRanking();drawAnalysis('simulation');},$('sim-sort').value));
 }
 function renderOptimizationTable(o){
   const table=document.createElement('table');table.className='result-table';
@@ -249,4 +262,6 @@ for(const name of ['simulation','optimization']){
 for(const id of ['opt-algorithm','opt-lengths','opt-steps'])$(id).addEventListener('input',refreshOpt);
 const observer=new ResizeObserver(()=>{if(mode==='noise'){drawWave();drawNoisePlots();}else drawAnalysis(mode);});
 for(const el of document.querySelectorAll('.workspace'))observer.observe(el);
-refreshOpt();controls();requestRun();
+$('noise-sort').addEventListener('change',renderNoiseRanking);
+$('sim-sort').addEventListener('change',()=>{if(state.simulation.output)renderSimulationRanking();});
+refreshOpt();controls();changeMode('simulation');requestRun();
