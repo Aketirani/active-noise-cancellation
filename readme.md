@@ -1,11 +1,13 @@
-<h1 align="center">🔇 Active Noise Cancellation Using Filtered Adaptive Algorithms</h1>
+<h1 align="center">🔇 Active Noise Cancellation</h1>
 
 <p align="center">
-  MATLAB project for active noise cancellation, adaptive filtering and digital signal processing (DSP), comparing seven filters on simulated signals and noisy speech.
+  Exploring active noise cancellation through adaptive filtering, signal simulation and speech enhancement.
 </p>
 
 <p align="center">
-  <strong>MATLAB · Signal Processing · Adaptive Filtering</strong>
+  <img src="https://img.shields.io/badge/MATLAB-0076A8" alt="MATLAB" />
+  <img src="https://img.shields.io/badge/Signal%20Processing-0076A8" alt="Signal Processing" />
+  <img src="https://img.shields.io/badge/Adaptive%20Filtering-0076A8" alt="Adaptive Filtering" />
 </p>
 
 <p align="center">
@@ -13,8 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="https://aketirani.github.io/active-noise-cancellation/docs/demo/"><img src="https://img.shields.io/badge/Interactive%20Demo-2763C5" alt="Try Interactive Demo" /></a>
-  <a href="https://matlab.mathworks.com/open/github/v1?repo=Aketirani/active-noise-cancellation&amp;file=run.m"><img src="https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg" alt="Open in MATLAB Online" /></a>
+  <a href="https://matlab.mathworks.com/open/github/v1?repo=Aketirani/active-noise-cancellation&amp;file=run.m"><img src="https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg" alt="MATLAB Online" /></a>
   <a href="https://se.mathworks.com/matlabcentral/fileexchange/185639-active-noise-cancellation-using-filtered-adaptive-algorithms"><img src="https://www.mathworks.com/matlabcentral/images/matlab-file-exchange.svg" alt="View on MATLAB File Exchange" /></a>
 </p>
 
@@ -28,7 +29,7 @@ Active Noise Cancellation (ANC) reduces unwanted noise by generating an opposing
 
 ## 📦 Installation
 
-Install [MATLAB](https://www.mathworks.com/help/install/eg/install-mathworks-software.html) and Git. Tested with MATLAB R2025b and Signal Processing Toolbox.
+For the MATLAB GUI, install [MATLAB](https://www.mathworks.com/help/install/eg/install-mathworks-software.html) and Git. Tested with MATLAB R2025b and Signal Processing Toolbox.
 
 ### Clone Repository
 
@@ -50,62 +51,29 @@ Close the GUI and run from the project directory:
 clear classes
 ```
 
-The `!` prefix executes Git commands in MATLAB. If local plots or results block the pull, save them with `!git stash push -- plots/ results/` before retrying.
+The `!` prefix executes Git commands in MATLAB.
 
 ## 🚀 Execution
 
-Open [run.m](run.m) in MATLAB and press **Run** to launch the GUI.
+The project can be run directly in a web browser or through the MATLAB GUI.
 
-### Execution Modes
+### Interactive Demo
 
-<table>
-  <thead>
-    <tr><th align="left">Mode</th><th align="left">Description</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>Record Audio</td><td>Record speech using a microphone</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td>Simulate Filters</td><td>Compare filter performance</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td>Optimize Parameters</td><td>Find optimal filter parameters</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td>Noise Reduction</td><td>Reduce noise in speech or recorded audio</td></tr>
-  </tbody>
-</table>
+Launch the [Interactive Demo](https://aketirani.github.io/active-noise-cancellation/web/) to simulate filters, optimize parameters and explore noise reduction.
 
-Select the desired modes and click **Run** to start or **Stop** to cancel.
+### MATLAB GUI
 
-### Project Resources
-
-<table>
-  <thead>
-    <tr><th align="left">Resource</th><th align="left">Description</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>Data</td><td>View dataset descriptions</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td>Parameters</td><td>View and modify parameters</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td>Results</td><td>View experiment results</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td>Plots</td><td>View generated plots</td></tr>
-  </tbody>
-</table>
+Open the project in MATLAB or [MATLAB Online](https://matlab.mathworks.com/open/github/v1?repo=Aketirani/active-noise-cancellation&amp;file=run.m) and execute [run.m](run.m) to launch the GUI.
 
 ## 📂 Structure
 
 ```text
 active-noise-cancellation/
+├── .github/                 # GitHub Actions workflows
 ├── assets/                  # Images, icons, diagrams and flowchart source
 ├── config/                  # Configuration
 ├── data/                    # MATLAB signal data
-├── docs/                    # Mathematical documentation and web demo
+├── docs/                    # Mathematical documentation
 ├── logs/                    # Execution logs (generated at runtime)
 ├── plots/                   # Generated plots
 ├── results/                 # Experiment results
@@ -116,10 +84,9 @@ active-noise-cancellation/
 │   ├── anc.m                # ANC pipeline
 │   └── gui.m                # Graphical user interface
 ├── tests/                   # Independent filter validation
+├── web/                     # Interactive browser application
 ├── .gitattributes           # Git file attributes
 ├── .gitignore               # Git ignore rules
-├── .nojekyll                # Serve static GitHub Pages files
-├── index.html               # Web demo entry point
 ├── license.md               # Source code license
 ├── readme.md                # Project documentation
 └── run.m                    # Main MATLAB script
@@ -132,27 +99,23 @@ active-noise-cancellation/
     <tr><th align="left">File</th><th align="left">Description</th></tr>
   </thead>
   <tbody>
-    <tr><td><a href="data/speech.mat"><code>data/speech.mat</code></a></td><td>AI-generated clean speech signal</td></tr>
+    <tr><td><a href="data/speech.mat"><code>data/speech.mat</code></a></td><td>Generated clean speech signal</td></tr>
   </tbody>
   <tbody>
-    <tr><td><a href="data/noise.mat"><code>data/noise.mat</code></a></td><td>Noise signal</td></tr>
+    <tr><td><a href="data/noise.mat"><code>data/noise.mat</code></a></td><td>Seeded Gaussian noise</td></tr>
   </tbody>
   <tbody>
-    <tr><td><a href="data/bpir.mat"><code>data/bpir.mat</code></a></td><td>Primary path impulse response</td></tr>
+    <tr><td><a href="data/bpir.mat"><code>data/bpir.mat</code></a></td><td>Designed FIR primary path impulse response</td></tr>
   </tbody>
   <tbody>
-    <tr><td><a href="data/rec.mat"><code>data/rec.mat</code></a></td><td>AI-generated example recording</td></tr>
+    <tr><td><a href="data/rec.mat"><code>data/rec.mat</code></a></td><td>Generated example recording</td></tr>
   </tbody>
   <tbody>
-    <tr><td><code>data/recording.mat</code></td><td>Personal recording, generated locally and ignored by Git</td></tr>
+    <tr><td><code>data/recording.mat</code></td><td>Personal recording</td></tr>
   </tbody>
 </table>
 
-The bundled signals use an 8 kHz sampling rate. The speech and example recording are generated voices, the noise is seeded Gaussian noise, and the primary path is a designed FIR filter.
-
-See [Dataset Details](docs/dataset.md) for generation parameters and benchmark comparisons.
-
-**Audio examples:** [Clean speech](data/previews/speech.wav) · [Noisy speech](data/previews/noisy_speech.wav) · [Filtered speech](data/previews/filtered_speech.wav) · [Example recording](data/previews/rec.wav) · [Noise](data/previews/noise.wav) · [Primary path](data/previews/bpir.wav)
+See [Dataset Details](docs/dataset.md) for generation parameters.
 
 ## 🧠 Methodology
 
@@ -181,8 +144,6 @@ Filtered-X algorithms account for the secondary path during adaptation. In this 
 </p>
 
 ## 📈 Results
-
-The MATLAB results below use the regenerated dataset. See [Dataset Benchmark](docs/dataset.md#benchmark) for the before-and-after comparison.
 
 <table>
   <thead>
@@ -240,12 +201,8 @@ The MATLAB results below use the regenerated dataset. See [Dataset Benchmark](do
 
 ## 💡 Conclusion
 
-FxNLMS achieves the lowest simulation error, while FxRLS delivers the best noise reduction on speech. The optimal LMS filter length is 14 with a step size of 0.07.
+The choice of adaptive algorithm depends on the desired outcome and parameter selection. Filtered adaptive algorithms achieve lower error floors but converge more slowly than non-filtered adaptive algorithms.
 
 ## 💬 Discussions
 
 Visit [GitHub Discussions](https://github.com/Aketirani/active-noise-cancellation/discussions) to ask questions, share results or suggest improvements.
-
-## 📄 License
-
-The original MATLAB source code is available under the [BSD 3-Clause License](license.md). Data, audio previews, images and other non-code assets are not covered by this license unless explicitly stated; third-party material remains subject to its own terms.

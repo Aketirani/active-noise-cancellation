@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { readMat, experiment, fir, adaptive, METHODS, DEFAULTS } from '../docs/demo/filters.js';
+import { readMat, experiment, fir, adaptive, METHODS, DEFAULTS } from '../web/filters.js';
 const load=async name=>{
   const data=await readFile(new URL('../data/'+name+'.mat',import.meta.url));
   return readMat(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength));
@@ -45,8 +45,8 @@ test('alternate sample and adjustable parameters change measurements',()=>{
   for(const method of METHODS)assert.ok(Number.isFinite(b.results[method].mse),method);
 });
 
-import { simulation, optimization } from '../docs/demo/analysis.js';
-import { spectrogram } from '../docs/demo/charts.js';
+import { simulation, optimization } from '../web/analysis.js';
+import { spectrogram } from '../web/charts.js';
 
 test('full MATLAB-default simulation computes all seven methods and final 100 iterations',()=>{
   let progress=[];
@@ -85,7 +85,7 @@ test('spectrogram locates a 1 kHz sinusoid in the correct FFT bin',()=>{
 
 
 test('comparison sorting preserves default order and puts unstable filters last',async()=>{
-  const source=await readFile(new URL('../docs/demo/app.js',import.meta.url),'utf8');
+  const source=await readFile(new URL('../web/app.js',import.meta.url),'utf8');
   const code=source.slice(source.indexOf('function rankOrder('),source.indexOf('\nfunction ranking('));
   const rankOrder=new Function('METHODS',code+';return rankOrder;')(METHODS);
   const results=Object.fromEntries(METHODS.map((name,i)=>[name,{mse:7-i}]));

@@ -3,7 +3,7 @@ import { simulation, optimization } from './analysis.js';
 const data = {};
 async function load(name) {
   if (!data[name]) {
-    const response = await fetch('../../data/' + name + '.mat');
+    const response = await fetch('../data/' + name + '.mat');
     if (!response.ok) throw Error('Could not load ' + name + '.mat (' + response.status + ').');
     data[name] = await readMat(await response.arrayBuffer());
   }

@@ -1,0 +1,43 @@
+name: Deploy Interactive Demo
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/validateweb.mjs
+      - name: Prepare website
+        run: |
+          mkdir -p _site/data
+          cp -r web _site/web
+          cp data/{speech,rec,noise,bpir}.mat _site/data/
+          printf '%s\n' '<meta http-equiv="refresh" content="0; url=web/">' > _site/index.html
+          mkdir -p _site/docs/demo
+          printf '%s\n' '<meta http-equiv="refresh" content="0; url=../../web/">' > _site/docs/demo/index.html
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: _site
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
