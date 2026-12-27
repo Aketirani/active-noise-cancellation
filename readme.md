@@ -116,6 +116,7 @@ active-noise-cancellation/
 ├── tests/                   # Independent filter validation
 ├── .gitattributes           # Git file attributes
 ├── .gitignore               # Git ignore rules
+├── LICENSE                  # Source code license
 ├── readme.md                # Project documentation
 └── run.m                    # Main MATLAB script
 ```
@@ -240,3 +241,7 @@ FxNLMS achieves the lowest simulation error, while FxRLS delivers the best noise
 ## 💬 Discussions
 
 Visit [GitHub Discussions](https://github.com/Aketirani/active-noise-cancellation/discussions) to ask questions, share results or suggest improvements.
+
+## 📄 License
+
+The original MATLAB source code is available under the [BSD 3-Clause License](LICENSE). Data, audio previews, images and other non-code assets are not covered by this license unless explicitly stated; third-party material remains subject to its own terms.
