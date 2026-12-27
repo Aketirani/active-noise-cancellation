@@ -116,7 +116,7 @@ active-noise-cancellation/
 ├── tests/                   # Independent filter validation
 ├── .gitattributes           # Git file attributes
 ├── .gitignore               # Git ignore rules
-├── LICENSE                  # Source code license
+├── license.md               # Source code license
 ├── readme.md                # Project documentation
 └── run.m                    # Main MATLAB script
 ```
@@ -244,4 +244,4 @@ Visit [GitHub Discussions](https://github.com/Aketirani/active-noise-cancellatio
 
 ## 📄 License
 
-The original MATLAB source code is available under the [BSD 3-Clause License](LICENSE). Data, audio previews, images and other non-code assets are not covered by this license unless explicitly stated; third-party material remains subject to its own terms.
+The original MATLAB source code is available under the [BSD 3-Clause License](license.md). Data, audio previews, images and other non-code assets are not covered by this license unless explicitly stated; third-party material remains subject to its own terms.
