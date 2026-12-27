@@ -141,7 +141,7 @@ function changeMode(name){
   $('guide-text').textContent=guides[name][0];
   $('guide-metrics').replaceChildren(...guides[name][1].map(text=>{const p=document.createElement('p'),strong=document.createElement('strong'),at=text.indexOf(':');strong.textContent=text.slice(0,at+1);p.append(strong,document.createTextNode(text.slice(at+1)));return p;}));
   if(name==='noise'){displayStatus(noiseStatus.text,noiseStatus.pending);if(!request)requestRun();else{drawWave();drawNoisePlots();}}
-  else{displayStatus(state[name].status,state[name].running);drawAnalysis(name);}
+  else{displayStatus(state[name].status,state[name].running);drawAnalysis(name);if(!state[name].initialized){state[name].initialized=true;runAnalysis(name);}}
 }
 for(const button of document.querySelectorAll('[data-mode]'))button.addEventListener('click',()=>changeMode(button.dataset.mode));
 function updateAnalysisStatus(name,status,running=false){
