@@ -100,8 +100,11 @@ for iL = 1:length(L_vec)
             candidate = mean(errors/Nexp);
             if isfinite(candidate), mse_mat(iL,iMu) = candidate; end
         end
-        progress(sprintf('Parameter Combinations Completed: %d/%d', ...
-            (iL-1)*length(mu_vec)+iMu, numel(mse_mat)));
+        completed = (iL-1)*length(mu_vec)+iMu;
+        total = numel(mse_mat);
+        if floor(5*completed/total) > floor(5*(completed-1)/total)
+            progress(sprintf('Progress: %3d%% (%d/%d)', floor(100*completed/total), completed, total));
+        end
     end
 end
 
