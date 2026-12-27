@@ -146,6 +146,8 @@ Filtered-X algorithms account for the secondary path during adaptation. In this 
   <img src="plots/NoisySpeechComparisons.png" alt="Noisy speech and noise-reduced signal comparisons" width="750" height="600" />
 </p>
 
+**Additional plots:** [Simulation Convergence](plots/SimulationConvergence.png) · [Noisy Speech Convergence](plots/NoisySpeechConvergence.png) · [Noisy Speech Performance](plots/NoisySpeechPerformance.png) · [Optimal Parameters](plots/OptimalParameters.png)
+
 ## 💡 Conclusion
 
 The choice of adaptive algorithm depends on the desired outcome and parameter selection. Filtered adaptive algorithms achieve lower error floors but converge more slowly than non-filtered adaptive algorithms.
