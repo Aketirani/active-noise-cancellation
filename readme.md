@@ -61,50 +61,6 @@ Open the [Interactive Demo](https://aketirani.github.io/active-noise-cancellatio
 
 Open [run.m](run.m) in MATLAB and press **Run** to launch the GUI.
 
-### Execution Modes
-
-<table>
-  <thead>
-    <tr><th align="left">Mode</th><th align="left">Description</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>Record Audio</td><td>Record speech using a microphone (MATLAB only)</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td>Simulate Filters</td><td>Compare filter performance</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td>Optimize Parameters</td><td>Find optimal filter parameters</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td>Noise Reduction</td><td>Reduce noise in speech or recorded audio</td></tr>
-  </tbody>
-</table>
-
-In MATLAB, select the desired modes and click **Run** to start or **Stop** to cancel.
-
-### Project Resources
-
-The following resources are available in the MATLAB GUI.
-
-<table>
-  <thead>
-    <tr><th align="left">Resource</th><th align="left">Description</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>Data</td><td>View dataset descriptions</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td>Parameters</td><td>View and modify parameters</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td>Results</td><td>View experiment results</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td>Plots</td><td>View generated plots</td></tr>
-  </tbody>
-</table>
-
 ## 📂 Structure
 
 ```text
