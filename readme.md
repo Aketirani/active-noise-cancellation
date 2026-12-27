@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://aketirani.github.io/active-noise-cancellation/docs/demo/"><img src="https://img.shields.io/badge/Interactive%20Demo-2763C5" alt="Try Interactive Demo" /></a>
+  <a href="https://aketirani.github.io/active-noise-cancellation/web/"><img src="https://img.shields.io/badge/Interactive%20Demo-2763C5" alt="Try Interactive Demo" /></a>
   <a href="https://matlab.mathworks.com/open/github/v1?repo=Aketirani/active-noise-cancellation&amp;file=run.m"><img src="https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg" alt="Open in MATLAB Online" /></a>
   <a href="https://se.mathworks.com/matlabcentral/fileexchange/185639-active-noise-cancellation-using-filtered-adaptive-algorithms"><img src="https://www.mathworks.com/matlabcentral/images/matlab-file-exchange.svg" alt="View on MATLAB File Exchange" /></a>
 </p>
@@ -105,7 +105,7 @@ active-noise-cancellation/
 ├── assets/                  # Images, icons, diagrams and flowchart source
 ├── config/                  # Configuration
 ├── data/                    # MATLAB signal data
-├── docs/                    # Mathematical documentation and web demo
+├── docs/                    # Mathematical documentation
 ├── logs/                    # Execution logs (generated at runtime)
 ├── plots/                   # Generated plots
 ├── results/                 # Experiment results
@@ -116,6 +116,7 @@ active-noise-cancellation/
 │   ├── anc.m                # ANC pipeline
 │   └── gui.m                # Graphical user interface
 ├── tests/                   # Independent filter validation
+├── web/                     # Interactive browser application
 ├── .gitattributes           # Git file attributes
 ├── .gitignore               # Git ignore rules
 ├── license.md               # Source code license
