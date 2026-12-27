@@ -4,7 +4,7 @@ import { COLORS, legend, lineChart, spectrogram, heatmap } from './charts.js';
 const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(['sample','algorithm','noise','length','parameter','parameter-label','parameter-value','parameter-min','parameter-max','parameter-control','noise-value','length-value','reset','status','error','input-snr','output-snr','metric-method','reduction','mse','chart-method','ranking','wave','chart','playback-state','play','seek','elapsed','duration','audio'].map(id=>[id,$(id)]));
 const settings={length:10,noise:1,parameters:{...DEFAULTS}};
-let mode='simulation', noiseStatus={text:'Loading Signals…',pending:true}, stfts=null;
+let mode='simulation', noiseStatus={text:'Ready',pending:false}, stfts=null;
 let output=null, algorithm='Wiener', signal='filtered', request=0, busy=false, timer, url, currentSamples=null, lastTime=0;
 const worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});
 const db=v=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(2)+' dB':'—';
@@ -140,7 +140,7 @@ function changeMode(name){
   for(const panel of ['noise','simulation','optimization'])$(panel+'-panel').hidden=panel!==name;
   $('guide-text').textContent=guides[name][0];
   $('guide-metrics').replaceChildren(...guides[name][1].map(text=>{const p=document.createElement('p'),strong=document.createElement('strong'),at=text.indexOf(':');strong.textContent=text.slice(0,at+1);p.append(strong,document.createTextNode(text.slice(at+1)));return p;}));
-  if(name==='noise'){displayStatus(noiseStatus.text,noiseStatus.pending);drawWave();drawNoisePlots();}
+  if(name==='noise'){displayStatus(noiseStatus.text,noiseStatus.pending);if(!request)requestRun();else{drawWave();drawNoisePlots();}}
   else{displayStatus(state[name].status,state[name].running);drawAnalysis(name);}
 }
 for(const button of document.querySelectorAll('[data-mode]'))button.addEventListener('click',()=>changeMode(button.dataset.mode));
@@ -276,4 +276,4 @@ for(const [id,render] of [['noise-sort',renderNoiseRanking],['sim-sort',()=>{if(
     button.dataset.order='default';button.textContent='↕';button.title='Sort MSE Low to High';button.setAttribute('aria-label',button.title);render();
   });
 }
-refreshOpt();controls();changeMode('simulation');requestRun();
+refreshOpt();controls();changeMode('simulation');
