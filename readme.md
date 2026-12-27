@@ -53,13 +53,15 @@ The `!` prefix executes Git commands in MATLAB. If local plots or results block 
 
 ## 🚀 Execution
 
+The project can be run directly in a web browser or through the MATLAB GUI.
+
 ### Interactive Demo
 
-Open the [Interactive Demo](https://aketirani.github.io/active-noise-cancellation/web/) to compare the seven filters directly in your browser without installing MATLAB.
+Launch the [Interactive Demo](https://aketirani.github.io/active-noise-cancellation/web/) to simulate filters, optimize parameters and explore noise reduction. No installation is required.
 
 ### MATLAB GUI
 
-Open [run.m](run.m) in MATLAB and press **Run** to launch the GUI.
+Open the project in MATLAB or MATLAB Online and run [run.m](run.m) to launch the GUI.
 
 ## 📂 Structure
 
