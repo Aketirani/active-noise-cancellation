@@ -96,19 +96,19 @@ active-noise-cancellation/
     <tr><th align="left">File</th><th align="left">Description</th></tr>
   </thead>
   <tbody>
-    <tr><td><a href="data/speech.mat"><code>data/speech.mat</code></a></td><td>Generated clean speech signal (8 kHz)</td></tr>
+    <tr><td><a href="data/speech.mat"><code>data/speech.mat</code></a></td><td>Generated clean speech signal</td></tr>
   </tbody>
   <tbody>
-    <tr><td><a href="data/noise.mat"><code>data/noise.mat</code></a></td><td>Seeded Gaussian noise (8 kHz)</td></tr>
+    <tr><td><a href="data/noise.mat"><code>data/noise.mat</code></a></td><td>Seeded Gaussian noise</td></tr>
   </tbody>
   <tbody>
-    <tr><td><a href="data/bpir.mat"><code>data/bpir.mat</code></a></td><td>Designed FIR primary path impulse response (8 kHz)</td></tr>
+    <tr><td><a href="data/bpir.mat"><code>data/bpir.mat</code></a></td><td>Designed FIR primary path impulse response</td></tr>
   </tbody>
   <tbody>
-    <tr><td><a href="data/rec.mat"><code>data/rec.mat</code></a></td><td>Generated example recording (8 kHz)</td></tr>
+    <tr><td><a href="data/rec.mat"><code>data/rec.mat</code></a></td><td>Generated example recording</td></tr>
   </tbody>
   <tbody>
-    <tr><td><code>data/recording.mat</code></td><td>Personal recording, generated locally and ignored by Git</td></tr>
+    <tr><td><code>data/recording.mat</code></td><td>Personal recording</td></tr>
   </tbody>
 </table>
 
