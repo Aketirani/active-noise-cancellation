@@ -108,9 +108,19 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     assert.equal(await otherHeatReadout.isVisible(),true);
     await page.locator('#noise-panel .plot-card h2').first().tap();
     assert.equal(await otherHeatReadout.isVisible(),false);
-    await page.locator('#algorithm').selectOption('RLS');
-    await page.locator('#parameter-value').fill('0.98');
-    await page.locator('#parameter-value').press('Tab');
+    for (const [name,min,max] of [['LMS','0.01','0.15'],['NLMS','0.01','0.15'],['FxLMS','0.01','0.4'],['FxNLMS','0.01','0.15'],['FxRLS','0.99','0.999'],['RLS','0.99','0.999']]) {
+      await page.locator('#algorithm').selectOption(name);
+      const slider=page.locator('#parameter');
+      assert.equal(await slider.getAttribute('min'),min);
+      assert.equal(await slider.getAttribute('max'),max);
+      await slider.press('End');
+      await slider.press('ArrowRight');
+      assert.equal(await slider.inputValue(),max);
+      await slider.press('Home');
+      await slider.press('ArrowLeft');
+      assert.equal(await slider.inputValue(),min);
+      assert.equal(await page.locator('#parameter-value').evaluate(el=>el.tagName),'OUTPUT');
+    }
     await ready();
     await page.locator('[data-signal=noisy]').click();
     await page.locator('#noise').evaluate(el=>{el.value='125';el.dispatchEvent(new Event('input',{bubbles:true}));el.value='135';el.dispatchEvent(new Event('input',{bubbles:true}));});
@@ -120,7 +130,7 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     await page.reload();
     await ready();
     assert.equal(await page.locator('#algorithm').inputValue(),'RLS');
-    assert.equal(await page.locator('#parameter-value').inputValue(),'0.98');
+    assert.equal(await page.locator('#parameter-value').innerText(),'0.990');
     assert.equal(await page.locator('#noise').inputValue(),'135');
     assert.equal(await page.locator('[data-signal].active').innerText(),'Noisy Speech');
     await page.locator('#reset').click();

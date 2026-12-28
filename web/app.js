@@ -1,9 +1,9 @@
-import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, validParameter } from './parameters.js?v=9';
-import { FS, METHODS, DEFAULTS } from './filters.js?v=9';
-import { LENGTHS, STEPS, USES_STEP } from './analysis.js?v=9';
-import { COLORS, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=9';
-import { defaultSettings, loadSettings, saveSettings, rankOrder, createLatestTask } from './ui-state.js?v=9';
-import { csv, resultRows, wav, download, plotImage } from './exports.js?v=9';
+import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, noiseParameterRange, noiseParameterValue } from './parameters.js?v=10';
+import { FS, METHODS, DEFAULTS } from './filters.js?v=10';
+import { LENGTHS, STEPS, USES_STEP } from './analysis.js?v=10';
+import { COLORS, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=10';
+import { defaultSettings, loadSettings, saveSettings, rankOrder, createLatestTask } from './ui-state.js?v=10';
+import { csv, resultRows, wav, download, plotImage } from './exports.js?v=10';
 const $ = id => document.getElementById(id);
 const ui = Object.fromEntries(['sample', 'algorithm', 'noise', 'length', 'parameter', 'parameter-label', 'parameter-value', 'parameter-min', 'parameter-max', 'parameter-control', 'noise-value', 'length-value', 'reset', 'status', 'error', 'input-snr', 'output-snr', 'metric-method', 'reduction', 'mse', 'chart-method', 'ranking', 'wave', 'chart', 'playback-state', 'play', 'seek', 'elapsed', 'duration', 'audio'].map(id => [id, $(id)]));
 let storage;
@@ -62,21 +62,17 @@ function showError(message) {
 function controls() {
   ui['parameter-control'].hidden = algorithm === 'Wiener';
   if (algorithm === 'Wiener')return;
-  const rls = algorithm.endsWith('RLS');
-  ui['parameter-label'].textContent = rls?'Forgetting Factor': 'Step Size';
-  const value = settings.parameters[algorithm];
-  const min = Math.min(rls ? .99 : .01, value);
-  const max = Math.max(rls ? .999 : algorithm === 'FxLMS' ? .4 : .15, value);
-  ui.parameter.min = min;
-  ui.parameter.max = max;
-  ui.parameter.step = 'any';
+  const range = noiseParameterRange(algorithm);
+  ui['parameter-label'].textContent = algorithm.endsWith('RLS') ? 'Forgetting Factor' : 'Step Size';
+  const value = noiseParameterValue(algorithm, settings.parameters[algorithm]);
+  settings.parameters[algorithm] = value;
+  ui.parameter.min = range.min;
+  ui.parameter.max = range.max;
+  ui.parameter.step = range.step;
   ui.parameter.value = value;
-  ui['parameter-min'].textContent = String(min);
-  ui['parameter-max'].textContent = String(max);
-  ui['parameter-value'].value = value;
-  ui['parameter-value'].max = rls ? '1' : algorithm.endsWith('NLMS') ? '2' : '';
-  ui['parameter-value'].setCustomValidity('');
-
+  ui['parameter-min'].textContent = range.min.toFixed(range.digits);
+  ui['parameter-max'].textContent = range.max.toFixed(range.digits);
+  ui['parameter-value'].textContent = value.toFixed(range.digits);
 }
 function choose(name) {
   algorithm = name;
@@ -123,7 +119,7 @@ const latestNoise = createLatestTask(id => {
   setStatus('Computing Filters…', true);
   let worker;
   try {
-    worker = new Worker(new URL('./worker.js?v=9', import.meta.url), {type: 'module'});
+    worker = new Worker(new URL('./worker.js?v=10', import.meta.url), {type: 'module'});
     noiseWorker = worker;
     worker.onmessage = ({data: {id: reply, output: result, error}}) => {
       if (!latestNoise.current(reply) || noiseWorker !== worker)return;
@@ -180,26 +176,11 @@ ui.length.addEventListener('input', () => {
   queueRun();
 });
 ui.parameter.addEventListener('input', () => {
-  const precision = algorithm.endsWith('RLS') ? 3 : 2;
-  const raw = Number(ui.parameter.value);
-  const rounded = Number(raw.toFixed(precision));
-  const value = validParameter(algorithm, rounded) ? rounded : raw;
+  const {digits} = noiseParameterRange(algorithm);
+  const value = noiseParameterValue(algorithm, Number(ui.parameter.value));
   settings.parameters[algorithm] = value;
-  ui['parameter-value'].value = value;
-  ui['parameter-value'].setCustomValidity('');
+  ui['parameter-value'].textContent = value.toFixed(digits);
   queueRun();
-});
-ui['parameter-value'].addEventListener('change', () => {
-  const value = Number(ui['parameter-value'].value);
-  if (!validParameter(algorithm, value)) {
-    ui['parameter-value'].setCustomValidity('Enter a valid positive filter parameter.');
-    ui['parameter-value'].reportValidity();
-    return;
-  }
-  ui['parameter-value'].setCustomValidity('');
-  settings.parameters[algorithm] = value;
-  controls();
-  requestRun();
 });
 $('noise-retry').addEventListener('click', () => requestRun());
 ui.reset.addEventListener('click', () => {
@@ -520,7 +501,7 @@ function runAnalysis(name) {
   renderAnalysis(name);
   let localWorker;
   try {
-    localWorker = new Worker(new URL('./worker.js?v=9', import.meta.url), {type: 'module'});
+    localWorker = new Worker(new URL('./worker.js?v=10', import.meta.url), {type: 'module'});
   }
   catch (error) {
     showAnalysisError(name, error.message);

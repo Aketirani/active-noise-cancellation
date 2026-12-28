@@ -1,6 +1,6 @@
-import { SIM_DEFAULTS, validParameter } from './parameters.js?v=9';
-import { METHODS, DEFAULTS } from './filters.js?v=9';
-import { LENGTHS, STEPS } from './analysis.js?v=9';
+import { SIM_DEFAULTS, validParameter, noiseParameterValue } from './parameters.js?v=10';
+import { METHODS, DEFAULTS } from './filters.js?v=10';
+import { LENGTHS, STEPS } from './analysis.js?v=10';
 
 export const STORAGE_KEY = 'anc-lab-settings-v1';
 export const defaultSettings = () => ({
@@ -48,7 +48,8 @@ export function loadSettings(storage) {
     for (const mode of ['noise', 'simulation']) {
       for (const name of Object.keys(DEFAULTS)) {
         const value = saved[mode]?.parameters?.[name];
-        if (validParameter(name, value)) defaults[mode].parameters[name] = value;
+        if (mode === 'noise') defaults[mode].parameters[name] = noiseParameterValue(name, value);
+        else if (validParameter(name, value)) defaults[mode].parameters[name] = value;
       }
     }
     for (const mode of ['noise', 'simulation']) {

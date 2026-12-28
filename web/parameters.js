@@ -3,6 +3,18 @@ export const NOISE_DEFAULTS = Object.freeze({LMS: .05, NLMS: .05, RLS: .997, FxL
 export const SIM_DEFAULTS = Object.freeze({LMS: .05, NLMS: .5, RLS: .997, FxLMS: .1, FxNLMS: .3, FxRLS: .997});
 export const PARAMETER_NAMES = Object.keys(SIM_DEFAULTS);
 export const parameterLabel = name => name.endsWith('RLS') ? 'Forgetting Factor' : 'Step Size';
+// Noise Reduction sliders use fixed, practical ranges. The underlying
+// algorithms and Simulation retain their wider mathematical bounds.
+export function noiseParameterRange(name) {
+  return name.endsWith('RLS')
+    ? {min: .99, max: .999, step: .001, digits: 3}
+    : {min: .01, max: name === 'FxLMS' ? .4 : .15, step: .01, digits: 2};
+}
+export function noiseParameterValue(name, value) {
+  const {min, max, digits} = noiseParameterRange(name);
+  if (!Number.isFinite(value) || value < min || value > max) return NOISE_DEFAULTS[name];
+  return Number(value.toFixed(digits));
+}
 export function validParameter(name, value) {
   return Number.isFinite(value) && value > 0 &&
     (!name.endsWith('RLS') || value < 1) &&

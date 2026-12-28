@@ -156,7 +156,7 @@ test('chart inspection finds nearest point on uniform and irregular axes',()=>{
   assert.equal(nearestIndex([.5],1,0),0);
 });
 
-import { SIM_DEFAULTS, filterParameters } from '../web/parameters.js';
+import { SIM_DEFAULTS, filterParameters, noiseParameterRange, noiseParameterValue } from '../web/parameters.js';
 test('each simulation and noise parameter is independent and configurable',()=>{
   const base = {iterations:300,experiments:3,length:10};
   const sim = simulation(bpir,base);
@@ -204,5 +204,26 @@ test('web defaults match MATLAB mode defaults',async()=>{
     const block=matlab.split("case '"+mode+"'")[1].split(');')[0];
     const fields=Object.fromEntries([...block.matchAll(/'([A-Za-z]+)',\s*(\d+(?:\.\d+)?)/g)].map(([,name,v])=>[name,Number(v)]));
     assert.deepEqual(fields,defaults);
+  }
+});
+
+test('noise sliders retain fixed bounds and reject out-of-range stored values',()=>{
+  const saved=defaultSettings();
+  saved.noise.parameters.LMS=1.29;
+  saved.noise.parameters.RLS=.98;
+  saved.noise.parameters.FxLMS=.33;
+  saved.simulation.parameters.LMS=1.29;
+  const loaded=loadSettings({getItem:()=>JSON.stringify(saved)});
+  assert.equal(loaded.noise.parameters.LMS,DEFAULTS.LMS);
+  assert.equal(loaded.noise.parameters.RLS,DEFAULTS.RLS);
+  assert.equal(loaded.noise.parameters.FxLMS,.33);
+  assert.equal(loaded.simulation.parameters.LMS,1.29);
+  for(const name of Object.keys(DEFAULTS)){
+    const {min,max,digits}=noiseParameterRange(name);
+    assert.equal(noiseParameterValue(name,min),min);
+    assert.equal(noiseParameterValue(name,max),max);
+    assert.equal(noiseParameterValue(name,max+1),DEFAULTS[name]);
+    assert.equal(noiseParameterValue(name,0),DEFAULTS[name]);
+    assert.equal(noiseParameterValue(name,(min+max)/2),Number(((min+max)/2).toFixed(digits)));
   }
 });
