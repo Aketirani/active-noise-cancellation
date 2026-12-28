@@ -85,7 +85,6 @@ active-noise-cancellation/
 │   └── gui.m                # Graphical user interface
 ├── tests/                   # Independent filter validation
 ├── web/                     # Interactive browser application
-├── .gitattributes           # Git file attributes
 ├── .gitignore               # Git ignore rules
 ├── license.md               # Source code license
 ├── readme.md                # Project documentation

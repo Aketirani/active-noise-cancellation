@@ -1,2 +1,0 @@
-# Recognize `.m` files as MATLAB
-*.m linguist-language=Matlab
