@@ -1,5 +1,6 @@
-import { experiment, readMat } from './filters.js';
-import { simulation, optimization } from './analysis.js';
+import { validateDemoLengths } from './parameters.js?v=12';
+import { experiment, readMat } from './filters.js?v=12';
+import { simulation, optimization } from './analysis.js?v=12';
 const data = {};
 async function load(name) {
   if (!data[name]) {
@@ -9,16 +10,19 @@ async function load(name) {
   }
   return data[name];
 }
-self.onmessage = async ({data: {id, sample, settings, mode='noise'}}) => {
+self.onmessage = async ({data: {id, sample, settings, mode = 'noise'}}) => {
   try {
+    validateDemoLengths(mode === 'optimization' ? settings.lengths : [settings.length], mode, settings.algorithm);
     const path = await load('bpir');
-    if(mode==='noise'){
-      const [speech,noise]=await Promise.all([load(sample),load('noise')]);
-      self.postMessage({id,output:experiment(speech,noise,path,settings)});
+    if (mode === 'noise') {
+      const [speech, noise] = await Promise.all([load(sample), load('noise')]);
+      self.postMessage({id, output: experiment(speech, noise, path, settings)});
     }else{
-      const progress=(completed,total)=>self.postMessage({id,progress:{completed,total}});
-      const output=mode==='simulation'?simulation(path,settings,progress):optimization(path,settings,progress);
-      self.postMessage({id,output});
+      const progress = (completed, total) => self.postMessage({id, progress: {completed, total}});
+      const output = mode === 'simulation'?simulation(path, settings, progress): optimization(path, settings, progress);
+      self.postMessage({id, output});
     }
-  } catch (e) { self.postMessage({id, error:e.message}); }
+  } catch (e) {
+    self.postMessage({id, error: e.message});
+  }
 };

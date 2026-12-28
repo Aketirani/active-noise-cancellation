@@ -117,7 +117,15 @@ try
         field('Iterations', count_text(params.T));
         field('Filter length', count_text(params.L));
         report('');
-        results = simulation(params.T, params.N, params.L, Pw.bpir, c, checkpoint, @report);
+        for name = fieldnames(params.simulation)'
+            if endsWith(name{1}, 'RLS')
+                label = [name{1}, ' forgetting factor'];
+            else
+                label = [name{1}, ' step size'];
+            end
+            field(label, num2str(params.simulation.(name{1})));
+        end
+        results = simulation(params.T, params.N, params.L, Pw.bpir, c, checkpoint, @report, params.simulation);
         report_results(results);
         end_section();
     end
@@ -131,15 +139,20 @@ try
         if any(strcmpi(params.alg, {'LMS', 'NLMS', 'FxLMS', 'FxNLMS'}))
             field('Step sizes', mat2str(params.mu_vec));
             combinations = combinations*numel(params.mu_vec);
+        elseif any(strcmpi(params.alg, {'RLS', 'FxRLS'}))
+            field('Forgetting factors', mat2str(params.beta_vec));
+            combinations = combinations*numel(params.beta_vec);
         end
         field('Parameter combinations', count_text(combinations));
         report('');
-        [opt_L, opt_mu] = optpara(params.T, params.N, params.L_vec, params.mu_vec, Pw.bpir, ...
-            params.alg, c, checkpoint, @report);
+        [opt_L, opt_mu, opt_beta] = optpara(params.T, params.N, params.L_vec, params.mu_vec, Pw.bpir, ...
+            params.alg, c, checkpoint, @report, params.beta_vec);
         report('');
         field('Optimal filter length', count_text(opt_L));
         if isfinite(opt_mu)
             field('Optimal step size', num2str(opt_mu));
+        elseif isfinite(opt_beta)
+            field('Optimal forgetting factor', num2str(opt_beta));
         end
         end_section();
     end
@@ -149,7 +162,15 @@ try
         begin_section('Noise Reduction');
         field('Filter length', count_text(params.L));
         field('Audio playback', params.play);
-        results = noisyspeech(src, x.noise, params.L, Pw.bpir, c, params.play, checkpoint, @report);
+        for name = fieldnames(params.noise)'
+            if endsWith(name{1}, 'RLS')
+                label = [name{1}, ' forgetting factor'];
+            else
+                label = [name{1}, ' step size'];
+            end
+            field(label, num2str(params.noise.(name{1})));
+        end
+        results = noisyspeech(src, x.noise, params.L, Pw.bpir, c, params.play, checkpoint, @report, params.noise);
         report_results(results);
         end_section();
     end

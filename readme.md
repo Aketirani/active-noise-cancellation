@@ -144,6 +144,8 @@ Filtered-X algorithms account for the secondary path during adaptation. In this 
 
 ## 📈 Results
 
+The included results and plots show the original reference experiments. Execute the project to generate results using the current parameters.
+
 <table>
   <thead>
     <tr><th align="left">CSV Results</th><th align="left">Description</th></tr>

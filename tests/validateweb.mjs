@@ -24,8 +24,9 @@ test('unit secondary path makes Filtered-X updates equivalent to unfiltered upda
     assert.deepEqual([...direct],[...filtered]);
   }
 });
-test('all seven methods produce finite default results close to MATLAB reference',()=>{
-  const output=experiment(speech,noise,bpir);
+const LEGACY_NOISE = {LMS:.05,NLMS:.05,RLS:.997,FxLMS:.3,FxNLMS:.1,FxRLS:.997};
+test('all seven methods reproduce the original MATLAB reference with original parameters',()=>{
+  const output=experiment(speech,noise,bpir,{parameters:LEGACY_NOISE});
   const reference=[7.66032422020142e-5,.000164299108447837,.000149619371154063,.000105244927654565,6.65427201162729e-5,3.7669199457831e-5,1.28384221320116e-5];
   METHODS.forEach((name,i)=>{
     const r=output.results[name];assert.ok(!r.error,name+': '+r.error);assert.ok(r.mse>0&&r.mse<output.inputMSE);
@@ -67,10 +68,10 @@ test('full default parameter grid finds the same optimum as the MATLAB run',()=>
   assert.equal(results.best.length,14);assert.equal(results.best.step,.07);
   assert.ok(results.candidates.every(c=>Number.isFinite(c.mse)&&c.mse>=results.best.mse));
 });
-test('optimization exercises all seven algorithms, including length-only filters',()=>{
+test('optimization exercises all seven algorithms with applicable parameter grids',()=>{
   for(const name of METHODS){
     const result=optimization(bpir,{iterations:200,experiments:3,algorithm:name,lengths:[4,8],steps:[.03,.05]});
-    const usesStep=name.endsWith('LMS');assert.equal(result.candidates.length,usesStep?4:2);assert.equal(result.best.step===null,!usesStep);
+    const usesStep=name.endsWith('LMS'),usesFactor=name.endsWith('RLS');assert.equal(result.candidates.length,usesStep?4:usesFactor?10:2);assert.equal(result.best.step===null,!usesStep);assert.equal(result.best.factor===null,!usesFactor);
     assert.ok(Number.isFinite(result.best.mse),name);
   }
   assert.throws(()=>simulation(bpir,{iterations:0}),/iterations/);
@@ -84,14 +85,200 @@ test('spectrogram locates a 1 kHz sinusoid in the correct FFT bin',()=>{
 });
 
 
-test('comparison sorting preserves default order and puts unstable filters last',async()=>{
-  const source=await readFile(new URL('../web/app.js',import.meta.url),'utf8');
-  const code=source.slice(source.indexOf('function rankOrder('),source.indexOf('\nfunction ranking('));
-  const rankOrder=new Function('METHODS',code+';return rankOrder;')(METHODS);
+import { rankOrder, defaultSettings, loadSettings, saveSettings, createLatestTask } from '../web/ui-state.js';
+import { csv, resultRows, wav } from '../web/exports.js';
+import { nearestIndex } from '../web/charts.js';
+
+test('comparison sorting preserves default order and puts unstable filters last',()=>{
   const results=Object.fromEntries(METHODS.map((name,i)=>[name,{mse:7-i}]));
   results.RLS.error='Unstable';
   assert.deepEqual(rankOrder(results,'default'),METHODS);
   assert.deepEqual(rankOrder(results,'asc'),['FxRLS','FxNLMS','FxLMS','NLMS','LMS','Wiener','RLS']);
   assert.deepEqual(rankOrder(results,'desc'),['Wiener','LMS','NLMS','FxLMS','FxNLMS','FxRLS','RLS']);
   assert.deepEqual(rankOrder(results,'default'),METHODS);
+});
+
+test('unstable secondary identification does not discard independent algorithms',()=>{
+  const noiseResult=experiment(speech,noise,bpir,{length:24});
+  const simResult=simulation(bpir,{iterations:2000,experiments:3,length:32});
+  for(const result of [noiseResult,simResult]){
+    assert.ok(Number.isFinite(result.results.Wiener.mse));
+    assert.ok(Number.isFinite(result.results.RLS.mse));
+    for(const name of ['FxLMS','FxNLMS','FxRLS'])assert.match(result.results[name].error,/Secondary-path/);
+  }
+  const opt=optimization(bpir,{iterations:2000,experiments:3,algorithm:'FxLMS',lengths:[10,32],steps:[.03]});
+  assert.equal(opt.best.length,10);
+  assert.match(opt.candidates.find(c=>c.length===32).error,/Secondary-path/);
+});
+
+test('settings persistence validates choices and survives denied or malformed storage',()=>{
+  const store=new Map();
+  const storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+  const settings=defaultSettings();
+  settings.mode='noise';settings.noise.algorithm='RLS';settings.noise.length=16;settings.noise.signal='clean';
+  saveSettings(storage,settings);
+  assert.deepEqual(loadSettings(storage),settings);
+  settings.noise.sample='invalid';settings.noise.length=99;settings.noise.parameters.RLS=2;
+  saveSettings(storage,settings);
+  const loaded=loadSettings(storage);
+  assert.equal(loaded.noise.sample,'speech');assert.equal(loaded.noise.length,10);assert.equal(loaded.noise.parameters.RLS,DEFAULTS.RLS);
+  assert.deepEqual(loadSettings({getItem:()=>'{broken'}),defaultSettings());
+  assert.doesNotThrow(()=>saveSettings({setItem(){throw Error('disabled');}},settings));
+});
+
+test('latest-task controller cancels obsolete queued and running work',()=>{
+  let timer=0, callbacks=new Map(), started=[], cancelled=0;
+  const clock={setTimeout(fn){callbacks.set(++timer,fn);return timer;},clearTimeout(id){callbacks.delete(id);}};
+  const task=createLatestTask(id=>started.push(id),()=>cancelled++,180,clock);
+  const first=task.schedule(),second=task.schedule();
+  assert.equal(callbacks.size,1);assert.equal(task.current(first),false);
+  for(const cb of callbacks.values())cb();
+  assert.deepEqual(started,[second]);
+  const third=task.schedule(true);assert.deepEqual(started,[second,third]);assert.equal(task.current(second),false);
+  task.cancel();assert.equal(task.current(third),false);assert.equal(cancelled,4);
+});
+
+test('CSV preserves precision and flags errors; WAV has correct PCM headers',async()=>{
+  assert.equal(csv([['a,b','quote"here',0]]),'"a,b","quote""here","0"\r\n');
+  const results=Object.fromEntries(METHODS.map(m=>[m,{mse:1e-8}]));
+  results.FxRLS={error:'unstable'};
+  const rows=resultRows('simulation',{results,iterations:2000,experiments:200,length:10});
+  assert.equal(rows.length,8);assert.equal(rows.at(-1).at(-2),null);assert.equal(rows.at(-1).at(-1),'unstable');
+  const blob=wav([-1,0,1],.5);
+  const view=new DataView(await blob.arrayBuffer());
+  assert.equal(blob.type,'audio/wav');assert.equal(view.getUint32(24,true),8000);
+  assert.equal(view.getUint32(40,true),6);assert.equal(view.getInt16(46,true),0);
+  assert.equal(view.getInt16(48,true),16384);
+});
+
+test('chart inspection finds nearest point on uniform and irregular axes',()=>{
+  assert.equal(nearestIndex(null,101,.5),50);
+  assert.equal(nearestIndex([0,.2,.9,1],4,.8),2);
+  assert.equal(nearestIndex([.5],1,0),0);
+});
+
+import { SIM_DEFAULTS, filterParameters, noiseParameterRange, noiseParameterValue, validateDemoLengths } from '../web/parameters.js';
+test('each simulation and noise parameter is independent and configurable',()=>{
+  const base = {iterations:300,experiments:3,length:10};
+  const sim = simulation(bpir,base);
+  const ns = experiment(speech,noise,bpir);
+  const tweaks = {LMS:.03,NLMS:.2,RLS:.98,FxLMS:.08,FxNLMS:.2,FxRLS:.98};
+  for (const [name,value] of Object.entries(tweaks)) {
+    const nvalue = name === 'FxNLMS' ? .15 : value;
+    const a=simulation(bpir,{...base,parameters:{[name]:value}});
+    const b=experiment(speech,noise,bpir,{parameters:{[name]:nvalue}});
+    assert.equal(a.parameters[name],value);
+    for(const method of METHODS){
+      if(method===name){
+        assert.notEqual(a.results[method].mse,sim.results[method].mse,name+' simulation');
+        assert.notEqual(b.results[method].mse,ns.results[method].mse,name+' noise');
+      }else{
+        assert.equal(a.results[method].mse,sim.results[method].mse);
+        assert.equal(b.results[method].mse,ns.results[method].mse);
+      }
+    }
+    const row=resultRows('simulation',a).find(r=>r[0]===name);
+    assert.equal(row[4],value);
+  }
+  assert.throws(()=>simulation(bpir,{...base,parameters:{NLMS:2}}),/NLMS/);
+  assert.throws(()=>experiment(speech,noise,bpir,{parameters:{RLS:1.01}}),/RLS/);
+  assert.throws(()=>filterParameters(SIM_DEFAULTS,{LMS:0}),/LMS/);
+  assert.throws(()=>filterParameters(SIM_DEFAULTS,{RLS:1}),/RLS/);
+  assert.throws(()=>optimization(bpir,{...base,algorithm:'NLMS',lengths:[4],steps:[2]}),/less than 2/);
+});
+test('simulation and noise settings persist independently',()=>{
+  const saved=defaultSettings();
+  saved.simulation.parameters.NLMS=.7;
+  saved.noise.parameters.NLMS=.12;
+  saved.simulation.parameters.RLS=2;
+  const loaded=loadSettings({getItem:()=>JSON.stringify(saved)});
+  assert.equal(loaded.simulation.parameters.NLMS,.7);
+  assert.equal(loaded.noise.parameters.NLMS,.12);
+  assert.equal(loaded.simulation.parameters.RLS,.997);
+  assert.equal(defaultSettings().simulation.parameters.NLMS,.5);
+  assert.equal(defaultSettings().noise.parameters.NLMS,.05);
+});
+
+test('web defaults match MATLAB mode defaults',async()=>{
+  const matlab=await readFile(new URL('../src/utilities/filterparameters.m',import.meta.url),'utf8');
+  for(const [mode,defaults] of [['simulation',SIM_DEFAULTS],['noise',DEFAULTS]]){
+    const block=matlab.split("case '"+mode+"'")[1].split(');')[0];
+    const fields=Object.fromEntries([...block.matchAll(/'([A-Za-z]+)',\s*(\d+(?:\.\d+)?)/g)].map(([,name,v])=>[name,Number(v)]));
+    assert.deepEqual(fields,defaults);
+  }
+});
+
+test('noise sliders retain fixed bounds and reject out-of-range stored values',()=>{
+  const saved=defaultSettings();
+  saved.noise.parameters.LMS=1.29;
+  saved.noise.parameters.RLS=.98;
+  saved.noise.parameters.FxLMS=.33;
+  saved.simulation.parameters.LMS=1.29;
+  const loaded=loadSettings({getItem:()=>JSON.stringify(saved)});
+  assert.equal(loaded.noise.parameters.LMS,DEFAULTS.LMS);
+  assert.equal(loaded.noise.parameters.RLS,DEFAULTS.RLS);
+  assert.equal(loaded.noise.parameters.FxLMS,.33);
+  assert.equal(loaded.simulation.parameters.LMS,1.29);
+  for(const name of Object.keys(DEFAULTS)){
+    const {min,max,digits}=noiseParameterRange(name);
+    assert.equal(noiseParameterValue(name,min),min);
+    assert.equal(noiseParameterValue(name,max),max);
+    assert.equal(noiseParameterValue(name,max+1),DEFAULTS[name]);
+    assert.equal(noiseParameterValue(name,0),DEFAULTS[name]);
+    assert.equal(noiseParameterValue(name,(min+max)/2),Number(((min+max)/2).toFixed(digits)));
+  }
+});
+
+test('web demo limits length while preserving wider analysis API',()=>{
+  validateDemoLengths([4,10,16]);
+  validateDemoLengths([10,16],'simulation');
+  assert.throws(()=>validateDemoLengths([8],'simulation'),/10 to 16/);
+  assert.throws(()=>validateDemoLengths([8],'optimization','FxLMS'),/10 to 16/);
+  validateDemoLengths([4,16],'optimization','LMS');
+  for (const invalid of [[2],[17],[24],[32],[],[4.5]]) assert.throws(()=>validateDemoLengths(invalid),/4 to 16/);
+  const old=defaultSettings();
+  old.noise.length=24;
+  old.simulation.length='32';
+  old.optimization.lengths='10, 32';
+  old.noise.parameters.FxRLS=.990;
+  const restored=loadSettings({getItem:()=>JSON.stringify(old)});
+  assert.equal(restored.noise.length,10);
+  assert.equal(restored.simulation.length,'10');
+  assert.equal(restored.optimization.lengths,'10, 12, 14, 16');
+  assert.equal(restored.noise.parameters.FxRLS,DEFAULTS.FxRLS);
+  assert.equal(noiseParameterRange('FxRLS').min,.997);
+});
+
+test('RLS and FxRLS optimize forgetting factors, report progress and export the winner',()=>{
+  for(const algorithm of ['RLS','FxRLS']){
+    const progress=[];
+    const settings={iterations:200,experiments:3,algorithm,lengths:[10,12],factors:[.995,.997,.999]};
+    const result=optimization(bpir,settings,(done,total)=>progress.push([done,total]));
+    assert.equal(result.candidates.length,6);
+    assert.deepEqual(result.factors,settings.factors);assert.deepEqual(result.steps,[]);
+    assert.equal(result.best.step,null);assert.ok(result.factors.includes(result.best.factor));
+    assert.deepEqual(progress,[[1,6],[2,6],[3,6],[4,6],[5,6],[6,6]]);
+    assert.ok(new Set(result.candidates.filter(c=>c.length===10).map(c=>c.mse)).size>1);
+    const rows=resultRows('optimization',result);
+    assert.equal(rows[0][5],'Forgetting Factor');
+    assert.equal(rows.slice(1).filter(row=>row[7]===true).length,1);
+    assert.equal(rows.slice(1).find(row=>row[7])[5],result.best.factor);
+    for(const factors of [[1],[0],[.997,.997],[]]) assert.throws(()=>optimization(bpir,{...settings,factors}),/forgetting factors/);
+  }
+  const w=optimization(bpir,{iterations:200,experiments:2,algorithm:'Wiener',lengths:[10,12],factors:[1]});
+  assert.equal(w.candidates.length,2);assert.equal(w.best.factor,null);
+});
+
+test('tuned noise defaults improve median residual MSE on both speech samples',()=>{
+  const tuned=['RLS','FxLMS','FxNLMS','FxRLS'], ratios=Object.fromEntries(tuned.map(name=>[name,[]]));
+  for(const sample of [speech,rec]) for(const intensity of [.5,1,1.5]){
+    const original=experiment(sample,noise,bpir,{length:10,noise:intensity,parameters:LEGACY_NOISE});
+    const updated=experiment(sample,noise,bpir,{length:10,noise:intensity});
+    for(const name of METHODS) assert.ok(Number.isFinite(updated.results[name].mse),name);
+    for(const name of tuned)ratios[name].push(updated.results[name].mse/original.results[name].mse);
+  }
+  for(const name of tuned){
+    const ordered=ratios[name].sort((a,b)=>a-b);
+    assert.ok((ordered[2]+ordered[3])/2 < 1,name+' median MSE should improve');
+  }
 });

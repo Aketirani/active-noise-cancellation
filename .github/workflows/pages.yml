@@ -9,13 +9,19 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: node --test tests/validateweb.mjs
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Test interactive demo
+        run: node --test tests/validatebrowser.mjs
       - name: Prepare website
         run: |
           mkdir -p _site/data
@@ -41,3 +47,4 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v4
         id: deployment
+
