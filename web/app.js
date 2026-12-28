@@ -1,9 +1,9 @@
-import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, noiseParameterRange, noiseParameterValue, validateDemoLengths, demoMinLength } from './parameters.js?v=11';
-import { FS, METHODS, DEFAULTS } from './filters.js?v=11';
-import { LENGTHS, STEPS, USES_STEP } from './analysis.js?v=11';
-import { COLORS, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=11';
-import { defaultSettings, loadSettings, saveSettings, rankOrder, createLatestTask } from './ui-state.js?v=11';
-import { csv, resultRows, wav, download, plotImage } from './exports.js?v=11';
+import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, noiseParameterRange, noiseParameterValue, validateDemoLengths, demoMinLength } from './parameters.js?v=12';
+import { FS, METHODS, DEFAULTS } from './filters.js?v=12';
+import { LENGTHS, STEPS, FACTORS, USES_STEP, USES_FACTOR } from './analysis.js?v=12';
+import { COLORS, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=12';
+import { defaultSettings, loadSettings, saveSettings, rankOrder, createLatestTask } from './ui-state.js?v=12';
+import { csv, resultRows, wav, download, plotImage } from './exports.js?v=12';
 const $ = id => document.getElementById(id);
 const ui = Object.fromEntries(['sample', 'algorithm', 'noise', 'length', 'parameter', 'parameter-label', 'parameter-value', 'parameter-min', 'parameter-max', 'parameter-control', 'noise-value', 'length-value', 'reset', 'status', 'error', 'input-snr', 'output-snr', 'metric-method', 'reduction', 'mse', 'chart-method', 'ranking', 'wave', 'chart', 'playback-state', 'play', 'seek', 'elapsed', 'duration', 'audio'].map(id => [id, $(id)]));
 let storage;
@@ -40,7 +40,8 @@ function persist() {
       iterations: $('opt-iterations').value,
       experiments: $('opt-experiments').value,
       lengths: $('opt-lengths').value,
-      steps: $('opt-steps').value
+      steps: $('opt-steps').value,
+      factors: $('opt-factors').value
     }
   });
 }
@@ -119,7 +120,7 @@ const latestNoise = createLatestTask(id => {
   setStatus('Computing Filters…', true);
   let worker;
   try {
-    worker = new Worker(new URL('./worker.js?v=11', import.meta.url), {type: 'module'});
+    worker = new Worker(new URL('./worker.js?v=12', import.meta.url), {type: 'module'});
     noiseWorker = worker;
     worker.onmessage = ({data: {id: reply, output: result, error}}) => {
       if (!latestNoise.current(reply) || noiseWorker !== worker)return;
@@ -401,7 +402,7 @@ const elapsedText = start => ((performance.now() - start ) /1000).toFixed(2) + '
 const guides = {
   noise: ['Choose a speech sample and algorithm, then adjust the noise level and filter parameters. Listen to the four signals to hear how each filter removes noise from speech.', ['SNR and Noise Reduction: Higher is better.', 'Residual MSE: Lower is better.', 'Convergence: How the residual error changes over time.']],
   simulation: ['Choose the number of iterations, experiments, filter taps and algorithm parameters, then select Run Simulation. The browser generates reference noise and compares all seven filters across repeated experiments.', ['Performance: Average squared error at each iteration.', 'Final MSE: Mean error over the last 100 iterations.', 'Convergence: Residual error in the last experiment.']],
-  optimization: ['Choose an algorithm and enter candidate filter lengths and step sizes. Run Optimization to evaluate the grid and identify the combination with the lowest average error.', ['Average MSE: Lower is better.', 'Optimal Parameters: The best tested combination.', 'Wiener and RLS: Only filter length is optimized.']]
+  optimization: ['Choose an algorithm and enter candidate filter lengths and step sizes or forgetting factors. Run Optimization to evaluate the grid and identify the combination with the lowest average error.', ['Average MSE: Lower is better.', 'Optimal Parameters: The best tested combination.', 'Wiener: Only filter length is optimized.']]
 };
 function changeMode(name) {
   mode = name;
@@ -479,7 +480,8 @@ function readAnalysisSettings(name) {
     experiments,
     algorithm: $('opt-algorithm').value,
     lengths: parseList($('opt-lengths').value),
-    steps: parseList($('opt-steps').value)
+    steps: parseList($('opt-steps').value),
+    factors: parseList($('opt-factors').value)
   };
 }
 function runAnalysis(name) {
@@ -504,7 +506,7 @@ function runAnalysis(name) {
   renderAnalysis(name);
   let localWorker;
   try {
-    localWorker = new Worker(new URL('./worker.js?v=11', import.meta.url), {type: 'module'});
+    localWorker = new Worker(new URL('./worker.js?v=12', import.meta.url), {type: 'module'});
   }
   catch (error) {
     showAnalysisError(name, error.message);
@@ -590,7 +592,9 @@ function renderAnalysis(name) {
     else $('sim-ranking').innerHTML = '<p class="hint">Run a simulation to compare the seven algorithms.</p>';
   }else{
     $('opt-best-length').textContent = o?o.best.length: '—';
-    $('opt-best-step').textContent = o && o.best.step !== null?o.best.step.toFixed(3).replace(/0+$/, '').replace(/\.$/, ''): o?'N/A': '—';
+    const bestValue = o ? optimizationValue(o.best) : null;
+    $('opt-best-parameter-label').textContent = optimizationLabel(o?.algorithm || $('opt-algorithm').value);
+    $('opt-best-step').textContent = bestValue !== null ? String(bestValue) : o ? 'N/A' : '—';
     $('opt-mse').textContent = o?fmt(o.best.mse): '—';
     $('opt-duration').textContent = o?'Duration: ' + s.duration: 'Not Run';
     $('opt-method').textContent = o?o.algorithm: $('opt-algorithm').value;
@@ -608,11 +612,14 @@ function renderSimulationRanking() {
     drawAnalysis('simulation');
   }, $('sim-sort').dataset.order));
 }
+const optimizationValue = candidate => candidate.step ?? candidate.factor ?? null;
+const optimizationGrid = output => output.steps.length ? output.steps : output.factors;
+const optimizationLabel = algorithm => USES_FACTOR(algorithm) ? 'Optimal Forgetting Factor' : USES_STEP(algorithm) ? 'Optimal Step Size' : 'Adaptive Parameter';
 function renderOptimizationTable(o) {
   const table = document.createElement('table');
   table.className = 'result-table';
   const head = document.createElement('thead'), row = document.createElement('tr');
-  const cols = o.steps.length?o.steps: [null];
+  const grid = optimizationGrid(o), cols = grid.length ? grid : [null];
   for (const name of ['Filter Length', ...cols.map(v => v === null?'MSE': String(v))]) {
     const th = document.createElement('th');
     th.textContent = name;
@@ -626,9 +633,9 @@ function renderOptimizationTable(o) {
     label.textContent = L;
     tr.append(label);
     for (const mu of cols) {
-      const cand = o.candidates.find(c => c.length === L && c.step === mu), td = document.createElement('td');
+      const cand = o.candidates.find(c => c.length === L && optimizationValue(c) === mu), td = document.createElement('td');
       td.textContent = cand.error?'Unstable': fmt(cand.mse);
-      if (cand.length === o.best.length && cand.step === o.best.step)td.className = 'best-cell';
+      if (cand.length === o.best.length && optimizationValue(cand) === optimizationValue(o.best))td.className = 'best-cell';
       tr.append(td);
     }
     body.append(tr);
@@ -656,18 +663,18 @@ function drawAnalysis(name) {
       lineChart($('opt-chart'), []);
       return;
     }
-    const uses = o.steps.length > 0, axis = uses?[...o.steps].sort((a, b) => a - b): [...o.lengths].sort((a, b) => a - b);
+    const grid = optimizationGrid(o), uses = grid.length > 0, axis = uses ? [...grid].sort((a, b) => a - b) : [...o.lengths].sort((a, b) => a - b);
     const min = axis[0], max = axis.at(-1), positions = axis.map(v => max === min?.5: (v - min ) /(max - min));
     const series = uses?o.lengths.map((L, i) => ({
       name: 'L = ' + L,
       color: COLORS[i % COLORS.length],
       values: axis.map(mu => {
-        const c = o.candidates.find(x => x.length === L && x.step === mu);
+        const c = o.candidates.find(x => x.length === L && optimizationValue(x) === mu);
         return c.error?NaN: 10 * Math.log10(Math.max(c.mse, 1e-20));
       }),
       positions,
       points: true,
-      bestIndex: L === o.best.length?axis.indexOf(o.best.step): -1
+      bestIndex: L === o.best.length?axis.indexOf(optimizationValue(o.best)): -1
     })): [{
       name: 'MSE',
       values: axis.map(L => {
@@ -680,19 +687,23 @@ function drawAnalysis(name) {
     }];
     legend($('opt-legend'), series.map(s => s.name), () => drawAnalysis('optimization'));
     lineChart($('opt-chart'), visibleSeries($('opt-legend'), series), {
-      xLabel: uses?'Step Size': 'Filter Length',
+      xLabel: uses ? (USES_FACTOR(o.algorithm) ? 'Forgetting Factor' : 'Step Size') : 'Filter Length',
       yLabel: 'MSE (dB)',
       xTicks: axis.map((v, i) => ({p: positions[i], label: String(v)}))
     });
   }
 }
 function refreshOpt() {
-  const uses = USES_STEP($('opt-algorithm').value);
+  const name = $('opt-algorithm').value, uses = USES_STEP(name), usesFactor = USES_FACTOR(name);
   $('opt-step-control').hidden = !uses;
+  $('opt-factor-control').hidden = !usesFactor;
   $('opt-lengths').title = 'Filter lengths from ' + demoMinLength('optimization', $('opt-algorithm').value) + ' to 16 taps';
-  const lengths = parseList($('opt-lengths').value), steps = parseList($('opt-steps').value);
-  $('opt-combinations').textContent = lengths.length * (uses?steps.length: 1) + ' Parameter Combinations';
-  if (!state.optimization.output)$('opt-method').textContent = $('opt-algorithm').value;
+  const lengths = parseList($('opt-lengths').value), steps = parseList($('opt-steps').value), factors = parseList($('opt-factors').value);
+  $('opt-combinations').textContent = lengths.length * (uses ? steps.length : usesFactor ? factors.length : 1) + ' Parameter Combinations';
+  if (!state.optimization.output) {
+    $('opt-method').textContent = name;
+    $('opt-best-parameter-label').textContent = optimizationLabel(name);
+  }
 }
 for (const name of ['simulation', 'optimization']) {
   const p = prefix(name);
@@ -713,6 +724,7 @@ for (const name of ['simulation', 'optimization']) {
       $('opt-algorithm').value = 'LMS';
       $('opt-lengths').value = LENGTHS.join(', ');
       $('opt-steps').value = STEPS.join(', ');
+      $('opt-factors').value = FACTORS.join(', ');
       refreshOpt();
     }stopAnalysis(name, true);
     if (name === 'simulation') {
@@ -724,7 +736,7 @@ for (const name of ['simulation', 'optimization']) {
     runAnalysis(name);
   });
 }
-for (const id of ['opt-algorithm', 'opt-lengths', 'opt-steps'])$(id).addEventListener('input', refreshOpt);
+for (const id of ['opt-algorithm', 'opt-lengths', 'opt-steps', 'opt-factors'])$(id).addEventListener('input', refreshOpt);
 const observer = new ResizeObserver(() => {
   if (mode === 'noise') {
     drawWave();
@@ -797,7 +809,7 @@ ui['noise-value'].textContent = ui.noise.value + '%';
 ui['length-value'].textContent = ui.length.value;
 for (const name of ['iterations', 'experiments', 'length'])$('sim-' + name).value = saved.simulation[name];
 for (const name of PARAMETER_NAMES)$('sim-' + name).value = saved.simulation.parameters[name];
-for (const name of ['algorithm', 'iterations', 'experiments', 'lengths', 'steps'])$('opt-' + name).value = saved.optimization[name];
+for (const name of ['algorithm', 'iterations', 'experiments', 'lengths', 'steps', 'factors'])$('opt-' + name).value = saved.optimization[name];
 setOrder('noise-sort', saved.noise.order);
 setOrder('sim-sort', saved.simulation.order);
 refreshOpt();

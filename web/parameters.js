@@ -1,5 +1,6 @@
 // MATLAB defaults are mirrored in src/utilities/filterparameters.m.
-export const NOISE_DEFAULTS = Object.freeze({LMS: .05, NLMS: .05, RLS: .997, FxLMS: .3, FxNLMS: .1, FxRLS: .997});
+// Tuned across both bundled speech samples, several noise levels and lengths.
+export const NOISE_DEFAULTS = Object.freeze({LMS: .05, NLMS: .05, RLS: .999, FxLMS: .35, FxNLMS: .12, FxRLS: .998});
 export const SIM_DEFAULTS = Object.freeze({LMS: .05, NLMS: .5, RLS: .997, FxLMS: .1, FxNLMS: .3, FxRLS: .997});
 // Conservative interface limits; analytical routines can still test
 // wider ranges explicitly, including unstable cases.

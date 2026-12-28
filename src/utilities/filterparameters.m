@@ -5,8 +5,9 @@ switch mode
         defaults = struct('LMS', 0.05, 'NLMS', 0.5, 'RLS', 0.997, ...
             'FxLMS', 0.1, 'FxNLMS', 0.3, 'FxRLS', 0.997);
     case 'noise'
-        defaults = struct('LMS', 0.05, 'NLMS', 0.05, 'RLS', 0.997, ...
-            'FxLMS', 0.3, 'FxNLMS', 0.1, 'FxRLS', 0.997);
+        % Tuned across both bundled speech samples and multiple noise levels.
+        defaults = struct('LMS', 0.05, 'NLMS', 0.05, 'RLS', 0.999, ...
+            'FxLMS', 0.35, 'FxNLMS', 0.12, 'FxRLS', 0.998);
     otherwise
         error('Invalid filter parameter mode.');
 end

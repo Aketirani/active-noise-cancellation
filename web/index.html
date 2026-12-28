@@ -6,8 +6,8 @@
     <meta name="description" content="Experiment with seven active noise cancellation algorithms, hear filtered speech, and compare live performance.">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <title>Active Noise Cancellation | Interactive Demo</title>
-    <link rel="stylesheet" href="style.css?v=11">
-    <script type="module" src="app.js?v=11"></script>
+    <link rel="stylesheet" href="style.css?v=12">
+    <script type="module" src="app.js?v=12"></script>
   </head>
   <body>
     <header class="topbar">
@@ -66,7 +66,7 @@
             <div class="scale"><span>4 taps</span><span>16 taps</span>
             </div>
           </div>
-          <div class="control" id="parameter-control"><label for="parameter"><span id="parameter-label">Forgetting Factor</span><output id="parameter-value">0.997</output></label><input id="parameter" type="range" min=".99" max=".999" step=".001" value=".997">
+          <div class="control" id="parameter-control"><label for="parameter"><span id="parameter-label">Forgetting Factor</span><output id="parameter-value">0.999</output></label><input id="parameter" type="range" min=".99" max=".999" step=".001" value=".999">
             <div class="scale"><span id="parameter-min">0.990</span><span id="parameter-max">0.999</span>
             </div>
           </div>
@@ -311,6 +311,7 @@
             </div>
             <div class="control" id="opt-step-control"><label for="opt-steps">Step Sizes</label><input id="opt-steps" type="text" value="0.01, 0.03, 0.05, 0.07, 0.1" autocomplete="off">
             </div>
+            <div class="control" id="opt-factor-control" hidden><label for="opt-factors">Forgetting Factors</label><input id="opt-factors" type="text" value="0.99, 0.995, 0.997, 0.998, 0.999" autocomplete="off"></div>
             <div class="run-actions"><button class="primary" id="opt-run" type="button">Run Optimization</button><button class="secondary" id="opt-stop" type="button" disabled>Stop</button>
             </div>
             <p class="hint" id="opt-combinations">20 Parameter Combinations</p>
@@ -326,7 +327,7 @@
             <div class="metrics">
               <div class="card metric"><span>Optimal Filter Length</span><strong id="opt-best-length">—</strong><small>Filter Taps</small>
               </div>
-              <div class="card metric"><span>Optimal Step Size</span><strong id="opt-best-step">—</strong><small>Minimum Average MSE</small>
+              <div class="card metric"><span id="opt-best-parameter-label">Optimal Step Size</span><strong id="opt-best-step">—</strong><small>Minimum Average MSE</small>
               </div>
               <div class="card metric"><span>Best MSE</span><strong id="opt-mse">—</strong><small id="opt-duration">Not Run</small>
               </div>

@@ -24,8 +24,9 @@ test('unit secondary path makes Filtered-X updates equivalent to unfiltered upda
     assert.deepEqual([...direct],[...filtered]);
   }
 });
-test('all seven methods produce finite default results close to MATLAB reference',()=>{
-  const output=experiment(speech,noise,bpir);
+const LEGACY_NOISE = {LMS:.05,NLMS:.05,RLS:.997,FxLMS:.3,FxNLMS:.1,FxRLS:.997};
+test('all seven methods reproduce the original MATLAB reference with original parameters',()=>{
+  const output=experiment(speech,noise,bpir,{parameters:LEGACY_NOISE});
   const reference=[7.66032422020142e-5,.000164299108447837,.000149619371154063,.000105244927654565,6.65427201162729e-5,3.7669199457831e-5,1.28384221320116e-5];
   METHODS.forEach((name,i)=>{
     const r=output.results[name];assert.ok(!r.error,name+': '+r.error);assert.ok(r.mse>0&&r.mse<output.inputMSE);
@@ -67,10 +68,10 @@ test('full default parameter grid finds the same optimum as the MATLAB run',()=>
   assert.equal(results.best.length,14);assert.equal(results.best.step,.07);
   assert.ok(results.candidates.every(c=>Number.isFinite(c.mse)&&c.mse>=results.best.mse));
 });
-test('optimization exercises all seven algorithms, including length-only filters',()=>{
+test('optimization exercises all seven algorithms with applicable parameter grids',()=>{
   for(const name of METHODS){
     const result=optimization(bpir,{iterations:200,experiments:3,algorithm:name,lengths:[4,8],steps:[.03,.05]});
-    const usesStep=name.endsWith('LMS');assert.equal(result.candidates.length,usesStep?4:2);assert.equal(result.best.step===null,!usesStep);
+    const usesStep=name.endsWith('LMS'),usesFactor=name.endsWith('RLS');assert.equal(result.candidates.length,usesStep?4:usesFactor?10:2);assert.equal(result.best.step===null,!usesStep);assert.equal(result.best.factor===null,!usesFactor);
     assert.ok(Number.isFinite(result.best.mse),name);
   }
   assert.throws(()=>simulation(bpir,{iterations:0}),/iterations/);
@@ -120,7 +121,7 @@ test('settings persistence validates choices and survives denied or malformed st
   settings.noise.sample='invalid';settings.noise.length=99;settings.noise.parameters.RLS=2;
   saveSettings(storage,settings);
   const loaded=loadSettings(storage);
-  assert.equal(loaded.noise.sample,'speech');assert.equal(loaded.noise.length,10);assert.equal(loaded.noise.parameters.RLS,.997);
+  assert.equal(loaded.noise.sample,'speech');assert.equal(loaded.noise.length,10);assert.equal(loaded.noise.parameters.RLS,DEFAULTS.RLS);
   assert.deepEqual(loadSettings({getItem:()=>'{broken'}),defaultSettings());
   assert.doesNotThrow(()=>saveSettings({setItem(){throw Error('disabled');}},settings));
 });
@@ -244,6 +245,40 @@ test('web demo limits length while preserving wider analysis API',()=>{
   assert.equal(restored.noise.length,10);
   assert.equal(restored.simulation.length,'10');
   assert.equal(restored.optimization.lengths,'10, 12, 14, 16');
-  assert.equal(restored.noise.parameters.FxRLS,.997);
+  assert.equal(restored.noise.parameters.FxRLS,DEFAULTS.FxRLS);
   assert.equal(noiseParameterRange('FxRLS').min,.997);
+});
+
+test('RLS and FxRLS optimize forgetting factors, report progress and export the winner',()=>{
+  for(const algorithm of ['RLS','FxRLS']){
+    const progress=[];
+    const settings={iterations:200,experiments:3,algorithm,lengths:[10,12],factors:[.995,.997,.999]};
+    const result=optimization(bpir,settings,(done,total)=>progress.push([done,total]));
+    assert.equal(result.candidates.length,6);
+    assert.deepEqual(result.factors,settings.factors);assert.deepEqual(result.steps,[]);
+    assert.equal(result.best.step,null);assert.ok(result.factors.includes(result.best.factor));
+    assert.deepEqual(progress,[[1,6],[2,6],[3,6],[4,6],[5,6],[6,6]]);
+    assert.ok(new Set(result.candidates.filter(c=>c.length===10).map(c=>c.mse)).size>1);
+    const rows=resultRows('optimization',result);
+    assert.equal(rows[0][5],'Forgetting Factor');
+    assert.equal(rows.slice(1).filter(row=>row[7]===true).length,1);
+    assert.equal(rows.slice(1).find(row=>row[7])[5],result.best.factor);
+    for(const factors of [[1],[0],[.997,.997],[]]) assert.throws(()=>optimization(bpir,{...settings,factors}),/forgetting factors/);
+  }
+  const w=optimization(bpir,{iterations:200,experiments:2,algorithm:'Wiener',lengths:[10,12],factors:[1]});
+  assert.equal(w.candidates.length,2);assert.equal(w.best.factor,null);
+});
+
+test('tuned noise defaults improve median residual MSE on both speech samples',()=>{
+  const tuned=['RLS','FxLMS','FxNLMS','FxRLS'], ratios=Object.fromEntries(tuned.map(name=>[name,[]]));
+  for(const sample of [speech,rec]) for(const intensity of [.5,1,1.5]){
+    const original=experiment(sample,noise,bpir,{length:10,noise:intensity,parameters:LEGACY_NOISE});
+    const updated=experiment(sample,noise,bpir,{length:10,noise:intensity});
+    for(const name of METHODS) assert.ok(Number.isFinite(updated.results[name].mse),name);
+    for(const name of tuned)ratios[name].push(updated.results[name].mse/original.results[name].mse);
+  }
+  for(const name of tuned){
+    const ordered=ratios[name].sort((a,b)=>a-b);
+    assert.ok((ordered[2]+ordered[3])/2 < 1,name+' median MSE should improve');
+  }
 });

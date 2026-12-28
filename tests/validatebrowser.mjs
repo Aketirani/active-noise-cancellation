@@ -98,6 +98,30 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     assert.match(await page.locator('#opt-error').innerText(),/distinct/);
     await page.locator('#opt-reset').click();
     await ready();
+    for (const name of ['RLS','FxRLS']) {
+      await page.locator('#opt-algorithm').selectOption(name);
+      assert.equal(await page.locator('#opt-factor-control').isVisible(),true);
+      assert.equal(await page.locator('#opt-step-control').isVisible(),false);
+      await page.locator('#opt-iterations').fill('200');
+      await page.locator('#opt-experiments').fill('3');
+      await page.locator('#opt-lengths').fill('10, 12');
+      await page.locator('#opt-factors').fill('0.997, 0.999');
+      assert.equal(await page.locator('#opt-combinations').innerText(),'4 Parameter Combinations');
+      await page.locator('#opt-run').click();
+      await ready();
+      assert.equal(await page.locator('#opt-best-parameter-label').innerText(),'Optimal Forgetting Factor');
+      assert.match(await page.locator('#opt-best-step').innerText(),/^0\.99[79]$/);
+      assert.equal(await page.locator('#opt-table tbody tr').count(),2);
+      assert.equal(await page.locator('#opt-table .best-cell').count(),1);
+      assert.equal(await download(page.locator('#opt-csv')),'anc-optimization.csv');
+    }
+    await page.reload();
+    await ready();
+    assert.equal(await page.locator('#opt-algorithm').inputValue(),'FxRLS');
+    assert.equal(await page.locator('#opt-factors').inputValue(),'0.997, 0.999');
+    await page.locator('#opt-algorithm').selectOption('Wiener');
+    assert.equal(await page.locator('#opt-factor-control').isVisible(),false);
+    assert.equal(await page.locator('#opt-step-control').isVisible(),false);
     await page.evaluate(()=>{window.failNextWorker=true;});
     await page.locator('[data-mode=noise]').click();
     await status('Experiment Unavailable');

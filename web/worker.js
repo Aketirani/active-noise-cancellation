@@ -1,6 +1,6 @@
-import { validateDemoLengths } from './parameters.js?v=11';
-import { experiment, readMat } from './filters.js?v=11';
-import { simulation, optimization } from './analysis.js?v=11';
+import { validateDemoLengths } from './parameters.js?v=12';
+import { experiment, readMat } from './filters.js?v=12';
+import { simulation, optimization } from './analysis.js?v=12';
 const data = {};
 async function load(name) {
   if (!data[name]) {

@@ -139,15 +139,20 @@ try
         if any(strcmpi(params.alg, {'LMS', 'NLMS', 'FxLMS', 'FxNLMS'}))
             field('Step sizes', mat2str(params.mu_vec));
             combinations = combinations*numel(params.mu_vec);
+        elseif any(strcmpi(params.alg, {'RLS', 'FxRLS'}))
+            field('Forgetting factors', mat2str(params.beta_vec));
+            combinations = combinations*numel(params.beta_vec);
         end
         field('Parameter combinations', count_text(combinations));
         report('');
-        [opt_L, opt_mu] = optpara(params.T, params.N, params.L_vec, params.mu_vec, Pw.bpir, ...
-            params.alg, c, checkpoint, @report);
+        [opt_L, opt_mu, opt_beta] = optpara(params.T, params.N, params.L_vec, params.mu_vec, Pw.bpir, ...
+            params.alg, c, checkpoint, @report, params.beta_vec);
         report('');
         field('Optimal filter length', count_text(opt_L));
         if isfinite(opt_mu)
             field('Optimal step size', num2str(opt_mu));
+        elseif isfinite(opt_beta)
+            field('Optimal forgetting factor', num2str(opt_beta));
         end
         end_section();
     end

@@ -1,6 +1,6 @@
-import { SIM_DEFAULTS, validParameter, noiseParameterValue, validDemoLength } from './parameters.js?v=11';
-import { METHODS, DEFAULTS } from './filters.js?v=11';
-import { LENGTHS, STEPS } from './analysis.js?v=11';
+import { SIM_DEFAULTS, validParameter, noiseParameterValue, validDemoLength } from './parameters.js?v=12';
+import { METHODS, DEFAULTS } from './filters.js?v=12';
+import { LENGTHS, STEPS, FACTORS } from './analysis.js?v=12';
 
 export const STORAGE_KEY = 'anc-lab-settings-v1';
 export const defaultSettings = () => ({
@@ -20,7 +20,8 @@ export const defaultSettings = () => ({
     iterations: '2000',
     experiments: '200',
     lengths: LENGTHS.join(', '),
-    steps: STEPS.join(', ')
+    steps: STEPS.join(', '),
+    factors: FACTORS.join(', ')
   }
 });
 

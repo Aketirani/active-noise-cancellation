@@ -137,6 +137,7 @@ classdef gui < matlab.apps.AppBase
                 'alg', 'Algorithm', 'Algorithm to optimize.';
                 'L_vec', 'Filter Lengths', 'Candidates (comma separated).';
                 'mu_vec', 'Step Sizes', 'Candidates for LMS/NLMS variants.';
+                'beta_vec', 'Forgetting Factors', 'Candidates for RLS variants.';
                 'Audio Playback', '', '';
                 'play', 'Playback Signal', 'Signal to play after noise reduction.'
             };
@@ -174,7 +175,7 @@ classdef gui < matlab.apps.AppBase
                         field = uidropdown(form, 'Items', {'None', 'Speech', 'Noise', 'Noisy Speech', ...
                             'Ideal Noise-Free', 'Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'}, ...
                             'ItemsData', {'none', 's', 'fx', 'd', 'dfx', 'w', 'lms', 'nlms', 'rls', 'fxlms', 'fxnlms', 'fxrls'});
-                    case {'L_vec', 'mu_vec'}
+                    case {'L_vec', 'mu_vec', 'beta_vec'}
                         field = uieditfield(form, 'text');
                     otherwise
                         field = uieditfield(form, 'numeric');
@@ -184,7 +185,7 @@ classdef gui < matlab.apps.AppBase
                 field.ValueChangedFcn = @(~, ~) set(message, 'Text', 'Changes not applied.');
                 fields.(key) = field;
             end
-            fields.alg.ValueChangedFcn = @(~, ~) app.updateStepSizes(fields, message);
+            fields.alg.ValueChangedFcn = @(~, ~) app.updateOptimizationFields(fields, message);
             app.fillParameters(fields, app.Parameters);
 
             buttons = uigridlayout(layout, [1 2], 'ColumnWidth', {'1x', '1x'}, ...
@@ -208,17 +209,18 @@ classdef gui < matlab.apps.AppBase
                 else
                     value = values.(name);
                 end
-                if any(strcmp(name, {'L_vec', 'mu_vec'}))
+                if any(strcmp(name, {'L_vec', 'mu_vec', 'beta_vec'}))
                     value = strrep(erase(mat2str(value), {'[', ']'}), ' ', ', ');
                 end
                 fields.(name).Value = value;
             end
-            app.updateStepSizes(fields);
+            app.updateOptimizationFields(fields);
         end
 
-        % enable candidate step sizes only for algorithms that use them
-        function updateStepSizes(~, fields, message)
+        % enable only the candidate parameters used by the selected algorithm
+        function updateOptimizationFields(~, fields, message)
             fields.mu_vec.Enable = any(strcmpi(fields.alg.Value, {'LMS', 'NLMS', 'FxLMS', 'FxNLMS'}));
+            fields.beta_vec.Enable = any(strcmpi(fields.alg.Value, {'RLS', 'FxRLS'}));
             if nargin > 2
                 message.Text = 'Changes not applied.';
             end
@@ -237,12 +239,12 @@ classdef gui < matlab.apps.AppBase
                 names = fieldnames(fields);
                 for i = 1:numel(names)
                     name = names{i};
-                    if strcmp(name, 'mu_vec') && strcmp(fields.mu_vec.Enable, 'off')
-                        values.mu_vec = app.Parameters.mu_vec;
+                    if any(strcmp(name, {'mu_vec', 'beta_vec'})) && strcmp(fields.(name).Enable, 'off')
+                        values.(name) = app.Parameters.(name);
                         continue
                     end
                     value = fields.(name).Value;
-                    if any(strcmp(name, {'L_vec', 'mu_vec'}))
+                    if any(strcmp(name, {'L_vec', 'mu_vec', 'beta_vec'}))
                         value = strtrim(value);
                         if startsWith(value, '[') && endsWith(value, ']')
                             value = strtrim(value(2:end-1));

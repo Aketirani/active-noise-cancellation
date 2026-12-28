@@ -1,9 +1,11 @@
-import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=11';
+import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=12';
 
-import { SIM_DEFAULTS, filterParameters, validParameter } from './parameters.js?v=11';
+import { SIM_DEFAULTS, filterParameters, validParameter } from './parameters.js?v=12';
 export { SIM_DEFAULTS };
 export const LENGTHS = [10, 12, 14, 16], STEPS = [.01, .03, .05, .07, .1];
+export const FACTORS = [.99, .995, .997, .998, .999];
 export const USES_STEP = name => name.endsWith('LMS');
+export const USES_FACTOR = name => name.endsWith('RLS');
 const zeros = n => new Float64Array(n);
 const seed = (trial, offset) => (20261227 + Math.imul(trial + 1, 2654435761) + offset ) >>>0;
 function trialSignals(path, T, i) {
@@ -53,12 +55,13 @@ export function simulation(path, {iterations: T = 2000, experiments: N = 200, le
   }
   return {iterations: T, experiments: N, length: L, parameters, results};
 }
-export function optimization(path, {iterations: T = 2000, experiments: N = 200, algorithm = 'LMS', lengths = LENGTHS, steps = STEPS} = {}, progress = () => {}) {
+export function optimization(path, {iterations: T = 2000, experiments: N = 200, algorithm = 'LMS', lengths = LENGTHS, steps = STEPS, factors = FACTORS} = {}, progress = () => {}) {
   if (!METHODS.includes(algorithm) || !lengths.length || lengths.length > 8 || new Set(lengths).size !== lengths.length)throw Error('Choose an algorithm and 1–8 distinct filter lengths.');
   for (const L of lengths)validate(T, N, L);
-  const usesStep = USES_STEP(algorithm);
+  const usesStep = USES_STEP(algorithm), usesFactor = USES_FACTOR(algorithm);
   if (usesStep && (!steps.length || steps.length > 12 || new Set(steps).size !== steps.length || steps.some(v => !validParameter(algorithm, v))))throw Error('Use 1–12 distinct positive step sizes (less than 2 for normalized LMS).');
-  const candidates = [], sw = Float64Array.from(path, v => v * .9), grid = usesStep?steps: [null], total = lengths.length * grid.length;
+  if (usesFactor && (!factors.length || factors.length > 12 || new Set(factors).size !== factors.length || factors.some(v => !validParameter(algorithm, v))))throw Error('Use 1–12 distinct forgetting factors between 0 and 1 (exclusive).');
+  const candidates = [], sw = Float64Array.from(path, v => v * .9), grid = usesStep ? steps : usesFactor ? factors : [null], total = lengths.length * grid.length;
   let completed = 0, best = null;
   for (const L of lengths) {
     for (const mu of grid) {
@@ -68,7 +71,7 @@ export function optimization(path, {iterations: T = 2000, experiments: N = 200, 
           const {x, d, wn} = trialSignals(path, T, i);
           const secondary = algorithm.startsWith('Fx')?estimateSecondaryPath(sw, wn, L): {};
           if (secondary.error) throw Error(secondary.error);
-          const e = residual(d, output(algorithm, x, d, L, usesStep?mu: SIM_DEFAULTS[algorithm], sw, secondary.weights));
+          const e = residual(d, output(algorithm, x, d, L, usesStep || usesFactor ? mu : null, sw, secondary.weights));
           mse += power(e) / N;
           if (!Number.isFinite(mse))throw Error('Non-finite error.');
         }catch (err) {
@@ -76,13 +79,13 @@ export function optimization(path, {iterations: T = 2000, experiments: N = 200, 
           break;
         }
       }
-      const candidate = {length: L, step: mu, mse: error?null: mse, error};
+      const candidate = {length: L, step: usesStep ? mu : null, factor: usesFactor ? mu : null, mse: error?null: mse, error};
       candidates.push(candidate);
       if (!error && (!best || mse < best.mse))best = candidate;
       completed++;
       progress(completed, total);
     }
   }
-  if (!best)throw Error(usesStep?'All parameter combinations were unstable. Try shorter filter lengths or lower step sizes.': 'All parameter combinations were unstable. Try shorter filter lengths.');
-  return {algorithm, iterations: T, experiments: N, lengths, steps: usesStep?steps: [], candidates, best};
+  if (!best)throw Error(usesStep ? 'All parameter combinations were unstable. Try shorter filter lengths or lower step sizes.' : usesFactor ? 'All parameter combinations were unstable. Try forgetting factors closer to 1 or different filter lengths.' : 'All parameter combinations were unstable. Try different filter lengths.');
+  return {algorithm, iterations: T, experiments: N, lengths, steps: usesStep ? steps : [], factors: usesFactor ? factors : [], candidates, best};
 }

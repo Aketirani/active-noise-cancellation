@@ -1,5 +1,5 @@
-function [opt_L, opt_mu] = optpara(T, Nexp, L_vec, mu_vec, Pw, alg, c, checkpoint, progress)
-% Finds the optimal filter length and applicable step size
+function [opt_L, opt_mu, opt_beta] = optpara(T, Nexp, L_vec, mu_vec, Pw, alg, c, checkpoint, progress, beta_vec)
+% Finds the optimal filter length and applicable step size or forgetting factor
 %
 % Inputs:
 %   T          : [1x1] number of iterations (positive integer)
@@ -12,17 +12,24 @@ function [opt_L, opt_mu] = optpara(T, Nexp, L_vec, mu_vec, Pw, alg, c, checkpoin
 %   checkpoint : [function handle] optional cancellation callback
 %   progress   : [function handle] optional status callback
 %
+%   beta_vec   : [1xN] optional forgetting factors (0 < beta < 1)
+%
 % Outputs:
 %   opt_L  : [1x1] optimal filter length for the lowest mean squared error (positive integer)
-%   opt_mu : [1x1] optimal step size for the lowest mean squared error (NaN if not applicable)
+%   opt_mu : [1x1] optimal step size (NaN if not applicable)
+%   opt_beta : [1x1] optimal forgetting factor (NaN if not applicable)
 
 % validate inputs
-narginchk(7, 9)
+narginchk(7, 10)
 if nargin < 8
     checkpoint = @() [];
 end
 if nargin < 9
     progress = @(~) [];
+end
+if nargin < 10
+    defaults = parameters();
+    beta_vec = defaults.beta_vec;
 end
 validateattributes(T, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
 validateattributes(Nexp, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
@@ -40,6 +47,7 @@ Pw = Pw(:);
 % initialize parameters
 algorithm = lower(alg);
 usesMu = any(strcmp(algorithm, {'lms', 'nlms', 'fxlms', 'fxnlms'}));
+usesBeta = endsWith(algorithm, 'rls');
 usesFx = startsWith(algorithm, 'fx');
 if usesMu
     validateattributes(mu_vec, {'numeric'}, {'vector', 'real', 'positive', 'finite', 'nonempty'});
@@ -47,15 +55,21 @@ if usesMu
         assert(all(mu_vec < 2), 'Normalized LMS step sizes must be less than 2.');
     end
     assert(numel(unique(mu_vec)) == numel(mu_vec), 'Step sizes must not contain duplicates.');
-    mu_vec = mu_vec(:)';
+    candidates = mu_vec(:)';
+    parameter_label = 'Step Size';
+elseif usesBeta
+    validateattributes(beta_vec, {'numeric'}, {'vector', 'real', 'finite', 'positive', '<', 1, 'nonempty'});
+    assert(numel(unique(beta_vec)) == numel(beta_vec), 'Forgetting factors must not contain duplicates.');
+    candidates = beta_vec(:)';
+    parameter_label = 'Forgetting Factor';
 else
-    mu_vec = NaN;
+    candidates = NaN;
+    parameter_label = 'Filter Length';
 end
-mse_mat = inf(length(L_vec),length(mu_vec));
+mse_mat = inf(length(L_vec),length(candidates));
 
 % define algorithm parameters
 delta = 0.01; % regularization parameter
-settings = filterparameters('simulation'); % default forgetting factors
 lambda = 0.1; % regularization
 Sw = Pw*0.9;  % secondary path weights
 mu_wn = 0.1;  % secondary path step size
@@ -63,8 +77,8 @@ mu_wn = 0.1;  % secondary path step size
 % compute mean square error for all experiments
 for iL = 1:length(L_vec)
     L = L_vec(iL);
-    for iMu = 1:length(mu_vec)
-        mu = mu_vec(iMu);
+    for iMu = 1:length(candidates)
+        mu = candidates(iMu);
         errors = zeros(T,1);
         for i = 1:Nexp
             checkpoint();
@@ -88,13 +102,13 @@ for iL = 1:length(L_vec)
                 case 'nlms'
                     [~, e] = nlms(xn, d, L, mu, delta, checkpoint);
                 case 'rls'
-                    [~, e] = rls(xn, d, L, settings.RLS, lambda, checkpoint);
+                    [~, e] = rls(xn, d, L, mu, lambda, checkpoint);
                 case 'fxlms'
                     [~, e] = fxlms(xn, d, L, mu, Sw, Shw, [], checkpoint);
                 case 'fxnlms'
                     [~, e] = fxnlms(xn, d, L, mu, Sw, Shw, [], delta, checkpoint);
                 case 'fxrls'
-                    [~, e] = fxrls(xn, d, L, settings.FxRLS, lambda, Sw, Shw, [], checkpoint);
+                    [~, e] = fxrls(xn, d, L, mu, lambda, Sw, Shw, [], checkpoint);
             end
             errors = errors+e;
         end
@@ -102,7 +116,7 @@ for iL = 1:length(L_vec)
             candidate = mean(errors/Nexp);
             if isfinite(candidate), mse_mat(iL,iMu) = candidate; end
         end
-        completed = (iL-1)*length(mu_vec)+iMu;
+        completed = (iL-1)*length(candidates)+iMu;
         total = numel(mse_mat);
         if floor(5*completed/total) > floor(5*(completed-1)/total)
             progress(sprintf('Progress: %3d%% (%d/%d)', floor(100*completed/total), completed, total));
@@ -117,11 +131,17 @@ checkpoint();
 assert(isfinite(mse_min), 'No finite result found for the parameter grid.')
 [idxL, idxMu] = ind2sub(size(mse_mat), idx);
 opt_L = L_vec(idxL);
-opt_mu = mu_vec(idxMu);
+opt_mu = NaN;
+opt_beta = NaN;
+if usesMu
+    opt_mu = candidates(idxMu);
+elseif usesBeta
+    opt_beta = candidates(idxMu);
+end
 
 % write table
 progress('Saving Optimization Results and Plot...');
-Te = table({alg}, opt_L, opt_mu, 'VariableNames', {'Algorithm', 'Filter Length', 'Step Size'});
+Te = table({alg}, opt_L, opt_mu, opt_beta, 'VariableNames', {'Algorithm', 'Filter Length', 'Step Size', 'Forgetting Factor'});
 writetable(Te, fullfile(c.res_path, c.res2));
 
 % plot
@@ -130,13 +150,13 @@ mse_mat(~isfinite(mse_mat)) = NaN;
 fig3 = plotstyle(3, [1000, 750]);
 fig3_cleanup = onCleanup(@() delete(fig3));
 ax = axes(fig3);
-if usesMu
+if usesMu || usesBeta
     for i = 1:length(L_vec)
-        plot(ax, mu_vec,10*log10(mse_mat(i,:)), '-o', 'MarkerSize', 4); hold(ax, 'on')
+        plot(ax, candidates,10*log10(mse_mat(i,:)), '-o', 'MarkerSize', 4); hold(ax, 'on')
     end
-    plot(ax, opt_mu,10*log10(max(mse_min,realmin)), 'ko', 'MarkerSize', 9, 'LineWidth', 2)
-    xlabel(ax, 'Step Size');
-    if numel(mu_vec) <= 10, xticks(ax, sort(unique(mu_vec))); end
+    plot(ax, candidates(idxMu),10*log10(max(mse_min,realmin)), 'ko', 'MarkerSize', 9, 'LineWidth', 2)
+    xlabel(ax, parameter_label);
+    if numel(candidates) <= 10, xticks(ax, sort(unique(candidates))); end
     labels = [strcat('L=', cellstr(num2str(L_vec'))); 'Optimal'];
 else
     plot(ax, L_vec,10*log10(mse_mat), '-o', 'MarkerSize', 4); hold(ax, 'on')
