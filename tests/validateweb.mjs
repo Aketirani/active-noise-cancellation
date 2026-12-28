@@ -84,14 +84,74 @@ test('spectrogram locates a 1 kHz sinusoid in the correct FFT bin',()=>{
 });
 
 
-test('comparison sorting preserves default order and puts unstable filters last',async()=>{
-  const source=await readFile(new URL('../web/app.js',import.meta.url),'utf8');
-  const code=source.slice(source.indexOf('function rankOrder('),source.indexOf('\nfunction ranking('));
-  const rankOrder=new Function('METHODS',code+';return rankOrder;')(METHODS);
+import { rankOrder, defaultSettings, loadSettings, saveSettings, createLatestTask } from '../web/ui-state.js';
+import { csv, resultRows, wav } from '../web/exports.js';
+import { nearestIndex } from '../web/charts.js';
+
+test('comparison sorting preserves default order and puts unstable filters last',()=>{
   const results=Object.fromEntries(METHODS.map((name,i)=>[name,{mse:7-i}]));
   results.RLS.error='Unstable';
   assert.deepEqual(rankOrder(results,'default'),METHODS);
   assert.deepEqual(rankOrder(results,'asc'),['FxRLS','FxNLMS','FxLMS','NLMS','LMS','Wiener','RLS']);
   assert.deepEqual(rankOrder(results,'desc'),['Wiener','LMS','NLMS','FxLMS','FxNLMS','FxRLS','RLS']);
   assert.deepEqual(rankOrder(results,'default'),METHODS);
+});
+
+test('unstable secondary identification does not discard independent algorithms',()=>{
+  const noiseResult=experiment(speech,noise,bpir,{length:24});
+  const simResult=simulation(bpir,{iterations:2000,experiments:3,length:32});
+  for(const result of [noiseResult,simResult]){
+    assert.ok(Number.isFinite(result.results.Wiener.mse));
+    assert.ok(Number.isFinite(result.results.RLS.mse));
+    for(const name of ['FxLMS','FxNLMS','FxRLS'])assert.match(result.results[name].error,/Secondary-path/);
+  }
+  const opt=optimization(bpir,{iterations:2000,experiments:3,algorithm:'FxLMS',lengths:[10,32],steps:[.03]});
+  assert.equal(opt.best.length,10);
+  assert.match(opt.candidates.find(c=>c.length===32).error,/Secondary-path/);
+});
+
+test('settings persistence validates choices and survives denied or malformed storage',()=>{
+  const store=new Map();
+  const storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+  const settings=defaultSettings();
+  settings.mode='noise';settings.noise.algorithm='RLS';settings.noise.length=18;settings.noise.signal='clean';
+  saveSettings(storage,settings);
+  assert.deepEqual(loadSettings(storage),settings);
+  settings.noise.sample='invalid';settings.noise.length=99;settings.noise.parameters.RLS=2;
+  saveSettings(storage,settings);
+  const loaded=loadSettings(storage);
+  assert.equal(loaded.noise.sample,'speech');assert.equal(loaded.noise.length,10);assert.equal(loaded.noise.parameters.RLS,.997);
+  assert.deepEqual(loadSettings({getItem:()=>'{broken'}),defaultSettings());
+  assert.doesNotThrow(()=>saveSettings({setItem(){throw Error('disabled');}},settings));
+});
+
+test('latest-task controller cancels obsolete queued and running work',()=>{
+  let timer=0, callbacks=new Map(), started=[], cancelled=0;
+  const clock={setTimeout(fn){callbacks.set(++timer,fn);return timer;},clearTimeout(id){callbacks.delete(id);}};
+  const task=createLatestTask(id=>started.push(id),()=>cancelled++,180,clock);
+  const first=task.schedule(),second=task.schedule();
+  assert.equal(callbacks.size,1);assert.equal(task.current(first),false);
+  for(const cb of callbacks.values())cb();
+  assert.deepEqual(started,[second]);
+  const third=task.schedule(true);assert.deepEqual(started,[second,third]);assert.equal(task.current(second),false);
+  task.cancel();assert.equal(task.current(third),false);assert.equal(cancelled,4);
+});
+
+test('CSV preserves precision and flags errors; WAV has correct PCM headers',async()=>{
+  assert.equal(csv([['a,b','quote"here',0]]),'"a,b","quote""here","0"\r\n');
+  const results=Object.fromEntries(METHODS.map(m=>[m,{mse:1e-8}]));
+  results.FxRLS={error:'unstable'};
+  const rows=resultRows('simulation',{results,iterations:2000,experiments:200,length:10});
+  assert.equal(rows.length,8);assert.equal(rows.at(-1).at(-2),null);assert.equal(rows.at(-1).at(-1),'unstable');
+  const blob=wav([-1,0,1],.5);
+  const view=new DataView(await blob.arrayBuffer());
+  assert.equal(blob.type,'audio/wav');assert.equal(view.getUint32(24,true),8000);
+  assert.equal(view.getUint32(40,true),6);assert.equal(view.getInt16(46,true),0);
+  assert.equal(view.getInt16(48,true),16384);
+});
+
+test('chart inspection finds nearest point on uniform and irregular axes',()=>{
+  assert.equal(nearestIndex(null,101,.5),50);
+  assert.equal(nearestIndex([0,.2,.9,1],4,.8),2);
+  assert.equal(nearestIndex([.5],1,0),0);
 });

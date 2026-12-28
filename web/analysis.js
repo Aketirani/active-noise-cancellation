@@ -1,70 +1,86 @@
-import { METHODS, adaptive, fir, gaussian, power, wiener } from './filters.js';
+import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=7';
 
-export const SIM_DEFAULTS={Wiener:null,LMS:.05,NLMS:.5,RLS:.997,FxLMS:.1,FxNLMS:.3,FxRLS:.997};
-export const LENGTHS=[10,12,14,16], STEPS=[.01,.03,.05,.07,.1];
-export const USES_STEP=name=>name.endsWith('LMS');
-const zeros=n=>new Float64Array(n);
-const seed=(trial,offset)=> (20261227+Math.imul(trial+1, 2654435761)+offset)>>>0;
-function trialSignals(path,T,i) {
-  const x=gaussian(T,seed(i,0)),d=fir(path,x),wn=gaussian(T,seed(i,13579));
-  return {x,d,wn};
+export const SIM_DEFAULTS = {Wiener: null, LMS: .05, NLMS: .5, RLS: .997, FxLMS: .1, FxNLMS: .3, FxRLS: .997};
+export const LENGTHS = [10, 12, 14, 16], STEPS = [.01, .03, .05, .07, .1];
+export const USES_STEP = name => name.endsWith('LMS');
+const zeros = n => new Float64Array(n);
+const seed = (trial, offset) => (20261227 + Math.imul(trial + 1, 2654435761) + offset ) >>>0;
+function trialSignals(path, T, i) {
+  const x = gaussian(T, seed(i, 0)), d = fir(path, x), wn = gaussian(T, seed(i, 13579));
+  return {x, d, wn};
 }
-function estimate(sw,wn,L){return adaptive('LMS',wn,fir(sw,wn),L,.1).w;}
-function output(name,x,d,L,param,sw,shw){
-  return name==='Wiener'?wiener(x,d,L):adaptive(name,x,d,L,param,sw,shw,.01).out;
+function output(name, x, d, L, param, sw, shw) {
+  return name === 'Wiener'?wiener(x, d, L): adaptive(name, x, d, L, param, sw, shw, .01).out;
 }
-function validate(T,N,L){
-  if(!Number.isInteger(T)||T<100||T>10000||!Number.isInteger(N)||N<1||N>200||!Number.isInteger(L)||L<2||L>32||L>T)
-    throw Error('Use 100–10,000 iterations, 1–200 experiments, and 2–32 filter taps.');
+function validate(T, N, L) {
+  if (!Number.isInteger(T) || T < 100 || T > 10000 || !Number.isInteger(N) || N < 1 || N > 200 || !Number.isInteger(L) || L < 2 || L > 32 || L > T)
+  throw Error('Use 100–10,000 iterations, 1–200 experiments, and 2–32 filter taps.');
 }
-function residual(d,y){return Float64Array.from(d,(v,i)=>v-y[i]);}
-export function simulation(path,{iterations:T=2000,experiments:N=200,length:L=10}={},progress=()=>{}) {
-  validate(T,N,L);
-  const sw=Float64Array.from(path,v=>v*.9),results=Object.fromEntries(METHODS.map(m=>[m,{curve:zeros(T),residual:zeros(T),mse:0}]));
-  for(let i=0;i<N;i++){
-    const {x,d,wn}=trialSignals(path,T,i),shw=estimate(sw,wn,L);
-    for(const name of METHODS){
-      const r=results[name]; if(r.error)continue;
+function residual(d, y) {
+  return Float64Array.from(d, (v, i) => v - y[i]);
+}
+export function simulation(path, {iterations: T = 2000, experiments: N = 200, length: L = 10} = {}, progress = () => {}) {
+  validate(T, N, L);
+  const sw = Float64Array.from(path, v => v * .9), results = Object.fromEntries(METHODS.map(m => [m, {curve: zeros(T), residual: zeros(T), mse: 0}]));
+  for (let i = 0; i < N; i++) {
+    const {x, d, wn} = trialSignals(path, T, i), secondary = estimateSecondaryPath(sw, wn, L);
+    for (const name of METHODS) {
+      const r = results[name];
+      if (r.error)continue;
       try{
-        const e=residual(d,output(name,x,d,L,SIM_DEFAULTS[name],sw,shw));
-        for(let n=0;n<T;n++)r.curve[n]+=e[n]*e[n]/N;
-        r.residual=e;
-      }catch(err){r.error=err.message;}
-    }
-    if(Math.floor(5*(i+1)/N)>Math.floor(5*i/N))progress(i+1,N);
-  }
-  for(const name of METHODS){
-    const r=results[name];if(r.error)continue;
-    const tail=r.curve.slice(Math.max(0,T-100));
-    r.mse=tail.reduce((sum,v)=>sum+v,0)/tail.length;
-    if(!Number.isFinite(r.mse)){r.error='Non-finite simulation results.';continue;}
-    r.performance=Float64Array.from(r.curve,v=>10*Math.log10(Math.max(v,1e-20)));
-  }
-  return {iterations:T,experiments:N,length:L,results};
-}
-export function optimization(path,{iterations:T=2000,experiments:N=200,algorithm='LMS',lengths=LENGTHS,steps=STEPS}={},progress=()=>{}) {
-  if(!METHODS.includes(algorithm)||!lengths.length||lengths.length>8||new Set(lengths).size!==lengths.length)throw Error('Choose an algorithm and 1–8 distinct filter lengths.');
-  for(const L of lengths)validate(T,N,L);
-  const usesStep=USES_STEP(algorithm);
-  if(usesStep&&(!steps.length||steps.length>12||new Set(steps).size!==steps.length||steps.some(v=>!Number.isFinite(v)||v<=0||v>=2)))throw Error('Use 1–12 distinct step sizes between 0 and 2.');
-  const candidates=[],sw=Float64Array.from(path,v=>v*.9),grid=usesStep?steps:[null],total=lengths.length*grid.length;
-  let completed=0,best=null;
-  for(const L of lengths){
-    for(const mu of grid){
-      let mse=0,error=null;
-      for(let i=0;i<N;i++){
-        try{
-          const {x,d,wn}=trialSignals(path,T,i),shw=algorithm.startsWith('Fx')?estimate(sw,wn,L):null;
-          const e=residual(d,output(algorithm,x,d,L,usesStep?mu:SIM_DEFAULTS[algorithm],sw,shw));
-          mse+=power(e)/N;
-          if(!Number.isFinite(mse))throw Error('Non-finite error.');
-        }catch(err){error=err.message;break;}
+        if (name.startsWith('Fx') && secondary.error) throw Error(secondary.error);
+        const e = residual(d, output(name, x, d, L, SIM_DEFAULTS[name], sw, secondary.weights));
+        for (let n = 0; n < T; n++)r.curve[n] += e[n] * e[n] / N;
+        r.residual = e;
+      }catch (err) {
+        r.error = err.message;
       }
-      const candidate={length:L,step:mu,mse:error?null:mse,error};candidates.push(candidate);
-      if(!error&&(!best||mse<best.mse))best=candidate;
-      completed++;progress(completed,total);
+    }
+    if (Math.floor(5 * (i + 1) / N) > Math.floor(5 * i / N))progress(i + 1, N);
+  }
+  for (const name of METHODS) {
+    const r = results[name];
+    if (r.error)continue;
+    const tail = r.curve.slice(Math.max(0, T - 100));
+    r.mse = tail.reduce((sum, v) => sum + v, 0) / tail.length;
+    if (!Number.isFinite(r.mse)) {
+      r.error = 'Non-finite simulation results.';
+      continue;
+    }
+    r.performance = Float64Array.from(r.curve, v => 10 * Math.log10(Math.max(v, 1e-20)));
+  }
+  return {iterations: T, experiments: N, length: L, results};
+}
+export function optimization(path, {iterations: T = 2000, experiments: N = 200, algorithm = 'LMS', lengths = LENGTHS, steps = STEPS} = {}, progress = () => {}) {
+  if (!METHODS.includes(algorithm) || !lengths.length || lengths.length > 8 || new Set(lengths).size !== lengths.length)throw Error('Choose an algorithm and 1–8 distinct filter lengths.');
+  for (const L of lengths)validate(T, N, L);
+  const usesStep = USES_STEP(algorithm);
+  if (usesStep && (!steps.length || steps.length > 12 || new Set(steps).size !== steps.length || steps.some(v => !Number.isFinite(v) || v <= 0 || v >= 2)))throw Error('Use 1–12 distinct step sizes between 0 and 2.');
+  const candidates = [], sw = Float64Array.from(path, v => v * .9), grid = usesStep?steps: [null], total = lengths.length * grid.length;
+  let completed = 0, best = null;
+  for (const L of lengths) {
+    for (const mu of grid) {
+      let mse = 0, error = null;
+      for (let i = 0; i < N; i++) {
+        try{
+          const {x, d, wn} = trialSignals(path, T, i);
+          const secondary = algorithm.startsWith('Fx')?estimateSecondaryPath(sw, wn, L): {};
+          if (secondary.error) throw Error(secondary.error);
+          const e = residual(d, output(algorithm, x, d, L, usesStep?mu: SIM_DEFAULTS[algorithm], sw, secondary.weights));
+          mse += power(e) / N;
+          if (!Number.isFinite(mse))throw Error('Non-finite error.');
+        }catch (err) {
+          error = err.message;
+          break;
+        }
+      }
+      const candidate = {length: L, step: mu, mse: error?null: mse, error};
+      candidates.push(candidate);
+      if (!error && (!best || mse < best.mse))best = candidate;
+      completed++;
+      progress(completed, total);
     }
   }
-  if(!best)throw Error('All parameter combinations were unstable. Try lower step sizes.');
-  return {algorithm,iterations:T,experiments:N,lengths,steps:usesStep?steps:[],candidates,best};
+  if (!best)throw Error(usesStep?'All parameter combinations were unstable. Try shorter filter lengths or lower step sizes.': 'All parameter combinations were unstable. Try shorter filter lengths.');
+  return {algorithm, iterations: T, experiments: N, lengths, steps: usesStep?steps: [], candidates, best};
 }

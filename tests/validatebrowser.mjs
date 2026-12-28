@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { test } from 'node:test';
+import { resolve, extname, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const root = fileURLToPath(new URL('../', import.meta.url));
+const types = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css',
+  '.mat':'application/octet-stream', '.svg':'image/svg+xml' };
+
+test('interactive demo: mobile layout, runs, resets, exports, plots, persistence and recovery', { timeout: 120000 }, async () => {
+  const server = createServer(async (req,res) => {
+    try {
+      let path = new URL(req.url,'http://localhost').pathname;
+      if (path.endsWith('/')) path += 'index.html';
+      const file = resolve(root,'.'+path);
+      if (!file.startsWith(resolve(root)+sep)) throw Error('Invalid path');
+      const bytes=await readFile(file);
+      res.writeHead(200,{'Content-Type':types[extname(file)] || 'application/octet-stream'});
+      res.end(bytes);
+    } catch { res.writeHead(404);res.end(); }
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  let browser;
+  try {
+    browser = await chromium.launch({headless:true});
+    const context = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true});
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror',error=>errors.push(error.message));
+    const status = text => page.waitForFunction(text=>document.getElementById('status').textContent===text,text,{timeout:45000});
+    const ready = () => status('Experiment Ready');
+    const download = async locator => {
+      const [file] = await Promise.all([page.waitForEvent('download'),locator.click()]);
+      assert.equal(await file.failure(),null);
+      return file.suggestedFilename();
+    };
+    await page.addInitScript(()=>{
+      const NativeWorker=window.Worker;
+      window.Worker=class extends NativeWorker {
+        constructor(...args){
+          if(window.failNextWorker){window.failNextWorker=false;throw Error('Test worker unavailable');}
+          super(...args);
+        }
+      };
+    });
+    await page.goto('http://127.0.0.1:'+server.address().port+'/web/');
+    await ready();
+    assert.equal(await page.locator('#sim-best').innerText(),'FxNLMS');
+    assert.match(await page.locator('#sim-ranking .selected').innerText(),/Wiener/);
+    await page.locator('#sim-sort').click();
+    assert.equal(await page.locator('#sim-ranking .rank-name').first().innerText(),'FxNLMS');
+    await page.locator('#sim-sort-reset').click();
+    assert.equal(await page.locator('#sim-ranking .rank-name').first().innerText(),'Wiener');
+    await page.locator('#sim-legend button').first().click();
+    assert.equal(await page.locator('#sim-legend button').first().getAttribute('aria-pressed'),'false');
+    await page.locator('#sim-performance').focus();
+    await page.keyboard.press('ArrowRight');
+    assert.match(await page.locator('#sim-performance').getAttribute('aria-description'),/Iterations/);
+    assert.equal(await download(page.locator('#sim-csv')),'anc-simulation.csv');
+    assert.equal(await download(page.locator('[data-plot=sim-performance]')),'anc-sim-performance.png');
+    await page.locator('#sim-reset').click();
+    await ready();
+    assert.equal(await page.locator('#sim-legend button').first().getAttribute('aria-pressed'),'true');
+    await page.locator('[data-mode=optimization]').click();
+    await ready();
+    assert.equal(await page.locator('#opt-best-length').innerText(),'14');
+    await page.locator('#opt-lengths').fill('10, 10');
+    await page.locator('#opt-run').click();
+    await status('Experiment Unavailable');
+    assert.match(await page.locator('#opt-error').innerText(),/distinct/);
+    await page.locator('#opt-reset').click();
+    await ready();
+    await page.evaluate(()=>{window.failNextWorker=true;});
+    await page.locator('[data-mode=noise]').click();
+    await status('Experiment Unavailable');
+    assert.equal(await page.locator('#noise-retry').isVisible(),true);
+    await page.locator('#noise-retry').click();
+    await ready();
+    await page.locator('#algorithm').selectOption('RLS');
+    await page.locator('[data-signal=noisy]').click();
+    await page.locator('#noise').evaluate(el=>{el.value='125';el.dispatchEvent(new Event('input',{bubbles:true}));el.value='135';el.dispatchEvent(new Event('input',{bubbles:true}));});
+    await ready();
+    assert.equal(await page.locator('#noise-value').innerText(),'135%');
+    assert.equal(await download(page.locator('#noise-wav')),'anc-speech-rls.wav');
+    await page.reload();
+    await ready();
+    assert.equal(await page.locator('#algorithm').inputValue(),'RLS');
+    assert.equal(await page.locator('#noise').inputValue(),'135');
+    assert.equal(await page.locator('[data-signal].active').innerText(),'Noisy Speech');
+    await page.locator('#reset').click();
+    await ready();
+    assert.equal(await page.locator('#algorithm').inputValue(),'Wiener');
+    assert.equal(await page.locator('[data-signal].active').innerText(),'Filtered Speech');
+    assert.equal(await page.locator('#noise').inputValue(),'100');
+    for (const width of [320,390,1280]) {
+      await page.setViewportSize({width,height:844});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal page overflow');
+    }
+    assert.deepEqual(errors,[]);
+  } finally {
+    await browser?.close();
+    await new Promise(resolve=>server.close(resolve));
+  }
+});

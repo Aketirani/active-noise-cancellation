@@ -1,0 +1,103 @@
+import { METHODS, DEFAULTS } from './filters.js?v=7';
+import { LENGTHS, STEPS } from './analysis.js?v=7';
+
+export const STORAGE_KEY = 'anc-lab-settings-v1';
+export const defaultSettings = () => ({
+  mode: 'simulation',
+  noise: {
+    sample: 'speech',
+    algorithm: 'Wiener',
+    noise: 100,
+    length: 10,
+    parameters: { ...DEFAULTS },
+    signal: 'filtered',
+    order: 'default'
+  },
+  simulation: { iterations: '2000', experiments: '200', length: '10', order: 'default' },
+  optimization: {
+    algorithm: 'LMS',
+    iterations: '2000',
+    experiments: '200',
+    lengths: LENGTHS.join(', '),
+    steps: STEPS.join(', ')
+  }
+});
+
+export function loadSettings(storage) {
+  const defaults = defaultSettings();
+  try {
+    const saved = JSON.parse(storage.getItem(STORAGE_KEY));
+    if (!saved || typeof saved !== 'object') return defaults;
+    for (const mode of ['noise', 'simulation', 'optimization']) {
+      const source = saved[mode];
+      if (!source || typeof source !== 'object') continue;
+      for (const key of Object.keys(defaults[mode])) {
+        if (key !== 'parameters' && typeof source[key] === typeof defaults[mode][key]) {
+          defaults[mode][key] = source[key];
+        }
+      }
+    }
+    const noise = defaults.noise;
+    const valid = defaultSettings().noise;
+    if (!['speech', 'rec'].includes(noise.sample)) noise.sample = valid.sample;
+    if (!METHODS.includes(noise.algorithm)) noise.algorithm = valid.algorithm;
+    if (!['clean', 'noise', 'noisy', 'filtered'].includes(noise.signal)) noise.signal = valid.signal;
+    if (noise.length < 4 || noise.length > 24 || noise.length % 2 !== 0) noise.length = valid.length;
+    if (noise.noise < 25 || noise.noise > 150 || noise.noise % 5 !== 0) noise.noise = valid.noise;
+    for (const name of Object.keys(DEFAULTS)) {
+      const value = saved.noise?.parameters?.[name];
+      const min = name.endsWith('RLS') ? .99 : .01;
+      const max = name.endsWith('RLS') ? .999 : name === 'FxLMS' ? .4 : .15;
+      if (Number.isFinite(value) && value >= min && value <= max) noise.parameters[name] = value;
+    }
+    for (const mode of ['noise', 'simulation']) {
+      if (!['default', 'asc', 'desc'].includes(defaults[mode].order)) defaults[mode].order = 'default';
+    }
+    if (!METHODS.includes(defaults.optimization.algorithm)) defaults.optimization.algorithm = 'LMS';
+    if (['noise', 'simulation', 'optimization'].includes(saved.mode)) defaults.mode = saved.mode;
+    return defaults;
+  } catch {
+    return defaults;
+  }
+}
+
+export function saveSettings(storage, settings) {
+  try {
+    storage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  }
+  catch { /* Private browsing and disabled storage must not break experiments. */ }
+}
+
+export function rankOrder(results, order) {
+  if (order === 'default') return [...METHODS];
+  const valid = name => !results[name].error && Number.isFinite(results[name].mse);
+  return [...METHODS].sort((a, b) => {
+    if (valid(a) !== valid(b)) return valid(a) ? -1 : 1;
+    if (!valid(a)) return 0;
+    return (order === 'asc' ? 1 : -1 ) * (results[a].mse - results[b].mse);
+  });
+}
+
+// Rapid changes replace pending work rather than accumulating stale requests.
+export function createLatestTask(start, cancel, delay = 180, clock = globalThis) {
+  let timer, revision = 0;
+  const invalidate = () => {
+    clock.clearTimeout(timer);
+    timer = undefined;
+    cancel();
+    return ++revision;
+  };
+  return {
+    schedule(immediate = false) {
+      const id = invalidate();
+      if (immediate) start(id);
+      else timer = clock.setTimeout(() => {
+        timer = undefined;
+        start(id);
+      }, delay);
+      return id;
+    },
+    cancel: invalidate,
+    current: id => id === revision
+  };
+}
