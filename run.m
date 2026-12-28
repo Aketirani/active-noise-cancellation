@@ -10,4 +10,22 @@ clear, clc
 addpath(genpath(fullfile(pwd, 'src')));
 
 % run application
-app = gui;
+try
+    app = gui;
+catch ME
+    % handle platforms without interactive UI windows
+    stack = {ME.stack.name};
+    message = lower(ME.message);
+    unsupportedUI = any(contains(stack, 'uifigureImpl')) && ...
+        (contains(lower(ME.identifier), 'capability') || ...
+         contains(message, 'webwindow') || ...
+         contains(message, {'not supported', 'unsupported', 'not available', 'unavailable'}));
+
+    if ~unsupportedUI
+        rethrow(ME);
+    end
+
+    fprintf('ANC GUI is not supported on this platform.\n');
+    fprintf('Use MATLAB Desktop, Online, or the Interactive Demo:\n');
+    fprintf('https://aketirani.github.io/active-noise-cancellation/web/\n');
+end
