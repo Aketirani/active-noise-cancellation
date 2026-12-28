@@ -1,4 +1,4 @@
-import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=7';
+import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=8';
 
 export const SIM_DEFAULTS = {Wiener: null, LMS: .05, NLMS: .5, RLS: .997, FxLMS: .1, FxNLMS: .3, FxRLS: .997};
 export const LENGTHS = [10, 12, 14, 16], STEPS = [.01, .03, .05, .07, .1];

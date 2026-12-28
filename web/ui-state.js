@@ -1,5 +1,5 @@
-import { METHODS, DEFAULTS } from './filters.js?v=7';
-import { LENGTHS, STEPS } from './analysis.js?v=7';
+import { METHODS, DEFAULTS } from './filters.js?v=8';
+import { LENGTHS, STEPS } from './analysis.js?v=8';
 
 export const STORAGE_KEY = 'anc-lab-settings-v1';
 export const defaultSettings = () => ({

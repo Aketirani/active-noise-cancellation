@@ -1,5 +1,5 @@
-import { experiment, readMat } from './filters.js?v=7';
-import { simulation, optimization } from './analysis.js?v=7';
+import { experiment, readMat } from './filters.js?v=8';
+import { simulation, optimization } from './analysis.js?v=8';
 const data = {};
 async function load(name) {
   if (!data[name]) {

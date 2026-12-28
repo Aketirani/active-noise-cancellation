@@ -1,4 +1,4 @@
-import { FS, METHODS } from './filters.js?v=7';
+import { FS, METHODS } from './filters.js?v=8';
 export const COLORS = ['#536579', '#cf6d39', '#7b9b45', '#996cc5', '#407bc1', '#07998b', '#c34f79'];
 const color = name => COLORS[Math.max(0, METHODS.indexOf(name))];
 export function surface(el) {
@@ -56,6 +56,39 @@ export function nearestIndex(positions, count, fraction) {
   return positions.reduce((best, p, i) => Math.abs(p - fraction) < Math.abs(positions[best] - fraction) ? i : best, 0);
 }
 
+// Only one tooltip may be active. A touch can leave a canvas focused even
+// after tapping elsewhere, so dismiss explicitly rather than relying on blur.
+let activeReadout = null;
+const dismissDocuments = new WeakSet();
+
+function hideReadout(el, readout) {
+  readout.hidden = true;
+  el.removeAttribute('aria-description');
+  if (activeReadout?.el === el) activeReadout = null;
+}
+
+function showReadout(el, readout) {
+  if (activeReadout && activeReadout.el !== el) {
+    hideReadout(activeReadout.el, activeReadout.readout);
+  }
+  activeReadout = {el, readout};
+  readout.hidden = false;
+  el.setAttribute('aria-description', readout.textContent);
+  const doc = el.ownerDocument;
+  if (!dismissDocuments.has(doc)) {
+    const dismissOutside = event => {
+      if (!activeReadout || activeReadout.el.ownerDocument !== doc || event.target === activeReadout.el) return;
+      const {el: canvas, readout: tooltip} = activeReadout;
+      hideReadout(canvas, tooltip);
+      if (doc.activeElement === canvas) canvas.blur();
+    };
+    doc.addEventListener('pointerdown', dismissOutside, true);
+    doc.addEventListener('touchstart', dismissOutside, {capture: true, passive: true});
+    doc.addEventListener('click', dismissOutside, true);
+    dismissDocuments.add(doc);
+  }
+}
+
 const inspections = new WeakMap();
 function inspection(el, series, options, left, right) {
   let state = inspections.get(el);
@@ -81,8 +114,7 @@ function inspection(el, series, options, left, right) {
         return s.name + ': ' + (Number.isFinite(value) ? Number(value.toPrecision(5)) : 'Unstable');
       });
       readout.textContent = [state.options.xLabel + ': ' + x, ...rows].join('\n');
-      readout.hidden = false;
-      el.setAttribute('aria-description', readout.textContent);
+      showReadout(el, readout);
     };
     const point = e => {
       const r = el.getBoundingClientRect();
@@ -90,15 +122,13 @@ function inspection(el, series, options, left, right) {
     };
     el.addEventListener('pointermove', point);
     el.addEventListener('pointerdown', point);
-    el.addEventListener('pointerleave', () => {
-      if (document.activeElement !== el) readout.hidden = true;
+    el.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse') hideReadout(el, readout);
     });
-    el.addEventListener('blur', () => {
-      readout.hidden = true;
-    });
+    el.addEventListener('blur', () => hideReadout(el, readout));
     el.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
-        readout.hidden = true;
+        hideReadout(el, readout);
         return;
       }
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
@@ -112,8 +142,7 @@ function inspection(el, series, options, left, right) {
     el.addEventListener('focus', () => show(state.fraction));
   }
   Object.assign(state, {series, options, left, right});
-  state.readout.hidden = true;
-  if (!series.length) el.removeAttribute('aria-description');
+  hideReadout(el, state.readout);
 }
 
 export function lineChart(el, series, {xLabel = 'Time (s)', xMax = 4, yLabel = '', selected = null, xTicks = null, envelope = false} = {}) {
@@ -297,8 +326,7 @@ function inspectHeat(el, stft, width, height) {
       if (!state.stft) return;
       const point = spectrogramPoint(state.stft, state.frame, state.bin);
       readout.textContent = point.time.toFixed(3) + ' s · ' + point.frequency.toFixed(1) + ' Hz\n' + point.magnitude.toFixed(1) + ' dB';
-      el.setAttribute('aria-description', readout.textContent);
-      readout.hidden = false;
+      showReadout(el, readout);
     };
     const clamp = (v, max) => Math.max(0, Math.min(max, Math.round(v)));
     const pointer = event => {
@@ -310,16 +338,14 @@ function inspectHeat(el, stft, width, height) {
     };
     el.addEventListener('pointermove', pointer);
     el.addEventListener('pointerdown', pointer);
-    el.addEventListener('pointerleave', () => {
-      if (document.activeElement !== el)readout.hidden = true;
+    el.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse') hideReadout(el, readout);
     });
-    el.addEventListener('blur', () => {
-      readout.hidden = true;
-    });
+    el.addEventListener('blur', () => hideReadout(el, readout));
     el.addEventListener('focus', show);
     el.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
-        readout.hidden = true;
+        hideReadout(el, readout);
         return;
       }
       if (!state.stft || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key))return;
@@ -332,8 +358,7 @@ function inspectHeat(el, stft, width, height) {
   Object.assign(state, {stft, width, height});
   state.frame = Math.min(state.frame, Math.max(0, (stft?.frames || 1 ) -1));
   state.bin = Math.min(state.bin, Math.max(0, (stft?.bins || 1 ) -1));
-  state.readout.hidden = true;
-  if (!stft)el.removeAttribute('aria-description');
+  hideReadout(el, state.readout);
 }
 
 export function heatmap(el, stft, peak) {

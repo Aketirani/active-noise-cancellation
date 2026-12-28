@@ -1,8 +1,8 @@
-import { FS, METHODS, DEFAULTS } from './filters.js?v=7';
-import { LENGTHS, STEPS, USES_STEP } from './analysis.js?v=7';
-import { COLORS, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=7';
-import { defaultSettings, loadSettings, saveSettings, rankOrder, createLatestTask } from './ui-state.js?v=7';
-import { csv, resultRows, wav, download, plotImage } from './exports.js?v=7';
+import { FS, METHODS, DEFAULTS } from './filters.js?v=8';
+import { LENGTHS, STEPS, USES_STEP } from './analysis.js?v=8';
+import { COLORS, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=8';
+import { defaultSettings, loadSettings, saveSettings, rankOrder, createLatestTask } from './ui-state.js?v=8';
+import { csv, resultRows, wav, download, plotImage } from './exports.js?v=8';
 const $ = id => document.getElementById(id);
 const ui = Object.fromEntries(['sample', 'algorithm', 'noise', 'length', 'parameter', 'parameter-label', 'parameter-value', 'parameter-min', 'parameter-max', 'parameter-control', 'noise-value', 'length-value', 'reset', 'status', 'error', 'input-snr', 'output-snr', 'metric-method', 'reduction', 'mse', 'chart-method', 'ranking', 'wave', 'chart', 'playback-state', 'play', 'seek', 'elapsed', 'duration', 'audio'].map(id => [id, $(id)]));
 let storage;
@@ -115,7 +115,7 @@ const latestNoise = createLatestTask(id => {
   setStatus('Computing Filters…', true);
   let worker;
   try {
-    worker = new Worker(new URL('./worker.js?v=7', import.meta.url), {type: 'module'});
+    worker = new Worker(new URL('./worker.js?v=8', import.meta.url), {type: 'module'});
     noiseWorker = worker;
     worker.onmessage = ({data: {id: reply, output: result, error}}) => {
       if (!latestNoise.current(reply) || noiseWorker !== worker)return;
@@ -488,7 +488,7 @@ function runAnalysis(name) {
   renderAnalysis(name);
   let localWorker;
   try {
-    localWorker = new Worker(new URL('./worker.js?v=7', import.meta.url), {type: 'module'});
+    localWorker = new Worker(new URL('./worker.js?v=8', import.meta.url), {type: 'module'});
   }
   catch (error) {
     showAnalysisError(name, error.message);
