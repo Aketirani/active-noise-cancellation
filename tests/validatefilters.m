@@ -95,6 +95,50 @@ reject(@() fxnlms(x,d,L,2,S,Sh,z,delta));
 p = parameters(); p.alg = 'NLMS'; p.mu_vec = [0.1 2];
 reject(@() parameters(p));
 
+% Mode-specific defaults, independent overrides, and invalid values.
+p = parameters();
+assert(p.simulation.NLMS == 0.5 && p.noise.NLMS == 0.05);
+assert(p.simulation.FxLMS == 0.1 && p.noise.FxLMS == 0.3);
+p.simulation.NLMS = 0.2;
+p.noise.RLS = 0.98;
+p = parameters(p);
+assert(p.simulation.NLMS == 0.2 && p.noise.NLMS == 0.05);
+assert(p.noise.RLS == 0.98 && p.simulation.RLS == 0.997);
+legacy = parameters(rmfield(p, {'simulation', 'noise'}));
+assert(isequal(legacy.simulation, filterparameters('simulation')));
+assert(isequal(legacy.noise, filterparameters('noise')));
+reject(@() filterparameters('simulation', struct('NLMS', 2)));
+reject(@() filterparameters('noise', struct('RLS', 1)));
+reject(@() filterparameters('simulation', struct('LMS', 0)));
+reject(@() filterparameters('noise', struct('Wiener', 0.1)));
+
+% Check the settings actually reach both analysis functions.
+folder = tempname;
+mkdir(folder);
+cleanup = onCleanup(@() rmdir(folder, 's'));
+c = struct('res_path', folder, 'plot_path', folder, 'res1', 'sim.csv', ...
+    'res3', 'noise.csv', 'fig1', 'sim1.png', 'fig2', 'sim2.png', ...
+    'fig4', 'noise1.png', 'fig5', 'noise2.png', 'fig6', 'noise3.png', 'fs', 8000);
+checkpoint = @() [];
+progress = @(~) [];
+path = [0.3; -0.2; 0.1];
+rng(12, 'twister');
+a = simulation(300, 3, 4, path, c, checkpoint, progress);
+cfg = filterparameters('simulation', struct('NLMS', 0.2));
+rng(12, 'twister');
+b = simulation(300, 3, 4, path, c, checkpoint, progress, cfg);
+assert(a.Error(3) ~= b.Error(3));
+check(a.Error([1 2 4:7]), b.Error([1 2 4:7]), 'Independent simulation parameter');
+speech = sin((1:1000)'/10);
+noise = 0.1*x(1:1000);
+rng(12, 'twister');
+a = noisyspeech(speech, noise, 4, path, c, 'none', checkpoint, progress);
+cfg = filterparameters('noise', struct('RLS', 0.98));
+rng(12, 'twister');
+b = noisyspeech(speech, noise, 4, path, c, 'none', checkpoint, progress, cfg);
+assert(a.Error(4) ~= b.Error(4));
+check(a.Error([1:3 5:7]), b.Error([1:3 5:7]), 'Independent noise parameter');
+
 disp('Independent filter validation passed.');
 end
 

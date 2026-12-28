@@ -1085,3 +1085,30 @@ progress {
   outline: 2px solid var(--blue);
   outline-offset: 3px;
 }
+
+/* Mode-specific adaptive filter parameters. */
+.filter-parameters {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid #dce4ee;
+  border-radius: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.filter-parameters legend {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 5px;
+}
+.filter-parameters .control {min-width: 0; margin: 0;}
+.filter-parameters .control label {font-size: 12px; min-height: 30px; align-items: flex-start;}
+.filter-parameters input {width: 100%; min-width: 0;}
+#parameter-control #parameter-value {width: 92px; padding: 4px 6px; min-width: 0;}
+
+#simulation-panel .controls {position: static;}
+
+.filter-parameters {margin-bottom: 18px;}
+@media (max-width: 760px) { .filter-parameters {margin-bottom: 0;} #parameter-control {grid-column: 1 / -1;} }

@@ -1,4 +1,4 @@
-function Te = noisyspeech(s, x, L, Pw, c, play, checkpoint, progress)
+function Te = noisyspeech(s, x, L, Pw, c, play, checkpoint, progress, settings)
 % Noise reduction on noisy speech using different adaptive filters
 %
 % Inputs:
@@ -12,16 +12,23 @@ function Te = noisyspeech(s, x, L, Pw, c, play, checkpoint, progress)
 %   checkpoint : [function handle] optional cancellation callback
 %   progress   : [function handle] optional status callback
 %
+%   settings   : [struct] optional adaptive filter settings
+%
 % Output:
 %   Te : [7x2] table containing the error for each adaptive filter algorithm
 
 % validate inputs
-narginchk(6, 8)
+narginchk(6, 9)
 if nargin < 7
     checkpoint = @() [];
 end
 if nargin < 8
     progress = @(~) [];
+end
+if nargin < 9
+    settings = filterparameters('noise');
+else
+    settings = filterparameters('noise', settings);
 end
 validateattributes(s, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
 validateattributes(x, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
@@ -51,12 +58,8 @@ d = s+fx;            % speech + filtered noise d(n)
 tv = (0:T-1)/fs;     % time vector
 
 % define algorithm parameters
-mu_LMS = 0.05;   % LMS and NLMS step size
 delta = 0.1;     % regularization parameter
-beta = 0.997;    % forgetting factor
 lambda = 0.1;    % regularization
-mu_FxLMS = 0.3;  % FxLMS step size
-mu_FxNLMS = 0.1; % FxNLMS step size
 
 % LMS on white noise - used for filtered algorithms
 Sw = Pw*0.9;          % secondary path weights
@@ -69,17 +72,17 @@ mu_wn = 0.1;          % step size
 checkpoint();
 yW = wiener(x, d, L);
 checkpoint();
-yLMS = lms(x, d, L, mu_LMS, checkpoint);
+yLMS = lms(x, d, L, settings.LMS, checkpoint);
 checkpoint();
-yNLMS = nlms(x, d, L, mu_LMS, delta, checkpoint);
+yNLMS = nlms(x, d, L, settings.NLMS, delta, checkpoint);
 checkpoint();
-yRLS = rls(x, d, L, beta, lambda, checkpoint);
+yRLS = rls(x, d, L, settings.RLS, lambda, checkpoint);
 checkpoint();
-yFxLMS = fxlms(x, d, L, mu_FxLMS, Sw, Shw, [], checkpoint);
+yFxLMS = fxlms(x, d, L, settings.FxLMS, Sw, Shw, [], checkpoint);
 checkpoint();
-yFxNLMS = fxnlms(x, d, L, mu_FxNLMS, Sw, Shw, [], delta, checkpoint);
+yFxNLMS = fxnlms(x, d, L, settings.FxNLMS, Sw, Shw, [], delta, checkpoint);
 checkpoint();
-yFxRLS = fxrls(x, d, L, beta, lambda, Sw, Shw, [], checkpoint);
+yFxRLS = fxrls(x, d, L, settings.FxRLS, lambda, Sw, Shw, [], checkpoint);
 
 checkpoint();
 

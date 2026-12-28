@@ -1,6 +1,7 @@
-import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=8';
+import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=9';
 
-export const SIM_DEFAULTS = {Wiener: null, LMS: .05, NLMS: .5, RLS: .997, FxLMS: .1, FxNLMS: .3, FxRLS: .997};
+import { SIM_DEFAULTS, filterParameters, validParameter } from './parameters.js?v=9';
+export { SIM_DEFAULTS };
 export const LENGTHS = [10, 12, 14, 16], STEPS = [.01, .03, .05, .07, .1];
 export const USES_STEP = name => name.endsWith('LMS');
 const zeros = n => new Float64Array(n);
@@ -19,8 +20,9 @@ function validate(T, N, L) {
 function residual(d, y) {
   return Float64Array.from(d, (v, i) => v - y[i]);
 }
-export function simulation(path, {iterations: T = 2000, experiments: N = 200, length: L = 10} = {}, progress = () => {}) {
+export function simulation(path, {iterations: T = 2000, experiments: N = 200, length: L = 10, parameters = SIM_DEFAULTS} = {}, progress = () => {}) {
   validate(T, N, L);
+  parameters = filterParameters(SIM_DEFAULTS, parameters);
   const sw = Float64Array.from(path, v => v * .9), results = Object.fromEntries(METHODS.map(m => [m, {curve: zeros(T), residual: zeros(T), mse: 0}]));
   for (let i = 0; i < N; i++) {
     const {x, d, wn} = trialSignals(path, T, i), secondary = estimateSecondaryPath(sw, wn, L);
@@ -29,7 +31,7 @@ export function simulation(path, {iterations: T = 2000, experiments: N = 200, le
       if (r.error)continue;
       try{
         if (name.startsWith('Fx') && secondary.error) throw Error(secondary.error);
-        const e = residual(d, output(name, x, d, L, SIM_DEFAULTS[name], sw, secondary.weights));
+        const e = residual(d, output(name, x, d, L, parameters[name], sw, secondary.weights));
         for (let n = 0; n < T; n++)r.curve[n] += e[n] * e[n] / N;
         r.residual = e;
       }catch (err) {
@@ -49,13 +51,13 @@ export function simulation(path, {iterations: T = 2000, experiments: N = 200, le
     }
     r.performance = Float64Array.from(r.curve, v => 10 * Math.log10(Math.max(v, 1e-20)));
   }
-  return {iterations: T, experiments: N, length: L, results};
+  return {iterations: T, experiments: N, length: L, parameters, results};
 }
 export function optimization(path, {iterations: T = 2000, experiments: N = 200, algorithm = 'LMS', lengths = LENGTHS, steps = STEPS} = {}, progress = () => {}) {
   if (!METHODS.includes(algorithm) || !lengths.length || lengths.length > 8 || new Set(lengths).size !== lengths.length)throw Error('Choose an algorithm and 1–8 distinct filter lengths.');
   for (const L of lengths)validate(T, N, L);
   const usesStep = USES_STEP(algorithm);
-  if (usesStep && (!steps.length || steps.length > 12 || new Set(steps).size !== steps.length || steps.some(v => !Number.isFinite(v) || v <= 0 || v >= 2)))throw Error('Use 1–12 distinct step sizes between 0 and 2.');
+  if (usesStep && (!steps.length || steps.length > 12 || new Set(steps).size !== steps.length || steps.some(v => !validParameter(algorithm, v))))throw Error('Use 1–12 distinct positive step sizes (less than 2 for normalized LMS).');
   const candidates = [], sw = Float64Array.from(path, v => v * .9), grid = usesStep?steps: [null], total = lengths.length * grid.length;
   let completed = 0, best = null;
   for (const L of lengths) {

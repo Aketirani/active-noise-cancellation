@@ -72,8 +72,17 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     assert.equal(await page.locator('#sim-performance').getAttribute('aria-description'),null);
     assert.equal(await download(page.locator('#sim-csv')),'anc-simulation.csv');
     assert.equal(await download(page.locator('[data-plot=sim-performance]')),'anc-sim-performance.png');
+    assert.equal(await page.locator('#sim-NLMS').inputValue(),'0.5');
+    await page.locator('#sim-experiments').fill('3');
+    await page.locator('#sim-NLMS').fill('0.2');
+    await page.locator('#sim-run').click();
+    await ready();
+    await page.reload();
+    await ready();
+    assert.equal(await page.locator('#sim-NLMS').inputValue(),'0.2');
     await page.locator('#sim-reset').click();
     await ready();
+    assert.equal(await page.locator('#sim-NLMS').inputValue(),'0.5');
     assert.equal(await page.locator('#sim-legend button').first().getAttribute('aria-pressed'),'true');
     await page.locator('[data-mode=optimization]').click();
     await ready();
@@ -100,6 +109,9 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     await page.locator('#noise-panel .plot-card h2').first().tap();
     assert.equal(await otherHeatReadout.isVisible(),false);
     await page.locator('#algorithm').selectOption('RLS');
+    await page.locator('#parameter-value').fill('0.98');
+    await page.locator('#parameter-value').press('Tab');
+    await ready();
     await page.locator('[data-signal=noisy]').click();
     await page.locator('#noise').evaluate(el=>{el.value='125';el.dispatchEvent(new Event('input',{bubbles:true}));el.value='135';el.dispatchEvent(new Event('input',{bubbles:true}));});
     await ready();
@@ -108,6 +120,7 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     await page.reload();
     await ready();
     assert.equal(await page.locator('#algorithm').inputValue(),'RLS');
+    assert.equal(await page.locator('#parameter-value').inputValue(),'0.98');
     assert.equal(await page.locator('#noise').inputValue(),'135');
     assert.equal(await page.locator('[data-signal].active').innerText(),'Noisy Speech');
     await page.locator('#reset').click();

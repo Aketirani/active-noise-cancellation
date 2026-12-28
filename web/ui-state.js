@@ -1,5 +1,6 @@
-import { METHODS, DEFAULTS } from './filters.js?v=8';
-import { LENGTHS, STEPS } from './analysis.js?v=8';
+import { SIM_DEFAULTS, validParameter } from './parameters.js?v=9';
+import { METHODS, DEFAULTS } from './filters.js?v=9';
+import { LENGTHS, STEPS } from './analysis.js?v=9';
 
 export const STORAGE_KEY = 'anc-lab-settings-v1';
 export const defaultSettings = () => ({
@@ -13,7 +14,7 @@ export const defaultSettings = () => ({
     signal: 'filtered',
     order: 'default'
   },
-  simulation: { iterations: '2000', experiments: '200', length: '10', order: 'default' },
+  simulation: { iterations: '2000', experiments: '200', length: '10', parameters: {...SIM_DEFAULTS}, order: 'default' },
   optimization: {
     algorithm: 'LMS',
     iterations: '2000',
@@ -44,11 +45,11 @@ export function loadSettings(storage) {
     if (!['clean', 'noise', 'noisy', 'filtered'].includes(noise.signal)) noise.signal = valid.signal;
     if (noise.length < 4 || noise.length > 24 || noise.length % 2 !== 0) noise.length = valid.length;
     if (noise.noise < 25 || noise.noise > 150 || noise.noise % 5 !== 0) noise.noise = valid.noise;
-    for (const name of Object.keys(DEFAULTS)) {
-      const value = saved.noise?.parameters?.[name];
-      const min = name.endsWith('RLS') ? .99 : .01;
-      const max = name.endsWith('RLS') ? .999 : name === 'FxLMS' ? .4 : .15;
-      if (Number.isFinite(value) && value >= min && value <= max) noise.parameters[name] = value;
+    for (const mode of ['noise', 'simulation']) {
+      for (const name of Object.keys(DEFAULTS)) {
+        const value = saved[mode]?.parameters?.[name];
+        if (validParameter(name, value)) defaults[mode].parameters[name] = value;
+      }
     }
     for (const mode of ['noise', 'simulation']) {
       if (!['default', 'asc', 'desc'].includes(defaults[mode].order)) defaults[mode].order = 'default';

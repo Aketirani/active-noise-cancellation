@@ -117,7 +117,15 @@ try
         field('Iterations', count_text(params.T));
         field('Filter length', count_text(params.L));
         report('');
-        results = simulation(params.T, params.N, params.L, Pw.bpir, c, checkpoint, @report);
+        for name = fieldnames(params.simulation)'
+            if endsWith(name{1}, 'RLS')
+                label = [name{1}, ' forgetting factor'];
+            else
+                label = [name{1}, ' step size'];
+            end
+            field(label, num2str(params.simulation.(name{1})));
+        end
+        results = simulation(params.T, params.N, params.L, Pw.bpir, c, checkpoint, @report, params.simulation);
         report_results(results);
         end_section();
     end
@@ -149,7 +157,15 @@ try
         begin_section('Noise Reduction');
         field('Filter length', count_text(params.L));
         field('Audio playback', params.play);
-        results = noisyspeech(src, x.noise, params.L, Pw.bpir, c, params.play, checkpoint, @report);
+        for name = fieldnames(params.noise)'
+            if endsWith(name{1}, 'RLS')
+                label = [name{1}, ' forgetting factor'];
+            else
+                label = [name{1}, ' step size'];
+            end
+            field(label, num2str(params.noise.(name{1})));
+        end
+        results = noisyspeech(src, x.noise, params.L, Pw.bpir, c, params.play, checkpoint, @report, params.noise);
         report_results(results);
         end_section();
     end

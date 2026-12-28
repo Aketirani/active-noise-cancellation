@@ -1,4 +1,4 @@
-import { FS, METHODS } from './filters.js?v=8';
+import { FS, METHODS } from './filters.js?v=9';
 
 export function csv(rows) {
   const escape = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
@@ -17,8 +17,8 @@ export function resultRows(mode, output, settings = {}) {
   }
   if (mode === 'simulation') {
     return [
-    ['Algorithm', 'Iterations', 'Experiments', 'Filter Length', 'Final MSE', 'Error'],
-    ...METHODS.map(m => [m, output.iterations, output.experiments, output.length,
+    ['Algorithm', 'Iterations', 'Experiments', 'Filter Length', 'Step Size / Forgetting Factor', 'Final MSE', 'Error'],
+    ...METHODS.map(m => [m, output.iterations, output.experiments, output.length, output.parameters?.[m],
     output.results[m].error ? null : output.results[m].mse, output.results[m].error])
     ];
   }

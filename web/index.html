@@ -6,8 +6,8 @@
     <meta name="description" content="Experiment with seven active noise cancellation algorithms, hear filtered speech, and compare live performance.">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <title>Active Noise Cancellation | Interactive Demo</title>
-    <link rel="stylesheet" href="style.css?v=8">
-    <script type="module" src="app.js?v=8"></script>
+    <link rel="stylesheet" href="style.css?v=9">
+    <script type="module" src="app.js?v=9"></script>
   </head>
   <body>
     <header class="topbar">
@@ -66,7 +66,7 @@
             <div class="scale"><span>4 taps</span><span>24 taps</span>
             </div>
           </div>
-          <div class="control" id="parameter-control"><label for="parameter"><span id="parameter-label">Forgetting Factor</span><output id="parameter-value">0.997</output></label><input id="parameter" type="range" min=".99" max=".999" step=".001" value=".997">
+          <div class="control" id="parameter-control"><label for="parameter"><span id="parameter-label">Forgetting Factor</span><input id="parameter-value" aria-label="Exact filter parameter" type="number" min="0" step="any" value=".997" required></label><input id="parameter" type="range" min=".99" max=".999" step=".001" value=".997">
             <div class="scale"><span id="parameter-min">0.990</span><span id="parameter-max">0.999</span>
             </div>
           </div>
@@ -216,6 +216,14 @@
             </div>
             <div class="control"><label for="sim-length">Filter Length</label><input id="sim-length" type="number" min="2" max="32" value="10">
             </div>
+            <fieldset class="filter-parameters"><legend>Filter Parameters</legend>
+              <div class="control"><label for="sim-LMS">LMS Step Size</label><input id="sim-LMS" type="number" min="0" step="any" required value="0.05"></div>
+              <div class="control"><label for="sim-NLMS">NLMS Step Size</label><input id="sim-NLMS" type="number" min="0" max="2" step="any" required value="0.5"></div>
+              <div class="control"><label for="sim-RLS">RLS Forgetting Factor</label><input id="sim-RLS" type="number" min="0" max="1" step="any" required value="0.997"></div>
+              <div class="control"><label for="sim-FxLMS">FxLMS Step Size</label><input id="sim-FxLMS" type="number" min="0" step="any" required value="0.1"></div>
+              <div class="control"><label for="sim-FxNLMS">FxNLMS Step Size</label><input id="sim-FxNLMS" type="number" min="0" max="2" step="any" required value="0.3"></div>
+              <div class="control"><label for="sim-FxRLS">FxRLS Forgetting Factor</label><input id="sim-FxRLS" type="number" min="0" max="1" step="any" required value="0.997"></div>
+            </fieldset>
             <div class="run-actions"><button class="primary" id="sim-run" type="button">Run Simulation</button><button class="secondary" id="sim-stop" type="button" disabled>Stop</button>
             </div>
             <p class="hint">Each experiment uses generated Gaussian noise and the project's primary path.</p>

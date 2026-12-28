@@ -12,6 +12,8 @@ defaults = struct('d', 4, 'p', 0, 'T', 2000, 'N', 200, 'L', 10, ...
     'alg', 'LMS', 'play', 'none');
 if nargin == 0
     p = defaults;
+    p.simulation = filterparameters('simulation');
+    p.noise = filterparameters('noise');
     return
 end
 assert(isstruct(p) && isscalar(p) && all(isfield(p, fieldnames(defaults))), ...
@@ -33,6 +35,15 @@ assert(ischar(p.play) && isrow(p.play) && any(strcmpi(p.play, ...
 
 if any(strcmpi(p.alg, {'NLMS', 'FxNLMS'}))
     assert(all(p.mu_vec < 2), 'Normalized LMS step sizes must be less than 2.');
+end
+
+for mode = {'simulation', 'noise'}
+    name = mode{1};
+    if isfield(p, name)
+        p.(name) = filterparameters(name, p.(name));
+    else
+        p.(name) = filterparameters(name);
+    end
 end
 
 p.L_vec = p.L_vec(:)';

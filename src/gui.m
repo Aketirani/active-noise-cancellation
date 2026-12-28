@@ -119,6 +119,20 @@ classdef gui < matlab.apps.AppBase
                 'T', 'Iterations', 'Samples per simulation or optimization experiment.';
                 'N', 'Experiments', 'Number of repeated experiments.';
                 'L', 'Filter Length', 'Number of filter coefficients.';
+                'Simulation Filter Parameters', '', '';
+                'simulation_LMS', 'LMS Step Size', 'Adaptation rate.';
+                'simulation_NLMS', 'NLMS Step Size', 'Adaptation rate.';
+                'simulation_RLS', 'RLS Forgetting Factor', 'Exponential weighting.';
+                'simulation_FxLMS', 'FxLMS Step Size', 'Adaptation rate.';
+                'simulation_FxNLMS', 'FxNLMS Step Size', 'Adaptation rate.';
+                'simulation_FxRLS', 'FxRLS Forgetting Factor', 'Exponential weighting.';
+                'Noise Reduction Filter Parameters', '', '';
+                'noise_LMS', 'LMS Step Size', 'Adaptation rate.';
+                'noise_NLMS', 'NLMS Step Size', 'Adaptation rate.';
+                'noise_RLS', 'RLS Forgetting Factor', 'Exponential weighting.';
+                'noise_FxLMS', 'FxLMS Step Size', 'Adaptation rate.';
+                'noise_FxNLMS', 'FxNLMS Step Size', 'Adaptation rate.';
+                'noise_FxRLS', 'FxRLS Forgetting Factor', 'Exponential weighting.';
                 'Parameter Optimization', '', '';
                 'alg', 'Algorithm', 'Algorithm to optimize.';
                 'L_vec', 'Filter Lengths', 'Candidates (comma separated).';
@@ -126,7 +140,7 @@ classdef gui < matlab.apps.AppBase
                 'Audio Playback', '', '';
                 'play', 'Playback Signal', 'Signal to play after noise reduction.'
             };
-            heights = repmat({'1x'}, 1, size(rows, 1));
+            heights = repmat({32}, 1, size(rows, 1));
             heights(cellfun('isempty', rows(:, 2))) = {24};
             form = uigridlayout(layout, [size(rows, 1) 2], ...
                 'RowHeight', heights, 'ColumnWidth', {'1x', 240}, ...
@@ -188,7 +202,12 @@ classdef gui < matlab.apps.AppBase
             names = fieldnames(fields);
             for i = 1:numel(names)
                 name = names{i};
-                value = values.(name);
+                parts = strsplit(name, '_');
+                if any(strcmp(parts{1}, {'simulation', 'noise'}))
+                    value = values.(parts{1}).(parts{2});
+                else
+                    value = values.(name);
+                end
                 if any(strcmp(name, {'L_vec', 'mu_vec'}))
                     value = strrep(erase(mat2str(value), {'[', ']'}), ' ', ', ');
                 end
@@ -230,7 +249,12 @@ classdef gui < matlab.apps.AppBase
                         end
                         value = str2double(regexp(value, '[,\s]+', 'split'));
                     end
-                    values.(name) = value;
+                    parts = strsplit(name, '_');
+                    if any(strcmp(parts{1}, {'simulation', 'noise'}))
+                        values.(parts{1}).(parts{2}) = value;
+                    else
+                        values.(name) = value;
+                    end
                 end
                 app.Parameters = parameters(values);
                 message.Text = 'Parameters applied.';

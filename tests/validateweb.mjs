@@ -155,3 +155,54 @@ test('chart inspection finds nearest point on uniform and irregular axes',()=>{
   assert.equal(nearestIndex([0,.2,.9,1],4,.8),2);
   assert.equal(nearestIndex([.5],1,0),0);
 });
+
+import { SIM_DEFAULTS, filterParameters } from '../web/parameters.js';
+test('each simulation and noise parameter is independent and configurable',()=>{
+  const base = {iterations:300,experiments:3,length:10};
+  const sim = simulation(bpir,base);
+  const ns = experiment(speech,noise,bpir);
+  const tweaks = {LMS:.03,NLMS:.2,RLS:.98,FxLMS:.08,FxNLMS:.2,FxRLS:.98};
+  for (const [name,value] of Object.entries(tweaks)) {
+    const nvalue = name === 'FxNLMS' ? .15 : value;
+    const a=simulation(bpir,{...base,parameters:{[name]:value}});
+    const b=experiment(speech,noise,bpir,{parameters:{[name]:nvalue}});
+    assert.equal(a.parameters[name],value);
+    for(const method of METHODS){
+      if(method===name){
+        assert.notEqual(a.results[method].mse,sim.results[method].mse,name+' simulation');
+        assert.notEqual(b.results[method].mse,ns.results[method].mse,name+' noise');
+      }else{
+        assert.equal(a.results[method].mse,sim.results[method].mse);
+        assert.equal(b.results[method].mse,ns.results[method].mse);
+      }
+    }
+    const row=resultRows('simulation',a).find(r=>r[0]===name);
+    assert.equal(row[4],value);
+  }
+  assert.throws(()=>simulation(bpir,{...base,parameters:{NLMS:2}}),/NLMS/);
+  assert.throws(()=>experiment(speech,noise,bpir,{parameters:{RLS:1.01}}),/RLS/);
+  assert.throws(()=>filterParameters(SIM_DEFAULTS,{LMS:0}),/LMS/);
+  assert.throws(()=>filterParameters(SIM_DEFAULTS,{RLS:1}),/RLS/);
+  assert.throws(()=>optimization(bpir,{...base,algorithm:'NLMS',lengths:[4],steps:[2]}),/less than 2/);
+});
+test('simulation and noise settings persist independently',()=>{
+  const saved=defaultSettings();
+  saved.simulation.parameters.NLMS=.7;
+  saved.noise.parameters.NLMS=.12;
+  saved.simulation.parameters.RLS=2;
+  const loaded=loadSettings({getItem:()=>JSON.stringify(saved)});
+  assert.equal(loaded.simulation.parameters.NLMS,.7);
+  assert.equal(loaded.noise.parameters.NLMS,.12);
+  assert.equal(loaded.simulation.parameters.RLS,.997);
+  assert.equal(defaultSettings().simulation.parameters.NLMS,.5);
+  assert.equal(defaultSettings().noise.parameters.NLMS,.05);
+});
+
+test('web defaults match MATLAB mode defaults',async()=>{
+  const matlab=await readFile(new URL('../src/utilities/filterparameters.m',import.meta.url),'utf8');
+  for(const [mode,defaults] of [['simulation',SIM_DEFAULTS],['noise',DEFAULTS]]){
+    const block=matlab.split("case '"+mode+"'")[1].split(');')[0];
+    const fields=Object.fromEntries([...block.matchAll(/'([A-Za-z]+)',\s*(\d+(?:\.\d+)?)/g)].map(([,name,v])=>[name,Number(v)]));
+    assert.deepEqual(fields,defaults);
+  }
+});

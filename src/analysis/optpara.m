@@ -27,6 +27,7 @@ end
 validateattributes(T, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
 validateattributes(Nexp, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
 validateattributes(L_vec, {'numeric'}, {'vector', 'integer', 'positive', 'finite', 'nonempty', '<=', T});
+assert(numel(unique(L_vec)) == numel(L_vec), 'Filter lengths must not contain duplicates.');
 L_vec = L_vec(:)';
 assert(isstruct(c), 'config must be a struct.')
 assert(ischar(alg) || (isstring(alg) && isscalar(alg)), 'alg must be an algorithm name.')
@@ -45,6 +46,7 @@ if usesMu
     if any(strcmp(algorithm, {'nlms', 'fxnlms'}))
         assert(all(mu_vec < 2), 'Normalized LMS step sizes must be less than 2.');
     end
+    assert(numel(unique(mu_vec)) == numel(mu_vec), 'Step sizes must not contain duplicates.');
     mu_vec = mu_vec(:)';
 else
     mu_vec = NaN;
@@ -53,7 +55,7 @@ mse_mat = inf(length(L_vec),length(mu_vec));
 
 % define algorithm parameters
 delta = 0.01; % regularization parameter
-beta = 0.997; % forgetting factor
+settings = filterparameters('simulation'); % default forgetting factors
 lambda = 0.1; % regularization
 Sw = Pw*0.9;  % secondary path weights
 mu_wn = 0.1;  % secondary path step size
@@ -86,13 +88,13 @@ for iL = 1:length(L_vec)
                 case 'nlms'
                     [~, e] = nlms(xn, d, L, mu, delta, checkpoint);
                 case 'rls'
-                    [~, e] = rls(xn, d, L, beta, lambda, checkpoint);
+                    [~, e] = rls(xn, d, L, settings.RLS, lambda, checkpoint);
                 case 'fxlms'
                     [~, e] = fxlms(xn, d, L, mu, Sw, Shw, [], checkpoint);
                 case 'fxnlms'
                     [~, e] = fxnlms(xn, d, L, mu, Sw, Shw, [], delta, checkpoint);
                 case 'fxrls'
-                    [~, e] = fxrls(xn, d, L, beta, lambda, Sw, Shw, [], checkpoint);
+                    [~, e] = fxrls(xn, d, L, settings.FxRLS, lambda, Sw, Shw, [], checkpoint);
             end
             errors = errors+e;
         end

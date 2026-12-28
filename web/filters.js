@@ -1,6 +1,7 @@
+import { NOISE_DEFAULTS, filterParameters } from './parameters.js?v=9';
 export const FS = 8000;
 export const METHODS = ['Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'];
-export const DEFAULTS = { LMS: .05, NLMS: .05, RLS: .997, FxLMS: .3, FxNLMS: .1, FxRLS: .997 };
+export const DEFAULTS = NOISE_DEFAULTS;
 const zeros = n => new Float64Array(n);
 const push = (v, x) => {
   v.copyWithin(1, 0, v.length - 1);
@@ -126,6 +127,7 @@ export function movingMse(x, window = 100) {
   return out;
 }
 export function experiment(s, reference, pw, {length = 10, noise = 1, parameters = DEFAULTS} = {}) {
+  parameters = filterParameters(DEFAULTS, parameters);
   const x = Float64Array.from(reference, v => v * noise), fx = fir(pw, x), d = Float64Array.from(s, (v, i) => v + fx[i]);
   const sw = Float64Array.from(pw, v => v * .9), wn = gaussian(s.length);
   const secondary = estimateSecondaryPath(sw, wn, length);
@@ -133,7 +135,7 @@ export function experiment(s, reference, pw, {length = 10, noise = 1, parameters
   for (const name of METHODS) {
     try {
       if (name.startsWith('Fx') && secondary.error) throw Error(secondary.error);
-      const out = name === 'Wiener'?wiener(x, d, length): adaptive(name, x, d, length, parameters[name] ?? DEFAULTS[name], sw, secondary.weights).out;
+      const out = name === 'Wiener'?wiener(x, d, length): adaptive(name, x, d, length, parameters[name], sw, secondary.weights).out;
       const residual = Float64Array.from(fx, (v, i) => v - out[i]), filtered = Float64Array.from(d, (v, i) => v - out[i]);
       const mse = power(residual);
       if (!Number.isFinite(mse)) throw Error('Non-finite residual error.');
