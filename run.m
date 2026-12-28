@@ -25,7 +25,7 @@ catch ME
         rethrow(ME);
     end
 
-    fprintf('The ANC GUI is not supported on this MATLAB platform.\n');
-    fprintf('Use MATLAB Desktop, MATLAB Online, or the Interactive Demo:\n');
+    fprintf('ANC GUI is not supported on this platform.\n');
+    fprintf('Use MATLAB Desktop, Online, or the Interactive Demo:\n');
     fprintf('https://aketirani.github.io/active-noise-cancellation/web/\n');
 end
