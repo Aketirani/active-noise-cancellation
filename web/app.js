@@ -149,10 +149,11 @@ const latestNoise = createLatestTask(id => {
 });
 function requestRun(immediate = true) {
   noiseInitialized = true;
+  const wasBusy = busy;
   busy = true;
   showError('');
   $('noise-retry').hidden = true;
-  clearNoiseOutput();
+  if (!wasBusy || output) clearNoiseOutput();
   setStatus(immediate?'Computing Filters…': 'Updating Experiment…', true);
   persist();
   latestNoise.schedule(immediate);
