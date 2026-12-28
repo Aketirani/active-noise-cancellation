@@ -114,7 +114,7 @@ test('settings persistence validates choices and survives denied or malformed st
   const store=new Map();
   const storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
   const settings=defaultSettings();
-  settings.mode='noise';settings.noise.algorithm='RLS';settings.noise.length=18;settings.noise.signal='clean';
+  settings.mode='noise';settings.noise.algorithm='RLS';settings.noise.length=16;settings.noise.signal='clean';
   saveSettings(storage,settings);
   assert.deepEqual(loadSettings(storage),settings);
   settings.noise.sample='invalid';settings.noise.length=99;settings.noise.parameters.RLS=2;
@@ -156,7 +156,7 @@ test('chart inspection finds nearest point on uniform and irregular axes',()=>{
   assert.equal(nearestIndex([.5],1,0),0);
 });
 
-import { SIM_DEFAULTS, filterParameters, noiseParameterRange, noiseParameterValue } from '../web/parameters.js';
+import { SIM_DEFAULTS, filterParameters, noiseParameterRange, noiseParameterValue, validateDemoLengths } from '../web/parameters.js';
 test('each simulation and noise parameter is independent and configurable',()=>{
   const base = {iterations:300,experiments:3,length:10};
   const sim = simulation(bpir,base);
@@ -226,4 +226,24 @@ test('noise sliders retain fixed bounds and reject out-of-range stored values',(
     assert.equal(noiseParameterValue(name,0),DEFAULTS[name]);
     assert.equal(noiseParameterValue(name,(min+max)/2),Number(((min+max)/2).toFixed(digits)));
   }
+});
+
+test('web demo limits length while preserving wider analysis API',()=>{
+  validateDemoLengths([4,10,16]);
+  validateDemoLengths([10,16],'simulation');
+  assert.throws(()=>validateDemoLengths([8],'simulation'),/10 to 16/);
+  assert.throws(()=>validateDemoLengths([8],'optimization','FxLMS'),/10 to 16/);
+  validateDemoLengths([4,16],'optimization','LMS');
+  for (const invalid of [[2],[17],[24],[32],[],[4.5]]) assert.throws(()=>validateDemoLengths(invalid),/4 to 16/);
+  const old=defaultSettings();
+  old.noise.length=24;
+  old.simulation.length='32';
+  old.optimization.lengths='10, 32';
+  old.noise.parameters.FxRLS=.990;
+  const restored=loadSettings({getItem:()=>JSON.stringify(old)});
+  assert.equal(restored.noise.length,10);
+  assert.equal(restored.simulation.length,'10');
+  assert.equal(restored.optimization.lengths,'10, 12, 14, 16');
+  assert.equal(restored.noise.parameters.FxRLS,.997);
+  assert.equal(noiseParameterRange('FxRLS').min,.997);
 });

@@ -72,6 +72,8 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     assert.equal(await page.locator('#sim-performance').getAttribute('aria-description'),null);
     assert.equal(await download(page.locator('#sim-csv')),'anc-simulation.csv');
     assert.equal(await download(page.locator('[data-plot=sim-performance]')),'anc-sim-performance.png');
+    assert.equal(await page.locator('#sim-length').getAttribute('min'),'10');
+    assert.equal(await page.locator('#sim-length').getAttribute('max'),'16');
     assert.equal(await page.locator('#sim-NLMS').inputValue(),'0.5');
     await page.locator('#sim-experiments').fill('3');
     await page.locator('#sim-NLMS').fill('0.2');
@@ -87,6 +89,9 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     await page.locator('[data-mode=optimization]').click();
     await ready();
     assert.equal(await page.locator('#opt-best-length').innerText(),'14');
+    await page.locator('#opt-lengths').fill('10, 24');
+    await page.locator('#opt-run').click();
+    assert.match(await page.locator('#opt-error').innerText(),/4 to 16/);
     await page.locator('#opt-lengths').fill('10, 10');
     await page.locator('#opt-run').click();
     await status('Experiment Unavailable');
@@ -108,7 +113,12 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     assert.equal(await otherHeatReadout.isVisible(),true);
     await page.locator('#noise-panel .plot-card h2').first().tap();
     assert.equal(await otherHeatReadout.isVisible(),false);
-    for (const [name,min,max] of [['LMS','0.01','0.15'],['NLMS','0.01','0.15'],['FxLMS','0.01','0.4'],['FxNLMS','0.01','0.15'],['FxRLS','0.99','0.999'],['RLS','0.99','0.999']]) {
+    assert.equal(await page.locator('#length').getAttribute('max'),'16');
+    await page.locator('#length').press('End');
+    await page.locator('#length').press('ArrowRight');
+    assert.equal(await page.locator('#length').inputValue(),'16');
+    await page.locator('#length').evaluate(el=>{el.value='10';el.dispatchEvent(new Event('input',{bubbles:true}));});
+    for (const [name,min,max] of [['LMS','0.01','0.15'],['NLMS','0.01','0.15'],['FxLMS','0.01','0.4'],['FxNLMS','0.01','0.15'],['FxRLS','0.997','0.999'],['RLS','0.99','0.999']]) {
       await page.locator('#algorithm').selectOption(name);
       const slider=page.locator('#parameter');
       assert.equal(await slider.getAttribute('min'),min);

@@ -1,6 +1,6 @@
-import { SIM_DEFAULTS, validParameter, noiseParameterValue } from './parameters.js?v=10';
-import { METHODS, DEFAULTS } from './filters.js?v=10';
-import { LENGTHS, STEPS } from './analysis.js?v=10';
+import { SIM_DEFAULTS, validParameter, noiseParameterValue, validDemoLength } from './parameters.js?v=11';
+import { METHODS, DEFAULTS } from './filters.js?v=11';
+import { LENGTHS, STEPS } from './analysis.js?v=11';
 
 export const STORAGE_KEY = 'anc-lab-settings-v1';
 export const defaultSettings = () => ({
@@ -43,7 +43,7 @@ export function loadSettings(storage) {
     if (!['speech', 'rec'].includes(noise.sample)) noise.sample = valid.sample;
     if (!METHODS.includes(noise.algorithm)) noise.algorithm = valid.algorithm;
     if (!['clean', 'noise', 'noisy', 'filtered'].includes(noise.signal)) noise.signal = valid.signal;
-    if (noise.length < 4 || noise.length > 24 || noise.length % 2 !== 0) noise.length = valid.length;
+    if (!validDemoLength(noise.length) || noise.length % 2 !== 0) noise.length = valid.length;
     if (noise.noise < 25 || noise.noise > 150 || noise.noise % 5 !== 0) noise.noise = valid.noise;
     for (const mode of ['noise', 'simulation']) {
       for (const name of Object.keys(DEFAULTS)) {
@@ -55,6 +55,9 @@ export function loadSettings(storage) {
     for (const mode of ['noise', 'simulation']) {
       if (!['default', 'asc', 'desc'].includes(defaults[mode].order)) defaults[mode].order = 'default';
     }
+    if (!validDemoLength(Number(defaults.simulation.length), 'simulation')) defaults.simulation.length = defaultSettings().simulation.length;
+    const lengths = defaults.optimization.lengths.split(',').map(value => Number(value.trim()));
+    if (lengths.some(value => !validDemoLength(value, 'optimization', defaults.optimization.algorithm))) defaults.optimization.lengths = LENGTHS.join(', ');
     if (!METHODS.includes(defaults.optimization.algorithm)) defaults.optimization.algorithm = 'LMS';
     if (['noise', 'simulation', 'optimization'].includes(saved.mode)) defaults.mode = saved.mode;
     return defaults;

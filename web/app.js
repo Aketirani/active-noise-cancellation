@@ -1,9 +1,9 @@
-import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, noiseParameterRange, noiseParameterValue } from './parameters.js?v=10';
-import { FS, METHODS, DEFAULTS } from './filters.js?v=10';
-import { LENGTHS, STEPS, USES_STEP } from './analysis.js?v=10';
-import { COLORS, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=10';
-import { defaultSettings, loadSettings, saveSettings, rankOrder, createLatestTask } from './ui-state.js?v=10';
-import { csv, resultRows, wav, download, plotImage } from './exports.js?v=10';
+import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, noiseParameterRange, noiseParameterValue, validateDemoLengths, demoMinLength } from './parameters.js?v=11';
+import { FS, METHODS, DEFAULTS } from './filters.js?v=11';
+import { LENGTHS, STEPS, USES_STEP } from './analysis.js?v=11';
+import { COLORS, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=11';
+import { defaultSettings, loadSettings, saveSettings, rankOrder, createLatestTask } from './ui-state.js?v=11';
+import { csv, resultRows, wav, download, plotImage } from './exports.js?v=11';
 const $ = id => document.getElementById(id);
 const ui = Object.fromEntries(['sample', 'algorithm', 'noise', 'length', 'parameter', 'parameter-label', 'parameter-value', 'parameter-min', 'parameter-max', 'parameter-control', 'noise-value', 'length-value', 'reset', 'status', 'error', 'input-snr', 'output-snr', 'metric-method', 'reduction', 'mse', 'chart-method', 'ranking', 'wave', 'chart', 'playback-state', 'play', 'seek', 'elapsed', 'duration', 'audio'].map(id => [id, $(id)]));
 let storage;
@@ -119,7 +119,7 @@ const latestNoise = createLatestTask(id => {
   setStatus('Computing Filters…', true);
   let worker;
   try {
-    worker = new Worker(new URL('./worker.js?v=10', import.meta.url), {type: 'module'});
+    worker = new Worker(new URL('./worker.js?v=11', import.meta.url), {type: 'module'});
     noiseWorker = worker;
     worker.onmessage = ({data: {id: reply, output: result, error}}) => {
       if (!latestNoise.current(reply) || noiseWorker !== worker)return;
@@ -489,7 +489,10 @@ function runAnalysis(name) {
   if (controls.some(el => !el.reportValidity()))return;
   const settings = readAnalysisSettings(name);
   try {
-    if (name === 'simulation')filterParameters(SIM_DEFAULTS, settings.parameters);
+    if (name === 'simulation') {
+      validateDemoLengths([settings.length], name);
+      filterParameters(SIM_DEFAULTS, settings.parameters);
+    } else validateDemoLengths(settings.lengths, name, settings.algorithm);
   } catch (error) {
     showAnalysisError(name, error.message);
     return;
@@ -501,7 +504,7 @@ function runAnalysis(name) {
   renderAnalysis(name);
   let localWorker;
   try {
-    localWorker = new Worker(new URL('./worker.js?v=10', import.meta.url), {type: 'module'});
+    localWorker = new Worker(new URL('./worker.js?v=11', import.meta.url), {type: 'module'});
   }
   catch (error) {
     showAnalysisError(name, error.message);
@@ -686,6 +689,7 @@ function drawAnalysis(name) {
 function refreshOpt() {
   const uses = USES_STEP($('opt-algorithm').value);
   $('opt-step-control').hidden = !uses;
+  $('opt-lengths').title = 'Filter lengths from ' + demoMinLength('optimization', $('opt-algorithm').value) + ' to 16 taps';
   const lengths = parseList($('opt-lengths').value), steps = parseList($('opt-steps').value);
   $('opt-combinations').textContent = lengths.length * (uses?steps.length: 1) + ' Parameter Combinations';
   if (!state.optimization.output)$('opt-method').textContent = $('opt-algorithm').value;

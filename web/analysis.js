@@ -1,6 +1,6 @@
-import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=10';
+import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=11';
 
-import { SIM_DEFAULTS, filterParameters, validParameter } from './parameters.js?v=10';
+import { SIM_DEFAULTS, filterParameters, validParameter } from './parameters.js?v=11';
 export { SIM_DEFAULTS };
 export const LENGTHS = [10, 12, 14, 16], STEPS = [.01, .03, .05, .07, .1];
 export const USES_STEP = name => name.endsWith('LMS');
