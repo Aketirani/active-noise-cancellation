@@ -185,7 +185,9 @@ addpath('tests');
 validatefilters
 ```
 
-Independent tests check the mathematical correctness, convergence where applicable, and numerical behavior of all seven filters.
+Quick tests check all seven filters, convergence, configuration and saved result tables without generating new plots.
+
+For the browser application, run `node --test tests/validateweb.mjs` from the repository root. GitHub Actions also runs a short browser smoke test across the three modes.
 
 ## References
 
