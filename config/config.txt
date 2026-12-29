@@ -5,9 +5,6 @@
 %           paramName: paramValue
 %       Values are text or numbers. Blank lines and comments are ignored.
 
-% display timestamps in this time zone (daylight saving handled automatically)
-time_zone: 'Europe/Copenhagen'
-
 % set logs path and names
 log_path: 'logs/'
     log1: 'log_'
@@ -35,10 +32,8 @@ data_path: 'data/'
     data2: 'noise.mat'
     data3: 'bpir.mat'
     data4: 'recording.mat'
+    data5: 'rec.mat'
 
 % set image path and names
 image_path: 'assets/'
     image1: 'ANCDiagram.svg'
-
-% set audio sample rate (Hz)
-fs: 8000

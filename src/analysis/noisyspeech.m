@@ -34,7 +34,10 @@ end
 if nargin < 10, metadata = struct('sample', 'Custom', 'intensity', NaN); end
 validateattributes(s, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
 validateattributes(x, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
-validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
+validateattributes(L, {'numeric'}, {'vector', 'integer', 'positive', 'finite'});
+assert(isscalar(L) || numel(L) == 7, 'Provide one or seven filter lengths.');
+if isscalar(L), L = repmat(L, 1, 7); end
+L = L(:)';
 validateattributes(Pw, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
 assert(isstruct(c), 'config must be a struct.')
 assert(ischar(play) || (isstring(play) && isscalar(play)), 'play must be a string.')
@@ -50,7 +53,7 @@ end
 s = double(s(1:T)); s = s(:);
 x = double(x(1:T)); x = x(:);
 Pw = Pw(:);
-assert(T >= 2 && L <= T, 'Signals must contain at least two samples and at least L samples.')
+assert(T >= 2 && all(L <= T), 'Signals must contain at least two samples and at least L samples.')
 
 % initialize parameters
 fs = c.fs;           % sample rate
@@ -60,37 +63,46 @@ d = s+fx;            % speech + filtered noise d(n)
 tv = (0:T-1)/fs;     % time vector
 
 % define algorithm parameters
-delta = 0.1;     % regularization parameter
-lambda = 0.1;    % regularization
+cfg = loadparameterconfig();
+delta = cfg.noise_reduction.nlms_regularization;
+lambda = cfg.general.rls_regularization;
 
 % LMS on white noise - used for filtered algorithms
-Sw = Pw*0.9;          % secondary path weights
+Sw = Pw*cfg.general.secondary_path_scale;
 wn = randn(T,1);      % white noise
 yn = filter(Sw,1,wn); % desired signal
-mu_wn = 0.1;          % step size
-[~, ~, Shw] = lms(wn, yn, L, mu_wn, checkpoint);
+mu_wn = cfg.general.secondary_path_step_size;
+estimates = cell(1,7);
+for k = 5:7
+    previous = find(L(5:k-1) == L(k), 1);
+    if isempty(previous)
+        [~, ~, estimates{k}] = lms(wn, yn, L(k), mu_wn, checkpoint);
+    else
+        estimates{k} = estimates{previous+4};
+    end
+end
 
 % Evaluate the algorithms independently, including secondary-path failures.
 methods = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
 outputs = nan(T,7);
 for k = 1:7
     checkpoint();
-    if k >= 5 && any(~isfinite(Shw)), continue; end
+    if k >= 5 && any(~isfinite(estimates{k})), continue; end
     switch k
         case 1
-            y = wiener(x, d, L);
+            y = wiener(x, d, L(k));
         case 2
-            y = lms(x, d, L, settings.LMS, checkpoint);
+            y = lms(x, d, L(k), settings.LMS, checkpoint);
         case 3
-            y = nlms(x, d, L, settings.NLMS, delta, checkpoint);
+            y = nlms(x, d, L(k), settings.NLMS, delta, checkpoint);
         case 4
-            y = rls(x, d, L, settings.RLS, lambda, checkpoint);
+            y = rls(x, d, L(k), settings.RLS, lambda, checkpoint);
         case 5
-            y = fxlms(x, d, L, settings.FxLMS, Sw, Shw, [], checkpoint);
+            y = fxlms(x, d, L(k), settings.FxLMS, Sw, estimates{k}, [], checkpoint);
         case 6
-            y = fxnlms(x, d, L, settings.FxNLMS, Sw, Shw, [], delta, checkpoint);
+            y = fxnlms(x, d, L(k), settings.FxNLMS, Sw, estimates{k}, [], delta, checkpoint);
         case 7
-            y = fxrls(x, d, L, settings.FxRLS, lambda, Sw, Shw, [], checkpoint);
+            y = fxrls(x, d, L(k), settings.FxRLS, lambda, Sw, estimates{k}, [], checkpoint);
     end
     if all(isfinite(y)) && all(isfinite((fx-y).^2)), outputs(:,k) = y; end
 end
@@ -112,7 +124,7 @@ reduction = 10*log10(inputMSE./max(mse,1e-20));
 outputSNR(~isfinite(mse)) = NaN;
 reduction(~isfinite(mse)) = NaN;
 progress('Saving Noisy Speech Results and Plots...');
-Te = table(labels', repmat(L,7,1), step, factor, mse, ...
+Te = table(labels', L(:), step, factor, mse, ...
     repmat({metadata.sample},7,1), repmat(metadata.intensity,7,1), ...
     repmat(inputSNR,7,1), outputSNR, reduction, status, ...
     'VariableNames', {'Method', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE', ...
@@ -120,7 +132,7 @@ Te = table(labels', repmat(L,7,1), step, factor, mse, ...
 writetable(Te, fullfile(c.res_path, c.res3));
 
 % apply moving average filter
-maL = 100; % filter length
+maL = cfg.noise_reduction.moving_average_samples; % filter length
 e = movmean(e, maL);
 
 % plot
@@ -148,8 +160,8 @@ label = 'Unavailable';
 if ~isempty(selected), filtered = d-outputs(:,selected); label = labels{selected}; end
 signals = {s, fx, d, filtered};
 titles = {'Speech', 'Noise', 'Noisy Speech', ['Filtered Output – ', label]};
-hw = min(256,T);   % hamming window size
-np = min(50,hw-1); % amount of overlap
+hw = min(cfg.noise_reduction.spectrogram_window,T);   % hamming window size
+np = min(cfg.noise_reduction.spectrogram_overlap,hw-1); % amount of overlap
 layout = tiledlayout(fig6, 4, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
 ax = gobjects(length(signals), 1);
 peak = -Inf;

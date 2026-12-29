@@ -1,33 +1,33 @@
-import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=14';
+import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=17';
 
-import { SIM_DEFAULTS, filterParameters, validParameter, MAX_EXPERIMENTS } from './parameters.js?v=16';
+import { SIM_DEFAULTS, filterParameters, validParameter, MAX_EXPERIMENTS, GENERAL, SIMULATION, OPTIMIZATION, SIM_LENGTHS, OPT_GRIDS } from './parameters.js?v=17';
 export { SIM_DEFAULTS };
-export const LENGTHS = [10, 12, 14, 16], STEPS = [.01, .03, .05, .07, .1];
-export const FACTORS = [.99, .995, .997, .998, .999];
+export const LENGTHS = OPT_GRIDS[OPTIMIZATION.algorithm].lengths, STEPS = OPT_GRIDS.LMS.steps;
+export const FACTORS = OPT_GRIDS.RLS.factors;
 export const USES_STEP = name => name.endsWith('LMS');
 export const USES_FACTOR = name => name.endsWith('RLS');
 const zeros = n => new Float64Array(n);
-const seed = (trial, offset) => (20261227 + Math.imul(trial + 1, 2654435761) + offset ) >>>0;
+const seed = (trial, offset) => (GENERAL.web_seed + Math.imul(trial + 1, 2654435761) + offset ) >>>0;
 function trialSignals(path, T, i) {
   const x = gaussian(T, seed(i, 0)), d = fir(path, x), wn = gaussian(T, seed(i, 13579));
   return {x, d, wn};
 }
-function output(name, x, d, L, param, sw, shw) {
-  return name === 'Wiener'?wiener(x, d, L): adaptive(name, x, d, L, param, sw, shw, .01).out;
+function output(name, x, d, L, param, sw, shw, delta = SIMULATION.nlms_regularization) {
+  return name === 'Wiener'?wiener(x, d, L): adaptive(name, x, d, L, param, sw, shw, delta).out;
 }
 function validate(T, N, L) {
-  if (!Number.isInteger(T) || T < 100 || T > 10000 || !Number.isInteger(N) || N < 1 || N > MAX_EXPERIMENTS || !Number.isInteger(L) || L < 2 || L > 32 || L > T)
-  throw Error('Use 100–10,000 iterations, 1–' + MAX_EXPERIMENTS + ' experiments, and 2–32 filter taps.');
+  if (!Number.isInteger(T) || T < GENERAL.min_iterations || T > GENERAL.max_iterations || !Number.isInteger(N) || N < 1 || N > MAX_EXPERIMENTS || !Number.isInteger(L) || L < 2 || L > 32 || L > T)
+  throw Error('Use ' + GENERAL.min_iterations + '–' + GENERAL.max_iterations.toLocaleString('en-US') + ' iterations, 1–' + MAX_EXPERIMENTS + ' experiments, and 2–32 filter taps.');
 }
 function residual(d, y) {
   return Float64Array.from(d, (v, i) => v - y[i]);
 }
-export function simulation(path, {iterations: T = 2000, experiments: N = 200, length: L = 10, lengths = {}, parameters = SIM_DEFAULTS} = {}, progress = () => {}) {
+export function simulation(path, {iterations: T = SIMULATION.iterations, experiments: N = SIMULATION.experiments, length: L, lengths = {}, parameters = SIM_DEFAULTS} = {}, progress = () => {}) {
   if (Object.keys(lengths).some(name => !METHODS.includes(name))) throw Error("Unknown simulation algorithm.");
-  lengths = Object.fromEntries(METHODS.map(name => [name, lengths[name] ?? L]));
+  lengths = Object.fromEntries(METHODS.map(name => [name, lengths[name] ?? L ?? SIM_LENGTHS[name]]));
   for (const length of Object.values(lengths)) validate(T, N, length);
   parameters = filterParameters(SIM_DEFAULTS, parameters);
-  const sw = Float64Array.from(path, v => v * .9), results = Object.fromEntries(METHODS.map(m => [m, {curve: zeros(T), residual: zeros(T), mse: 0}]));
+  const sw = Float64Array.from(path, v => v * GENERAL.secondary_path_scale), results = Object.fromEntries(METHODS.map(m => [m, {curve: zeros(T), residual: zeros(T), mse: 0}]));
   for (let i = 0; i < N; i++) {
     const {x, d, wn} = trialSignals(path, T, i), estimates = new Map();
     for (const name of METHODS) {
@@ -50,7 +50,7 @@ export function simulation(path, {iterations: T = 2000, experiments: N = 200, le
   for (const name of METHODS) {
     const r = results[name];
     if (r.error)continue;
-    const tail = r.curve.slice(Math.max(0, T - 100));
+    const tail = r.curve.slice(Math.max(0, T - SIMULATION.mse_tail_samples));
     r.mse = tail.reduce((sum, v) => sum + v, 0) / tail.length;
     if (!Number.isFinite(r.mse)) {
       r.error = 'Non-finite simulation results.';
@@ -60,13 +60,13 @@ export function simulation(path, {iterations: T = 2000, experiments: N = 200, le
   }
   return {iterations: T, experiments: N, lengths, parameters, results};
 }
-export function optimization(path, {iterations: T = 2000, experiments: N = 200, algorithm = 'LMS', lengths = LENGTHS, steps = STEPS, factors = FACTORS} = {}, progress = () => {}) {
-  if (!METHODS.includes(algorithm) || !lengths.length || lengths.length > 8 || new Set(lengths).size !== lengths.length)throw Error('Choose an algorithm and 1–8 distinct filter lengths.');
+export function optimization(path, {iterations: T = OPTIMIZATION.iterations, experiments: N = OPTIMIZATION.experiments, algorithm = OPTIMIZATION.algorithm, lengths = OPT_GRIDS[algorithm]?.lengths ?? [], steps = OPT_GRIDS[algorithm]?.steps ?? [], factors = OPT_GRIDS[algorithm]?.factors ?? []} = {}, progress = () => {}) {
+  if (!METHODS.includes(algorithm) || !lengths.length || lengths.length > GENERAL.max_length_candidates || new Set(lengths).size !== lengths.length)throw Error('Choose an algorithm and 1–8 distinct filter lengths.');
   for (const L of lengths)validate(T, N, L);
   const usesStep = USES_STEP(algorithm), usesFactor = USES_FACTOR(algorithm);
-  if (usesStep && (!steps.length || steps.length > 12 || new Set(steps).size !== steps.length || steps.some(v => !validParameter(algorithm, v))))throw Error('Use 1–12 distinct positive step sizes (less than 2 for normalized LMS).');
-  if (usesFactor && (!factors.length || factors.length > 12 || new Set(factors).size !== factors.length || factors.some(v => !validParameter(algorithm, v))))throw Error('Use 1–12 distinct forgetting factors between 0 and 1 (exclusive).');
-  const candidates = [], sw = Float64Array.from(path, v => v * .9), grid = usesStep ? steps : usesFactor ? factors : [null], total = lengths.length * grid.length;
+  if (usesStep && (!steps.length || steps.length > GENERAL.max_parameter_candidates || new Set(steps).size !== steps.length || steps.some(v => !validParameter(algorithm, v))))throw Error('Use 1–12 distinct positive step sizes (less than 2 for normalized LMS).');
+  if (usesFactor && (!factors.length || factors.length > GENERAL.max_parameter_candidates || new Set(factors).size !== factors.length || factors.some(v => !validParameter(algorithm, v))))throw Error('Use 1–12 distinct forgetting factors between 0 and 1 (exclusive).');
+  const candidates = [], sw = Float64Array.from(path, v => v * GENERAL.secondary_path_scale), grid = usesStep ? steps : usesFactor ? factors : [null], total = lengths.length * grid.length;
   let completed = 0, best = null;
   for (const L of lengths) {
     for (const mu of grid) {
@@ -76,7 +76,7 @@ export function optimization(path, {iterations: T = 2000, experiments: N = 200, 
           const {x, d, wn} = trialSignals(path, T, i);
           const secondary = algorithm.startsWith('Fx')?estimateSecondaryPath(sw, wn, L): {};
           if (secondary.error) throw Error(secondary.error);
-          const e = residual(d, output(algorithm, x, d, L, usesStep || usesFactor ? mu : null, sw, secondary.weights));
+          const e = residual(d, output(algorithm, x, d, L, usesStep || usesFactor ? mu : null, sw, secondary.weights, OPTIMIZATION.nlms_regularization));
           mse += power(e) / N;
           if (!Number.isFinite(mse))throw Error('Non-finite error.');
         }catch (err) {

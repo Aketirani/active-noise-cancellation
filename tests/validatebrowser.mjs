@@ -27,7 +27,7 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   let browser;
   try {
-    browser = await chromium.launch({headless:true});
+    browser = await chromium.launch({headless:true, ...(process.env.CHROMIUM_EXECUTABLE ? {executablePath:process.env.CHROMIUM_EXECUTABLE} : {})});
     const context = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true});
     const page = await context.newPage();
     const errors = [];
@@ -161,6 +161,9 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
       assert.equal(await page.locator('#opt-table .best-cell').count(),1);
       assert.equal(await download(page.locator('#opt-csv')),'anc-optimization.csv');
     }
+    await page.locator('#opt-algorithm').selectOption('RLS');
+    assert.equal(await page.locator('#opt-factors').inputValue(),'0.997, 0.999');
+    await page.locator('#opt-algorithm').selectOption('FxRLS');
     await page.reload();
     await ready();
     assert.equal(await page.locator('#opt-algorithm').inputValue(),'FxRLS');
@@ -192,6 +195,10 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     assert.equal(await page.locator('#length').getAttribute('max'),'16');
     await page.locator('#length').press('End');
     await page.locator('#length').press('ArrowRight');
+    assert.equal(await page.locator('#length').inputValue(),'16');
+    await page.locator('#algorithm').selectOption('LMS');
+    assert.equal(await page.locator('#length').inputValue(),'10');
+    await page.locator('#algorithm').selectOption('Wiener');
     assert.equal(await page.locator('#length').inputValue(),'16');
     await page.locator('#length').evaluate(el=>{el.value='10';el.dispatchEvent(new Event('input',{bubbles:true}));});
     for (const [name,min,max] of [['LMS','0.01','0.15'],['NLMS','0.01','0.15'],['FxLMS','0.01','0.4'],['FxNLMS','0.01','0.15'],['FxRLS','0.997','0.999'],['RLS','0.99','0.999']]) {

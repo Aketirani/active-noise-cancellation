@@ -1,10 +1,11 @@
-import { validateDemoLengths } from './parameters.js?v=16';
-import { experiment, readMat } from './filters.js?v=14';
-import { simulation, optimization } from './analysis.js?v=16';
+import { PATHS } from './config.js';
+import { validateDemoLengths } from './parameters.js?v=17';
+import { experiment, readMat } from './filters.js?v=17';
+import { simulation, optimization } from './analysis.js?v=17';
 const data = {};
 async function load(name) {
   if (!data[name]) {
-    const response = await fetch('../data/' + name + '.mat');
+    const response = await fetch(new URL('../' + PATHS.data_path + PATHS[{speech:'data1',noise:'data2',bpir:'data3',rec:'data5'}[name]], import.meta.url));
     if (!response.ok) throw Error('Could not load ' + name + '.mat (' + response.status + ').');
     data[name] = await readMat(await response.arrayBuffer());
   }
@@ -12,7 +13,7 @@ async function load(name) {
 }
 self.onmessage = async ({data: {id, sample, settings, mode = 'noise'}}) => {
   try {
-    validateDemoLengths(mode === 'optimization' ? settings.lengths : mode === 'simulation' ? Object.values(settings.lengths) : [settings.length], mode, settings.algorithm);
+    validateDemoLengths(mode === 'optimization' ? settings.lengths : mode === 'simulation' ? Object.values(settings.lengths) : Object.values(settings.lengths), mode, settings.algorithm);
     const path = await load('bpir');
     if (mode === 'noise') {
       const [speech, noise] = await Promise.all([load(sample), load('noise')]);

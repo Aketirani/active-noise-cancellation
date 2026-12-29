@@ -45,10 +45,11 @@ failed = false(1,7);
 methods = {'Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
 
 % define algorithm parameters
-delta = 0.01;    % regularization parameter
-lambda = 0.1;    % regularization
-Sw = Pw*0.9;     % secondary path weights
-mu_wn = 0.1;     % secondary path step size
+cfg = loadparameterconfig();
+delta = cfg.simulation.nlms_regularization;
+lambda = cfg.general.rls_regularization;
+Sw = Pw*cfg.general.secondary_path_scale;
+mu_wn = cfg.general.secondary_path_step_size;
 
 % compute mean square error for all experiments
 for i = 1:N
@@ -118,7 +119,7 @@ mse = errors/N;
 
 
 % create table
-idx = max(1,T-99):T; % final 100 iterations
+idx = max(1,T-cfg.simulation.mse_tail_samples+1):T; % final 100 iterations
 mse_final = mean(mse(idx,:),1)';
 mse_final(~isfinite(mse_final)) = NaN;
 step = [NaN; settings.LMS; settings.NLMS; NaN; settings.FxLMS; settings.FxNLMS; NaN];

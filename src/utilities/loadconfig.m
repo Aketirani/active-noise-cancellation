@@ -23,16 +23,25 @@ file_cleanup = onCleanup(@() fclose(fid));
 
 % read parameters from the config file
 p = struct();
+section = '';
 while ~feof(fid)
     line = strtrim(fgetl(fid));
     if isempty(line) || startsWith(line, '%')
+        continue
+    end
+    if startsWith(line, '[') && endsWith(line, ']')
+        section = line(2:end-1);
+        assert(isvarname(section) && ~isfield(p, section), 'Invalid or duplicate section: %s', section);
+        p.(section) = struct();
         continue
     end
     separator = find(line == ':', 1);
     assert(~isempty(separator), 'Missing colon in configuration: %s', line)
     name = strtrim(line(1:separator-1));
     value = strtrim(line(separator+1:end));
-    assert(isvarname(name) && ~isfield(p,name), 'Invalid or duplicate configuration name: %s', name)
+    target = p;
+    if ~isempty(section), target = p.(section); end
+    assert(isvarname(name) && ~isfield(target,name), 'Invalid or duplicate configuration name: %s', name)
     assert(~isempty(value), 'Missing configuration value: %s', name)
     if value(1) == char(39) || value(1) == char(34)
         last = find(value(2:end) == value(1), 1)+1;
@@ -46,6 +55,9 @@ while ~feof(fid)
         number = str2double(value);
         if ~isnan(number)
             value = number;
+        elseif contains(value, ',')
+            value = str2double(strtrim(strsplit(value, ',')));
+            assert(all(isfinite(value)), 'Invalid numeric list: %s', name);
         end
     end
     if nargin == 0 && endsWith(name, '_path')
@@ -54,5 +66,11 @@ while ~feof(fid)
             value = fullfile(root, value);
         end
     end
-    p.(name) = value;
+    if isempty(section), p.(name) = value; else, p.(section).(name) = value; end
+end
+% Compatibility metadata derived from the parameter file, not duplicated.
+if nargin == 0
+    defaults = loadparameterconfig();
+    p.fs = defaults.general.sample_rate;
+    p.time_zone = defaults.general.time_zone;
 end

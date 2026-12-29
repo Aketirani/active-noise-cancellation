@@ -1,5 +1,5 @@
-import { NOISE_DEFAULTS, filterParameters } from './parameters.js?v=14';
-export const FS = 8000;
+import { NOISE_DEFAULTS, filterParameters, GENERAL, NOISE, NOISE_LENGTHS } from './parameters.js?v=17';
+export const FS = GENERAL.sample_rate;
 export const METHODS = ['Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'];
 export const DEFAULTS = NOISE_DEFAULTS;
 const zeros = n => new Float64Array(n);
@@ -23,7 +23,7 @@ export function fir(w, x) {
 }
 
 // Deterministic excitation for the secondary-path LMS identification.
-export function gaussian(n, seed = 20261227) {
+export function gaussian(n, seed = GENERAL.web_seed) {
   let state = seed >>> 0;
   const uniform = () => {
     state = (Math.imul(state, 1664525) + 1013904223 ) >>> 0;
@@ -33,12 +33,12 @@ export function gaussian(n, seed = 20261227) {
 }
 
 // Same delay lines and update equations as src/filters/*.m.
-export function adaptive(method, x, d, length, parameter, sw, shw, delta = .1) {
+export function adaptive(method, x, d, length, parameter, sw, shw, delta = NOISE.nlms_regularization) {
   const L = length, out = zeros(x.length), w = zeros(L), xv = zeros(L);
   const filtered = method.startsWith('Fx'), recursive = method.endsWith('RLS'), normalized = method.endsWith('NLMS');
   const sx = filtered ? zeros(sw.length) : null, shx = filtered ? zeros(L) : null, shy = filtered ? zeros(L) : null;
   const p = recursive ? zeros(L * L) : null, z = recursive ? zeros(L) : null, row = recursive ? zeros(L) : null;
-  const lambda = .1;
+  const lambda = GENERAL.rls_regularization;
   if (recursive) for (let k = 0; k < L; k++) p[k * L + k] = 1 / lambda;
   for (let n = 0; n < x.length; n++) {
     push(xv, x[n]);
@@ -79,7 +79,7 @@ export function adaptive(method, x, d, length, parameter, sw, shw, delta = .1) {
 // the four algorithms that do not use the secondary path from running.
 export function estimateSecondaryPath(sw, wn, length) {
   try {
-    return { weights: adaptive('LMS', wn, fir(sw, wn), length, .1).w };
+    return { weights: adaptive('LMS', wn, fir(sw, wn), length, GENERAL.secondary_path_step_size).w };
   } catch {
     return { error: 'Secondary-path identification became unstable. Try a shorter filter length.' };
   }
@@ -117,7 +117,7 @@ export function wiener(x, d, L) {
   }
   return fir(solve(Array.from({length: L}, (_, i) => Array.from({length: L}, (_, j) => rxx[Math.abs(j - i)])), rdx), x);
 }
-export function movingMse(x, window = 100) {
+export function movingMse(x, window = NOISE.moving_average_samples) {
   const out = zeros(x.length), half = Math.floor(window / 2), prefix = zeros(x.length + 1);
   for (let i = 0; i < x.length; i++)prefix[i + 1] = prefix[i] + x[i] * x[i];
   for (let i = 0; i < x.length; i++) {
@@ -126,14 +126,20 @@ export function movingMse(x, window = 100) {
   }
   return out;
 }
-export function experiment(s, reference, pw, {length = 10, noise = 1, parameters = DEFAULTS} = {}) {
+export function experiment(s, reference, pw, {length, lengths = {}, noise = NOISE.noise_intensity / 100, parameters = DEFAULTS} = {}) {
   parameters = filterParameters(DEFAULTS, parameters);
   const x = Float64Array.from(reference, v => v * noise), fx = fir(pw, x), d = Float64Array.from(s, (v, i) => v + fx[i]);
-  const sw = Float64Array.from(pw, v => v * .9), wn = gaussian(s.length);
-  const secondary = estimateSecondaryPath(sw, wn, length);
+  const sw = Float64Array.from(pw, v => v * GENERAL.secondary_path_scale), wn = gaussian(s.length);
+  if (Object.keys(lengths).some(name => !METHODS.includes(name))) throw Error("Unknown noise algorithm.");
+  lengths = Object.fromEntries(METHODS.map(name => [name, lengths[name] ?? length ?? NOISE_LENGTHS[name]]));
+  if (Object.values(lengths).some(v => !Number.isInteger(v) || v < 1 || v > s.length)) throw Error("Invalid noise filter length.");
+  const estimates = new Map();
   const noisePower = power(fx), speechPower = power(s), results = {};
   for (const name of METHODS) {
     try {
+      const length = lengths[name];
+      if (name.startsWith('Fx') && !estimates.has(length)) estimates.set(length, estimateSecondaryPath(sw, wn, length));
+      const secondary = estimates.get(length) ?? {};
       if (name.startsWith('Fx') && secondary.error) throw Error(secondary.error);
       const out = name === 'Wiener'?wiener(x, d, length): adaptive(name, x, d, length, parameters[name], sw, secondary.weights).out;
       const residual = Float64Array.from(fx, (v, i) => v - out[i]), filtered = Float64Array.from(d, (v, i) => v - out[i]);
@@ -161,7 +167,7 @@ export function experiment(s, reference, pw, {length = 10, noise = 1, parameters
     inputSNR: db(speechPower / noisePower),
     inputMSE: noisePower,
     gain: Math.min(4, .9 / Math.max(peak, 1e-10)),
-    results
+    lengths, parameters, results
   };
 }
 

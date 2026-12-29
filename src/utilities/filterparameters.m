@@ -1,16 +1,8 @@
 function p = filterparameters(mode, p)
 % Default and validated adaptive filter settings by execution mode.
-switch mode
-    case 'simulation'
-        defaults = struct('LMS', 0.05, 'NLMS', 0.5, 'RLS', 0.997, ...
-            'FxLMS', 0.1, 'FxNLMS', 0.3, 'FxRLS', 0.997);
-    case 'noise'
-        % Tuned across both bundled speech samples and multiple noise levels.
-        defaults = struct('LMS', 0.05, 'NLMS', 0.05, 'RLS', 0.999, ...
-            'FxLMS', 0.35, 'FxNLMS', 0.12, 'FxRLS', 0.998);
-    otherwise
-        error('Invalid filter parameter mode.');
-end
+allDefaults = defaultparameters();
+assert(any(strcmp(mode, {'simulation', 'noise'})), 'Invalid filter parameter mode.');
+defaults = allDefaults.(mode).filters;
 if nargin < 2
     p = defaults;
     return

@@ -199,14 +199,38 @@ test('simulation and noise settings persist independently',()=>{
   assert.equal(defaultSettings().noise.parameters.NLMS,.05);
 });
 
-test('web defaults match MATLAB mode defaults',async()=>{
-  const matlab=await readFile(new URL('../src/utilities/filterparameters.m',import.meta.url),'utf8');
-  for(const [mode,defaults] of [['simulation',SIM_DEFAULTS],['noise',DEFAULTS]]){
-    const block=matlab.split("case '"+mode+"'")[1].split(');')[0];
-    const fields=Object.fromEntries([...block.matchAll(/'([A-Za-z]+)',\s*(\d+(?:\.\d+)?)/g)].map(([,name,v])=>[name,Number(v)]));
-    assert.deepEqual(fields,defaults);
+test('web defaults come from the shared MATLAB parameter file', async () => {
+  const {CONFIG, parseConfig} = await import('../web/config.js');
+  const text = await readFile(new URL('../config/parameters.txt',import.meta.url),'utf8');
+  assert.deepEqual(parseConfig(text), CONFIG);
+  for (const [mode, defaults] of [['simulation',SIM_DEFAULTS],['noise_reduction',DEFAULTS]]) {
+    for (const [name,value] of Object.entries(defaults))
+      assert.equal(value, CONFIG[mode][name + (name.endsWith('RLS') ? '_forgetting_factor' : '_step_size')]);
   }
+  assert.throws(()=>parseConfig('[general]\na: 1\na: 2'), /Invalid configuration/);
 });
+test('noise filter lengths affect only their own algorithm and exports', () => {
+  const base = experiment(speech,noise,bpir);
+  const updated = experiment(speech,noise,bpir,{lengths:{LMS:14,FxNLMS:12}});
+  for (const name of METHODS) {
+    if (['LMS','FxNLMS'].includes(name)) assert.notEqual(updated.results[name].mse,base.results[name].mse);
+    else assert.equal(updated.results[name].mse,base.results[name].mse);
+  }
+  const rows = resultRows('noise',updated,{sample:'speech',noise:1});
+  assert.equal(rows.find(r=>r[0]==='LMS')[1],14);
+  assert.equal(rows.find(r=>r[0]==='FxNLMS')[1],12);
+});
+test('independent optimization grids and noise lengths persist', () => {
+  const settings = defaultSettings();
+  settings.noise.lengths.LMS=14;
+  settings.optimization.grids.RLS.factors='0.995, 0.999';
+  const restored = loadSettings({getItem:()=>JSON.stringify(settings)});
+  assert.equal(restored.noise.lengths.LMS,14);
+  assert.equal(restored.noise.lengths.Wiener,10);
+  assert.equal(restored.optimization.grids.RLS.factors,'0.995, 0.999');
+  assert.equal(restored.optimization.grids.FxRLS.factors,settings.optimization.grids.FxRLS.factors);
+});
+
 
 test('noise sliders retain fixed bounds and reject out-of-range stored values',()=>{
   const saved=defaultSettings();

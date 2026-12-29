@@ -41,7 +41,8 @@ try
         c = loadconfig();
     end
     if ~isfield(c, 'time_zone')
-        c.time_zone = 'Europe/Copenhagen';
+        defaults = loadparameterconfig();
+        c.time_zone = defaults.general.time_zone;
     end
     started_at.TimeZone = c.time_zone;
 
@@ -80,7 +81,7 @@ try
         x = load(fullfile(c.data_path, c.data2));
         if ~rec_mode
             if strcmp(params.noise.sample, 'rec')
-                s = load(fullfile(c.data_path, 'rec.mat'));
+                s = load(fullfile(c.data_path, c.data5));
                 src = s.rec;
             else
                 s = load(fullfile(c.data_path, c.data1));
@@ -88,6 +89,7 @@ try
             end
         end
     end
+    c.fs = params.general.sample_rate;
     field('Sampling rate', [count_text(c.fs), ' Hz']);
     if ns_mode
         if ~rec_mode
@@ -104,7 +106,7 @@ try
     % run simulate adaptive filters
     if sim_mode
         begin_section('Simulate Filters');
-        rng(0, 'twister');
+        rng(params.general.matlab_seed, 'twister');
         field('Experiments', count_text(params.simulation.N));
         field('Iterations', count_text(params.simulation.T));
         methods = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
@@ -129,7 +131,7 @@ try
     % run optimize parameters
     if optpara_mode
         begin_section('Optimize Parameters');
-        rng(0, 'twister');
+        rng(params.general.matlab_seed, 'twister');
         field('Algorithm', params.optimization.alg);
         field('Iterations', count_text(params.optimization.T));
         field('Experiments', count_text(params.optimization.N));
@@ -163,7 +165,7 @@ try
         field('Audio playback', num2str(params.recording.p));
         report('');
         if ns_mode
-            assert(round(params.recording.d*c.fs) >= max(2, params.noise.L), ...
+            assert(round(params.recording.d*c.fs) >= max([2; cell2mat(struct2cell(params.noise.lengths))]), ...
                 'Recording duration is too short for the selected filter length.');
         end
         report('Recording audio...');
@@ -177,7 +179,7 @@ try
     % run noise reduction on noisy speech or recording
     if ns_mode
         begin_section('Noise Reduction');
-        rng(0, 'twister');
+        rng(params.general.matlab_seed, 'twister');
         if rec_mode
             sampleName = 'New recording';
             field('Speech sample', sampleName);
@@ -186,7 +188,11 @@ try
             field('Speech sample', sampleName);
         end
         field('Noise intensity', sprintf('%g%%', params.noise.intensity));
-        field('Filter length', count_text(params.noise.L));
+        methods = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
+        lengths = cellfun(@(name) params.noise.lengths.(name), methods);
+        for k = 1:numel(methods)
+            field([methods{k}, ' filter length'], count_text(lengths(k)));
+        end
         field('Audio playback', params.noise.play);
         for name = fieldnames(params.noise.filters)'
             if endsWith(name{1}, 'RLS')
@@ -197,7 +203,7 @@ try
             field(label, num2str(params.noise.filters.(name{1})));
         end
         metadata = struct('sample', sampleName, 'intensity', params.noise.intensity);
-        results = noisyspeech(src, x.noise * (params.noise.intensity/100), params.noise.L, Pw.bpir, c, params.noise.play, checkpoint, @report, params.noise.filters, metadata);
+        results = noisyspeech(src, x.noise * (params.noise.intensity/100), lengths, Pw.bpir, c, params.noise.play, checkpoint, @report, params.noise.filters, metadata);
         report_results(results);
         end_section();
     end

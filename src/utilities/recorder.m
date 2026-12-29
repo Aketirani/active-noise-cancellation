@@ -17,10 +17,11 @@ assert(isscalar(p) && (p == 0 || p == 1), 'play must be 0 or 1.');
 
 % initialize parameters
 fs = c.fs; % sample rate
-bits = 16; % bits per sample
-mono = 1;  % audio channels
+cfg = loadparameterconfig();
+bits = cfg.general.recording_bits; % bits per sample
+channels = cfg.general.recording_channels;  % audio channels
 assert(audiodevinfo(1) > 0, 'No audio input device found on this system.');
-recObj = audiorecorder(fs, bits, mono);
+recObj = audiorecorder(fs, bits, channels);
 
 % record
 disp('Recording Started...');
@@ -39,7 +40,7 @@ end
 disp('Recording Finished.');
 
 % save recording
-rec = getaudiodata(recObj);
+rec = mean(getaudiodata(recObj), 2);
 rec = rec(1:min(end, round(d*fs)));
 validateattributes(rec, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
 assert(numel(rec) >= 2, 'Recording must contain at least two samples.');
