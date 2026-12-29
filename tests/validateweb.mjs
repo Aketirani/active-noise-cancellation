@@ -143,7 +143,7 @@ test('CSV preserves precision and flags errors; WAV has correct PCM headers',asy
   const results=Object.fromEntries(METHODS.map(m=>[m,{mse:1e-8}]));
   results.FxRLS={error:'unstable'};
   const rows=resultRows('simulation',{results,iterations:2000,experiments:200,length:10});
-  assert.equal(rows.length,8);assert.equal(rows.at(-1).at(-2),null);assert.equal(rows.at(-1).at(-1),'unstable');
+  assert.equal(rows.length,8);assert.equal(rows.at(-1)[4],null);assert.equal(rows.at(-1).at(-1),'unstable');
   const blob=wav([-1,0,1],.5);
   const view=new DataView(await blob.arrayBuffer());
   assert.equal(blob.type,'audio/wav');assert.equal(view.getUint32(24,true),8000);
@@ -178,7 +178,7 @@ test('each simulation and noise parameter is independent and configurable',()=>{
       }
     }
     const row=resultRows('simulation',a).find(r=>r[0]===name);
-    assert.equal(row[4],value);
+    assert.equal(row[name.endsWith('RLS')?3:2],value);
   }
   assert.throws(()=>simulation(bpir,{...base,parameters:{NLMS:2}}),/NLMS/);
   assert.throws(()=>experiment(speech,noise,bpir,{parameters:{RLS:1.01}}),/RLS/);
@@ -261,9 +261,9 @@ test('RLS and FxRLS optimize forgetting factors, report progress and export the 
     assert.deepEqual(progress,[[1,6],[2,6],[3,6],[4,6],[5,6],[6,6]]);
     assert.ok(new Set(result.candidates.filter(c=>c.length===10).map(c=>c.mse)).size>1);
     const rows=resultRows('optimization',result);
-    assert.equal(rows[0][5],'Forgetting Factor');
-    assert.equal(rows.slice(1).filter(row=>row[7]===true).length,1);
-    assert.equal(rows.slice(1).find(row=>row[7])[5],result.best.factor);
+    assert.equal(rows[0][3],'Forgetting Factor');
+    assert.equal(rows.slice(1).filter(row=>row[5]===true).length,1);
+    assert.equal(rows.slice(1).find(row=>row[5])[3],result.best.factor);
     for(const factors of [[1],[0],[.997,.997],[]]) assert.throws(()=>optimization(bpir,{...settings,factors}),/forgetting factors/);
   }
   const w=optimization(bpir,{iterations:200,experiments:2,algorithm:'Wiener',lengths:[10,12],factors:[1]});
@@ -294,7 +294,7 @@ test('simulation filter lengths affect only their own algorithm and exports', ()
       if (method === name) assert.notEqual(result.results[method].mse,reference.results[method].mse);
       else assert.equal(result.results[method].mse,reference.results[method].mse);
     }
-    assert.equal(resultRows('simulation',result).find(row=>row[0]===name)[3],14);
+    assert.equal(resultRows('simulation',result).find(row=>row[0]===name)[1],14);
   }
   assert.throws(()=>simulation(bpir,{...base,lengths:{LMS:0}}),/filter taps/);
 });
@@ -313,4 +313,25 @@ test('three mode settings and individual simulation lengths persist independentl
   delete saved.simulation.lengths;
   saved.simulation.length='12';
   assert.ok(METHODS.every(name=>loadSettings({getItem:()=>JSON.stringify(saved)}).simulation.lengths[name]===12));
+});
+
+test('simulation and noise export separate step and forgetting factor columns', () => {
+  const sim = simulation(bpir,{iterations:200,experiments:2,lengths:{RLS:14}});
+  const rows = resultRows('simulation',sim);
+  assert.deepEqual(rows[0].slice(0,5),['Method','Filter Length','Step Size','Forgetting Factor','MSE']);
+  assert.deepEqual(rows.find(r=>r[0]==='RLS').slice(0,4),['RLS',14,null,SIM_DEFAULTS.RLS]);
+  assert.deepEqual(rows.find(r=>r[0]==='LMS').slice(0,4),['LMS',10,SIM_DEFAULTS.LMS,null]);
+  assert.deepEqual(rows.find(r=>r[0]==='Wiener').slice(0,4),['Wiener',10,null,null]);
+  const noiseRows = resultRows('noise',experiment(speech,noise,bpir),{sample:'speech',length:10,noise:1,parameters:DEFAULTS});
+  assert.deepEqual(noiseRows[0].slice(0,5),rows[0].slice(0,5));
+});
+test('optimization candidate order does not change candidate measurements', () => {
+  const options = {iterations:200,experiments:3,algorithm:'LMS',lengths:[10,14],steps:[.03,.05]};
+  const a = optimization(bpir,options);
+  const b = optimization(bpir,{...options,lengths:[14,10],steps:[.05,.03]});
+  for (const candidate of a.candidates) {
+    const other = b.candidates.find(c=>c.length===candidate.length && c.step===candidate.step);
+    assert.equal(other.mse,candidate.mse);
+  }
+  assert.deepEqual(a.best,b.best);
 });

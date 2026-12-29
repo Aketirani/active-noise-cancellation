@@ -160,13 +160,26 @@ classdef gui < matlab.apps.AppBase
             message = uilabel(layout, 'Text', 'Changes take effect when you click Apply.', ...
                 'FontColor', app.MutedColor, 'HorizontalAlignment', 'center');
             fields = struct();
+            resets = struct();
+            applies = struct();
+            modeNames = {'simulation', 'optimization', 'noise', 'recording'};
+            modeIndex = 0;
             for i = 1:size(rows, 1)
                 key = rows{i, 1};
                 if isempty(rows{i, 2})
                     heading = uilabel(form, 'Text', key, 'FontWeight', 'bold', ...
                         'FontSize', 14, 'FontColor', app.AccentColor);
                     heading.Layout.Row = i;
-                    heading.Layout.Column = [1 2];
+                    heading.Layout.Column = 1;
+                    modeIndex = modeIndex + 1;
+                    actions = uigridlayout(form, [1 2], 'ColumnWidth', {'1x', '1x'}, ...
+                        'Padding', [0 0 0 0], 'ColumnSpacing', 4, 'BackgroundColor', app.SectionColor);
+                    actions.Layout.Row = i;
+                    actions.Layout.Column = 2;
+                    resets.(modeNames{modeIndex}) = uibutton(actions, 'Text', 'Reset', ...
+                        'FontColor', app.AccentColor, 'BackgroundColor', [0.96 0.97 0.98]);
+                    applies.(modeNames{modeIndex}) = uibutton(actions, 'Text', 'Apply', ...
+                        'FontColor', app.AccentColor, 'BackgroundColor', [0.96 0.97 0.98]);
                     continue
                 end
                 info = uilabel(form, 'Text', sprintf('<b>%s:</b> %s', rows{i, 2}, rows{i, 3}), ...
@@ -194,6 +207,41 @@ classdef gui < matlab.apps.AppBase
                     otherwise
                         field = uieditfield(form, 'numeric');
                 end
+                % Apply the browser's user-facing limits to numeric controls.
+                if isa(field, 'matlab.ui.control.NumericEditField')
+                    limits = [-Inf Inf];
+                    integral = false;
+                    if strcmp(parts{end}, 'T')
+                        limits = [100 10000]; integral = true;
+                    elseif strcmp(parts{end}, 'N')
+                        limits = [1 200]; integral = true;
+                    elseif numel(parts) == 3 && strcmp(parts{2}, 'lengths')
+                        limits = [10 16]; integral = true;
+                    elseif strcmp(key, 'noise__L')
+                        limits = [4 16]; integral = true;
+                    elseif strcmp(key, 'noise__intensity')
+                        limits = [25 150]; integral = true;
+                    elseif numel(parts) == 3 && strcmp(parts{1}, 'noise')
+                        if endsWith(parts{end}, 'RLS')
+                            limits = [0.99 0.999];
+                            if strcmp(parts{end}, 'FxRLS'), limits(1) = 0.997; end
+                        else
+                            limits = [0.01 0.15];
+                            if strcmp(parts{end}, 'FxLMS'), limits(2) = 0.4; end
+                        end
+                    elseif numel(parts) == 3 && strcmp(parts{1}, 'simulation')
+                        limits = [0 Inf];
+                        if endsWith(parts{end}, 'RLS'), limits(2) = 1;
+                        elseif endsWith(parts{end}, 'NLMS'), limits(2) = 2; end
+                    end
+                    field.Value = getfield(app.Parameters, parts{:});
+                    field.Limits = limits;
+                    if numel(parts) == 3 && strcmp(parts{2}, 'filters') && strcmp(parts{1}, 'simulation')
+                        field.LowerLimitInclusive = 'off';
+                        if isfinite(limits(2)), field.UpperLimitInclusive = 'off'; end
+                    end
+                    if integral, field.RoundFractionalValues = 'on'; end
+                end
                 field.Layout.Row = i;
                 field.Layout.Column = 2;
                 field.ValueChangedFcn = @(~, ~) set(message, 'Text', 'Changes not applied.');
@@ -201,23 +249,26 @@ classdef gui < matlab.apps.AppBase
             end
             fields.optimization__alg.ValueChangedFcn = @(~, ~) app.updateOptimizationFields(fields, message);
             app.fillParameters(fields, app.Parameters);
+            for mode = modeNames
+                key = mode{1};
+                resets.(key).ButtonPushedFcn = @(~, ~) app.restoreParameters(fields, message, key);
+                applies.(key).ButtonPushedFcn = @(~, ~) app.applyParameters(fields, message, key);
+            end
 
-            buttons = uigridlayout(layout, [1 2], 'ColumnWidth', {'1x', '1x'}, ...
+            buttons = uigridlayout(layout, [1 1], 'ColumnWidth', {'1x'}, ...
                 'Padding', [0 0 0 0], 'BackgroundColor', [1 1 1]);
-            uibutton(buttons, 'Text', 'Restore Defaults', 'BackgroundColor', [0.96 0.97 0.98], ...
-                'FontColor', app.AccentColor, ...
-                'ButtonPushedFcn', @(~, ~) app.restoreParameters(fields, message));
-            uibutton(buttons, 'Text', 'Apply', 'BackgroundColor', [0.16 0.45 0.27], ...
+            uibutton(buttons, 'Text', 'Apply All', 'BackgroundColor', [0.16 0.45 0.27], ...
                 'FontColor', [1 1 1], 'FontWeight', 'bold', ...
                 'ButtonPushedFcn', @(~, ~) app.applyParameters(fields, message));
         end
 
         % populate parameter fields using current or default values
-        function fillParameters(app, fields, values)
+        function fillParameters(app, fields, values, mode)
             names = fieldnames(fields);
             for i = 1:numel(names)
                 name = names{i};
                 parts = strsplit(name, '__');
+                if nargin > 3 && ~strcmp(parts{1}, mode), continue; end
                 value = getfield(values, parts{:});
                 if any(strcmp(parts{end}, {'L_vec', 'mu_vec', 'beta_vec'}))
                     value = strrep(erase(mat2str(value), {'[', ']'}), ' ', ', ');
@@ -237,19 +288,20 @@ classdef gui < matlab.apps.AppBase
         end
 
         % restore defaults in the form without applying them
-        function restoreParameters(app, fields, message)
-            app.fillParameters(fields, parameters());
+        function restoreParameters(app, fields, message, mode)
+            app.fillParameters(fields, parameters(), mode);
             message.Text = 'Defaults restored. Click Apply to use them.';
         end
 
         % validate and apply parameters for subsequent runs
-        function applyParameters(app, fields, message)
+        function applyParameters(app, fields, message, mode)
             try
                 values = app.Parameters;
                 names = fieldnames(fields);
                 for i = 1:numel(names)
                     name = names{i};
                     parts = strsplit(name, '__');
+                    if nargin > 3 && ~strcmp(parts{1}, mode), continue; end
                     value = fields.(name).Value;
                     if any(strcmp(parts{end}, {'L_vec', 'mu_vec', 'beta_vec'}))
                         value = strtrim(value);
@@ -257,11 +309,21 @@ classdef gui < matlab.apps.AppBase
                             value = strtrim(value(2:end-1));
                         end
                         value = str2double(regexp(value, '[,\s]+', 'split'));
+                        if strcmp(fields.(name).Enable, 'off') && ...
+                                (isempty(value) || any(~isfinite(value)) || any(value <= 0) || ...
+                                numel(unique(value)) ~= numel(value) || ...
+                                (strcmp(parts{end}, 'beta_vec') && any(value >= 1)))
+                            continue
+                        end
                     end
                     values = setfield(values, parts{:}, value);
                 end
-                app.Parameters = parameters(values);
-                message.Text = 'Parameters applied.';
+                app.Parameters = parameters(values, true);
+                if nargin > 3
+                    message.Text = 'Selected mode applied. Other edits are not applied.';
+                else
+                    message.Text = 'All parameters applied.';
+                end
             catch ME
                 message.Text = 'Parameters not applied.';
                 uialert(app.UIFigure, ME.message, 'Invalid Parameters', 'Icon', 'error');
@@ -291,7 +353,7 @@ classdef gui < matlab.apps.AppBase
             layout = uigridlayout(page, [1 1], 'Padding', [0 0 0 0], ...
                 'BackgroundColor', [1 1 1]);
             tabs = uitabgroup(layout);
-            names = {'Simulation', 'Optimal Parameters', 'Noisy Speech'};
+            names = {'Simulate Filters', 'Optimize Parameters', 'Noise Reduction'};
             for i = 1:numel(names)
                 tab = uitab(tabs, 'Title', names{i}, 'BackgroundColor', [1 1 1]);
                 content = uigridlayout(tab, [2 1], 'RowHeight', {24, '1x'}, ...
@@ -305,8 +367,31 @@ classdef gui < matlab.apps.AppBase
                     info = dir(file);
                     uilabel(content, 'Text', ['File Updated: ', filetimestamp(info, app.Config.time_zone)], 'FontColor', app.MutedColor);
                     data = readtable(file, 'VariableNamingRule', 'preserve');
-                    if ismember('Error', data.Properties.VariableNames)
-                        data.Error = compose('%.4e', data.Error);
+                    if ismember('MSE', data.Properties.VariableNames)
+                        errorColumns = {'MSE'};
+                        if ismember('Error', data.Properties.VariableNames) && isnumeric(data.Error) && all(isnan(data.Error))
+                            data.Error = [];
+                        end
+                    else
+                        errorColumns = {'Error'};
+                    end
+                    for name = errorColumns
+                        key = name{1};
+                        if ismember(key, data.Properties.VariableNames) && isnumeric(data.(key))
+                            values = data.(key);
+                            display = compose('%.4e', values);
+                            display(~isfinite(values)) = "Unstable";
+                            data.(key) = display;
+                        end
+                    end
+                    for name = {'Step Size', 'Forgetting Factor'}
+                        key = name{1};
+                        if ismember(key, data.Properties.VariableNames) && isnumeric(data.(key))
+                            values = data.(key);
+                            display = compose('%g', values);
+                            display(isnan(values)) = "—";
+                            data.(key) = display;
+                        end
                     end
                     uitable(content, 'Data', data, 'ColumnName', data.Properties.VariableNames, ...
                         'ColumnWidth', 'auto');
@@ -389,7 +474,6 @@ classdef gui < matlab.apps.AppBase
             try
                 app.setRunning(true);
                 app.Config = loadconfig();
-                rng('default');
                 anc(modes(4), modes(1), modes(2), modes(3), ...
                     @(message) app.reportProgress(message), @() app.checkStop(), app.Parameters, app.Config);
                 app.StopAppButton.Enable = 'off';

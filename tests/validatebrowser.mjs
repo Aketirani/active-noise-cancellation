@@ -86,6 +86,8 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     assert.equal(await page.locator('#sim-NLMS').inputValue(),'0.2');
     assert.equal(await page.locator('#sim-length-NLMS').inputValue(),'14');
     assert.equal(await page.locator('#sim-length-Wiener').inputValue(),'10');
+    assert.deepEqual(await page.locator('#sim-ranking .rank-header span').allTextContents(),['Method','Filter Length','Step Size','Forgetting Factor','MSE']);
+    assert.deepEqual(await page.locator('#sim-ranking .rank-row').filter({has:page.locator('.rank-name', {hasText:/^NLMS$/})}).locator('.rank-parameter').allTextContents(), ['14','0.2','—']);
     await page.locator('#sim-reset').click();
     await ready();
     assert.equal(await page.locator('#sim-NLMS').inputValue(),'0.5');

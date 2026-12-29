@@ -6,8 +6,8 @@
     <meta name="description" content="Experiment with seven active noise cancellation algorithms, hear filtered speech, and compare live performance.">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <title>Active Noise Cancellation | Interactive Demo</title>
-    <link rel="stylesheet" href="style.css?v=13">
-    <script type="module" src="app.js?v=13"></script>
+    <link rel="stylesheet" href="style.css?v=14">
+    <script type="module" src="app.js?v=14"></script>
   </head>
   <body>
     <header class="topbar">
@@ -54,9 +54,9 @@
               <h2>Simulate Filters</h2>
               <button class="plain" id="sim-reset" type="button">Reset</button>
             </div>
-            <div class="control"><label for="sim-iterations">Iterations</label><input id="sim-iterations" type="number" min="100" max="10000" step="100" value="2000">
+            <div class="control"><label for="sim-iterations">Iterations</label><input id="sim-iterations" type="number" min="100" max="10000" step="1" required value="2000">
             </div>
-            <div class="control"><label for="sim-experiments">Experiments</label><input id="sim-experiments" type="number" min="1" max="200" value="200">
+            <div class="control"><label for="sim-experiments">Experiments</label><input id="sim-experiments" type="number" min="1" max="200" required value="200">
             </div>
             <fieldset class="filter-parameters"><legend>Filter Parameters</legend>
               <div class="control"><label for="sim-length-Wiener">Wiener Filter Length</label><input id="sim-length-Wiener" type="number" min="10" max="16" step="1" required value="10"></div>
@@ -114,22 +114,6 @@
             <section class="card plot-card">
               <div class="card-head">
                 <div>
-                  <h2>Simulation Convergence</h2>
-                  <p>Residual Error · Last Experiment</p>
-                </div>
-              </div>
-              <div class="chart-legend" id="sim-conv-legend">
-              </div>
-              <div class="chart-frame">
-                <canvas id="sim-convergence" role="img" aria-label="Residual errors from the final simulation trial">
-                </canvas>
-              </div>
-              <div class="export-actions"><button type="button" class="secondary export" data-plot="sim-convergence" disabled>Download PNG</button>
-              </div>
-            </section>
-            <section class="card plot-card">
-              <div class="card-head">
-                <div>
                   <h2>Simulation Performance</h2>
                   <p>Average MSE Across Experiments (dB)</p>
                 </div>
@@ -143,6 +127,22 @@
               <div class="export-actions"><button type="button" class="secondary export" data-plot="sim-performance" disabled>Download PNG</button>
               </div>
             </section>
+            <section class="card plot-card">
+              <div class="card-head">
+                <div>
+                  <h2>Simulation Convergence</h2>
+                  <p>Residual Error · Last Experiment</p>
+                </div>
+              </div>
+              <div class="chart-legend" id="sim-conv-legend">
+              </div>
+              <div class="chart-frame">
+                <canvas id="sim-convergence" role="img" aria-label="Residual errors from the final simulation trial">
+                </canvas>
+              </div>
+              <div class="export-actions"><button type="button" class="secondary export" data-plot="sim-convergence" disabled>Download PNG</button>
+              </div>
+            </section>
           </section>
         </div>
         <div class="layout" id="optimization-panel" hidden>
@@ -153,9 +153,9 @@
             </div>
             <div class="control"><label for="opt-algorithm">Algorithm</label><select id="opt-algorithm"><option>Wiener</option><option selected>LMS</option><option>NLMS</option><option>RLS</option><option>FxLMS</option><option>FxNLMS</option><option>FxRLS</option></select>
             </div>
-            <div class="control"><label for="opt-iterations">Iterations</label><input id="opt-iterations" type="number" min="100" max="10000" step="100" value="2000">
+            <div class="control"><label for="opt-iterations">Iterations</label><input id="opt-iterations" type="number" min="100" max="10000" step="1" required value="2000">
             </div>
-            <div class="control"><label for="opt-experiments">Experiments</label><input id="opt-experiments" type="number" min="1" max="200" value="200">
+            <div class="control"><label for="opt-experiments">Experiments</label><input id="opt-experiments" type="number" min="1" max="200" required value="200">
             </div>
             <div class="control"><label for="opt-lengths">Filter Lengths</label><input id="opt-lengths" title="Filter lengths from 4 to 16 taps" type="text" value="10, 12, 14, 16" autocomplete="off">
             </div>
@@ -293,6 +293,22 @@
             <section class="card plot-card">
               <div class="card-head">
                 <div>
+                  <h2>Noisy Speech Performance</h2>
+                  <p>100-Sample Moving MSE (dB)</p>
+                </div>
+              </div>
+              <div class="chart-legend" id="noise-legend">
+              </div>
+              <div class="chart-frame wide-chart">
+                <canvas id="noise-performance" role="img" aria-label="Moving residual MSE for all seven filters">
+                </canvas>
+              </div>
+              <div class="export-actions"><button type="button" class="secondary export" data-plot="noise-performance" disabled>Download PNG</button>
+              </div>
+            </section>
+            <section class="card plot-card">
+              <div class="card-head">
+                <div>
                   <h2>Noisy Speech Convergence</h2>
                   <p>Residual Noise Error</p>
                 </div>
@@ -307,22 +323,6 @@
               <div class="chart-foot"><span>Residual MSE</span><strong id="mse">—</strong>
               </div>
               <div class="export-actions"><button type="button" class="secondary export" data-plot="chart" disabled>Download PNG</button>
-              </div>
-            </section>
-            <section class="card plot-card">
-              <div class="card-head">
-                <div>
-                  <h2>Noisy Speech Performance</h2>
-                  <p>100-Sample Moving MSE (dB)</p>
-                </div>
-              </div>
-              <div class="chart-legend" id="noise-legend">
-              </div>
-              <div class="chart-frame wide-chart">
-                <canvas id="noise-performance" role="img" aria-label="Moving residual MSE for all seven filters">
-                </canvas>
-              </div>
-              <div class="export-actions"><button type="button" class="secondary export" data-plot="noise-performance" disabled>Download PNG</button>
               </div>
             </section>
             <section class="card plot-card">

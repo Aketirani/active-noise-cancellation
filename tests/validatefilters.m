@@ -121,9 +121,18 @@ assert(isequal(legacy.optimization.beta_vec, [0.99, 0.995, 0.997, 0.998, 0.999])
 assert(legacy.simulation.lengths.W == 14 && legacy.noise.L == 14);
 assert(isequal(legacy.simulation.filters, filterparameters('simulation')));
 assert(isequal(legacy.noise.filters, filterparameters('noise')));
-bad = p; bad.optimization.beta_vec = [0.997, 1]; reject(@() parameters(bad));
+bad = p; bad.optimization.alg = 'RLS'; bad.optimization.beta_vec = [0.997, 1]; reject(@() parameters(bad));
 bad = p; bad.simulation.lengths.LMS = 13; reject(@() parameters(bad));
 bad = p; bad.optimization.T = 10; reject(@() parameters(bad));
+inactive = parameters(); inactive.optimization.alg = 'W';
+inactive.optimization.mu_vec = NaN; inactive.optimization.beta_vec = NaN;
+parameters(inactive, true);
+strict = parameters(); strict.simulation.lengths.LMS = 8;
+parameters(strict); reject(@() parameters(strict, true));
+strict = parameters(); strict.noise.L = 11;
+parameters(strict); reject(@() parameters(strict, true));
+strict = parameters(); strict.optimization.alg = 'FxRLS'; strict.optimization.L_vec = [4 10];
+parameters(strict); reject(@() parameters(strict, true));
 reject(@() filterparameters('simulation', struct('NLMS', 2)));
 reject(@() filterparameters('noise', struct('RLS', 1)));
 reject(@() filterparameters('simulation', struct('LMS', 0)));
@@ -144,17 +153,23 @@ a = simulation(300, 3, 4, path, c, checkpoint, progress);
 cfg = filterparameters('simulation', struct('NLMS', 0.2));
 rng(12, 'twister');
 b = simulation(300, 3, 4, path, c, checkpoint, progress, cfg);
-assert(a.Error(3) ~= b.Error(3));
-check(a.Error([1 2 4:7]), b.Error([1 2 4:7]), 'Independent simulation parameter');
+assert(a.MSE(3) ~= b.MSE(3));
+check(a.MSE([1 2 4:7]), b.MSE([1 2 4:7]), 'Independent simulation parameter');
 for k = 1:7
     lengths = repmat(4, 1, 7);
     lengths(k) = 2;
     rng(12, 'twister');
     alternate = simulation(300, 3, lengths, path, c, checkpoint, progress);
-    assert(a.Error(k) ~= alternate.Error(k));
+    assert(a.MSE(k) ~= alternate.MSE(k));
     rest = setdiff(1:7, k);
-    check(a.Error(rest), alternate.Error(rest), 'Independent simulation filter length');
+    check(a.MSE(rest), alternate.MSE(rest), 'Independent simulation filter length');
 end
+assert(isequal(a.('Filter Length'), repmat(4,7,1)));
+assert(a{2,'Step Size'} == 0.05 && a{4,'Forgetting Factor'} == 0.997);
+rng(12, 'twister');
+unstable = simulation(300, 3, 4, path, c, checkpoint, progress, struct('LMS', 1e6));
+assert(isnan(unstable.MSE(2)) && strcmp(unstable.Error{2}, 'Unstable'));
+check(a.MSE([1 3:7]), unstable.MSE([1 3:7]), 'Unstable algorithm isolation');
 speech = sin((1:1000)'/10);
 noise = 0.1*x(1:1000);
 rng(12, 'twister');
@@ -162,8 +177,8 @@ a = noisyspeech(speech, noise, 4, path, c, 'none', checkpoint, progress);
 cfg = filterparameters('noise', struct('RLS', 0.98));
 rng(12, 'twister');
 b = noisyspeech(speech, noise, 4, path, c, 'none', checkpoint, progress, cfg);
-assert(a.Error(4) ~= b.Error(4));
-check(a.Error([1:3 5:7]), b.Error([1:3 5:7]), 'Independent noise parameter');
+assert(a.MSE(4) ~= b.MSE(4));
+check(a.MSE([1:3 5:7]), b.MSE([1:3 5:7]), 'Independent noise parameter');
 
 for method = {'RLS', 'FxRLS'}
     rng(12, 'twister');
@@ -171,9 +186,55 @@ for method = {'RLS', 'FxRLS'}
     [length, step, factor] = optpara(300, 3, [4, 6], [], path, method{1}, c, checkpoint, progress, factors);
     assert(ismember(length, [4, 6]) && isnan(step) && ismember(factor, factors));
     result = readtable(fullfile(c.res_path, c.res2), 'VariableNamingRule', 'preserve');
-    assert(result.('Forgetting Factor') == factor && isnan(result.('Step Size')));
+    assert(height(result) == 6 && nnz(result.Best) == 1);
+    winner = result(logical(result.Best),:);
+    assert(winner.('Forgetting Factor') == factor && isnan(winner.('Step Size')));
     reject(@() optpara(300, 3, 4, [], path, method{1}, c, checkpoint, progress, [0.997, 1]));
 end
+
+% The legacy optional forgetting factor argument and fair grid order.
+rng(12, 'twister');
+[~, ~, factor] = optpara(300, 2, 4, [], path, 'RLS', c, checkpoint, progress);
+defaults = parameters();
+assert(ismember(factor, defaults.optimization.beta_vec));
+rng(12, 'twister');
+optpara(300, 3, [4 6], [0.03 0.05], path, 'LMS', c, checkpoint, progress);
+first = readtable(fullfile(c.res_path,c.res2), 'VariableNamingRule','preserve');
+rng(12, 'twister');
+optpara(300, 3, [6 4], [0.05 0.03], path, 'LMS', c, checkpoint, progress);
+second = readtable(fullfile(c.res_path,c.res2), 'VariableNamingRule','preserve');
+first = sortrows(first, {'Filter Length','Step Size'});
+second = sortrows(second, {'Filter Length','Step Size'});
+check(first.MSE, second.MSE, 'Optimization candidate order independence');
+
+% Execute the complete pipeline with and without simulation and compare
+% subsequent results and caller RNG state.
+c.data_path = folder;
+c.log_path = folder;
+c.log1 = 'validation_'; c.log2 = 'ddMMyyyy'; c.log3 = '.txt';
+c.data1 = 'speech.mat'; c.data2 = 'noise.mat'; c.data3 = 'bpir.mat';
+bpir = path;
+save(fullfile(folder,c.data1), 'speech');
+save(fullfile(folder,c.data2), 'noise');
+save(fullfile(folder,c.data3), 'bpir');
+p = parameters();
+p.simulation.T = 200; p.simulation.N = 2;
+p.optimization.T = 200; p.optimization.N = 2;
+p.optimization.L_vec = [4 6]; p.optimization.mu_vec = [0.03 0.05];
+p.noise.L = 4;
+rng(42,'twister');
+state = rng;
+anc(false, false, true, true, progress, checkpoint, p, c);
+assert(isequal(rng,state));
+optBefore = readtable(fullfile(folder,c.res2),'VariableNamingRule','preserve');
+noiseBefore = readtable(fullfile(folder,c.res3),'VariableNamingRule','preserve');
+p.simulation.N = 3;
+anc(false, true, true, true, progress, checkpoint, p, c);
+assert(isequal(rng,state));
+optAfter = readtable(fullfile(folder,c.res2),'VariableNamingRule','preserve');
+noiseAfter = readtable(fullfile(folder,c.res3),'VariableNamingRule','preserve');
+check(optBefore.MSE, optAfter.MSE, 'Optimization mode independence');
+check(noiseBefore.MSE, noiseAfter.MSE, 'Noise reduction mode independence');
 
 disp('Independent filter validation passed.');
 end

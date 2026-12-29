@@ -1,4 +1,4 @@
-function p = parameters(p)
+function p = parameters(p, interfaceLimits)
 % Default execution parameters and independent mode validation.
 % Legacy flat parameter structs are accepted and migrated to mode settings.
 
@@ -20,6 +20,7 @@ if nargin == 0
     p = defaults;
     return
 end
+if nargin < 2, interfaceLimits = false; end
 assert(isstruct(p) && isscalar(p), 'Execution parameters must be a scalar struct.');
 legacy = {'d', 'p', 'T', 'N', 'L', 'L_vec', 'mu_vec', 'alg', 'play'};
 if all(isfield(p, legacy))
@@ -68,16 +69,22 @@ for name = methods
 end
 p.simulation.filters = filterparameters('simulation', s.filters);
 validateattributes(o.L_vec, {'numeric'}, {'vector', 'real', 'finite', 'integer', 'positive', 'nonempty', '<=', o.T}, '', 'Optimization filter lengths');
-validateattributes(o.mu_vec, {'numeric'}, {'vector', 'real', 'finite', 'positive', 'nonempty'}, '', 'Step sizes');
-validateattributes(o.beta_vec, {'numeric'}, {'vector', 'real', 'finite', 'positive', '<', 1, 'nonempty'}, '', 'Forgetting factors');
-for name = {'L_vec', 'mu_vec', 'beta_vec'}
+assert(ischar(o.alg) && isrow(o.alg) && any(strcmpi(o.alg, methods)), 'Invalid optimization algorithm.');
+active = {'L_vec'};
+if endsWith(lower(o.alg), 'lms')
+    validateattributes(o.mu_vec, {'numeric'}, {'vector', 'real', 'finite', 'positive', 'nonempty'}, '', 'Step sizes');
+    if any(strcmpi(o.alg, {'NLMS', 'FxNLMS'}))
+        assert(all(o.mu_vec < 2), 'Normalized LMS step sizes must be less than 2.');
+    end
+    active{end+1} = 'mu_vec';
+elseif endsWith(lower(o.alg), 'rls')
+    validateattributes(o.beta_vec, {'numeric'}, {'vector', 'real', 'finite', 'positive', '<', 1, 'nonempty'}, '', 'Forgetting factors');
+    active{end+1} = 'beta_vec';
+end
+for name = active
     v = o.(name{1});
     assert(numel(unique(v)) == numel(v), 'Optimization candidates must not contain duplicates.');
     p.optimization.(name{1}) = v(:)';
-end
-assert(ischar(o.alg) && isrow(o.alg) && any(strcmpi(o.alg, methods)), 'Invalid optimization algorithm.');
-if any(strcmpi(o.alg, {'NLMS', 'FxNLMS'}))
-    assert(all(o.mu_vec < 2), 'Normalized LMS step sizes must be less than 2.');
 end
 assert(ischar(n.sample) && any(strcmp(n.sample, {'speech', 'rec'})), 'Invalid speech sample.');
 validateattributes(n.intensity, {'numeric'}, {'scalar', 'real', 'finite', '>=', 25, '<=', 150}, '', 'Noise intensity (%)');
@@ -87,4 +94,39 @@ assert(ischar(n.play) && isrow(n.play) && any(strcmpi(n.play, ...
     {'none', 's', 'fx', 'd', 'dfx', 'w', 'lms', 'nlms', 'rls', 'fxlms', 'fxnlms', 'fxrls'})), 'Invalid playback signal.');
 validateattributes(r.d, {'numeric'}, {'scalar', 'real', 'finite', 'positive'}, '', 'Recording duration');
 validateattributes(r.p, {'numeric'}, {'scalar', 'real', 'integer', '>=', 0, '<=', 1}, '', 'Play recording');
+
+% Match browser control limits while retaining wider analytical inputs.
+if interfaceLimits
+    for mode = {'simulation', 'optimization'}
+        v = p.(mode{1});
+        assert(v.T >= 100 && v.T <= 10000, 'Iterations must be 100–10000.');
+        assert(v.N <= 200, 'Experiments must be 1–200.');
+    end
+    for name = methods
+        L = s.lengths.(name{1});
+        assert(L >= 10 && L <= 16, 'Simulation filter lengths must be 10–16 taps.');
+    end
+    minimum = 4;
+    if startsWith(lower(o.alg), 'fx'), minimum = 10; end
+    assert(all(o.L_vec >= minimum & o.L_vec <= 16) && numel(o.L_vec) <= 8, ...
+        'Use 1–8 distinct filter lengths between %d and 16 taps.', minimum);
+    for name = active(2:end)
+        assert(numel(o.(name{1})) <= 12, 'Use at most 12 parameter candidates.');
+    end
+    assert(n.L >= 4 && n.L <= 16 && mod(n.L,2) == 0, 'Noise filter length must be 4–16 taps in steps of 2.');
+    assert(mod(n.intensity,5) == 0, 'Noise intensity must increase in steps of 5%%.');
+    for name = fieldnames(p.noise.filters)'
+        key = name{1};
+        value = p.noise.filters.(key);
+        if endsWith(key, 'RLS')
+            lo = 0.99; hi = 0.999; scale = 1000;
+            if strcmp(key, 'FxRLS'), lo = 0.997; end
+        else
+            lo = 0.01; hi = 0.15; scale = 100;
+            if strcmp(key, 'FxLMS'), hi = 0.4; end
+        end
+        assert(value >= lo && value <= hi && abs(value*scale-round(value*scale)) < 1e-8, ...
+            '%s must be between %g and %g in steps of %g.', key, lo, hi, 1/scale);
+    end
+end
 end

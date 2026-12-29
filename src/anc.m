@@ -23,6 +23,10 @@ visibility = get(groot, 'DefaultFigureVisible');
 figure_cleanup = onCleanup(@() set(groot, 'DefaultFigureVisible', visibility));
 set(groot, 'DefaultFigureVisible', 'off');
 
+% Isolate reproducible mode runs without changing the caller's random state.
+previousRng = rng;
+rngCleanup = onCleanup(@() rng(previousRng));
+
 % initialize execution log and section timers
 run_timer = tic;
 started_at = datetime('now', 'TimeZone', 'local', 'Format', 'dd-MMM-yyyy HH:mm:ss');
@@ -100,6 +104,7 @@ try
     % run simulate adaptive filters
     if sim_mode
         begin_section('Simulate Filters');
+        rng(0, 'twister');
         field('Experiments', count_text(params.simulation.N));
         field('Iterations', count_text(params.simulation.T));
         methods = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
@@ -124,6 +129,7 @@ try
     % run optimize parameters
     if optpara_mode
         begin_section('Optimize Parameters');
+        rng(0, 'twister');
         field('Algorithm', params.optimization.alg);
         field('Iterations', count_text(params.optimization.T));
         field('Experiments', count_text(params.optimization.N));
@@ -171,10 +177,13 @@ try
     % run noise reduction on noisy speech or recording
     if ns_mode
         begin_section('Noise Reduction');
+        rng(0, 'twister');
         if rec_mode
-            field('Speech sample', 'New recording');
+            sampleName = 'New recording';
+            field('Speech sample', sampleName);
         else
-            field('Speech sample', params.noise.sample);
+            sampleName = params.noise.sample;
+            field('Speech sample', sampleName);
         end
         field('Noise intensity', sprintf('%g%%', params.noise.intensity));
         field('Filter length', count_text(params.noise.L));
@@ -187,7 +196,8 @@ try
             end
             field(label, num2str(params.noise.filters.(name{1})));
         end
-        results = noisyspeech(src, x.noise * (params.noise.intensity/100), params.noise.L, Pw.bpir, c, params.noise.play, checkpoint, @report, params.noise.filters);
+        metadata = struct('sample', sampleName, 'intensity', params.noise.intensity);
+        results = noisyspeech(src, x.noise * (params.noise.intensity/100), params.noise.L, Pw.bpir, c, params.noise.play, checkpoint, @report, params.noise.filters, metadata);
         report_results(results);
         end_section();
     end
@@ -233,12 +243,26 @@ end
     function report_results(results)
         report('');
         report(sprintf('%-24s%s', 'Method', 'MSE'));
-        for i = 1:height(results)
-            report(sprintf('%-24s%.6e', results.Method{i}, results.Error(i)));
+        if ismember('MSE', results.Properties.VariableNames)
+            errors = results.MSE;
+        else
+            errors = results.Error;
         end
-        [~, best] = min(results.Error);
+        for i = 1:height(results)
+            if isfinite(errors(i))
+                report(sprintf('%-24s%.6e', results.Method{i}, errors(i)));
+            else
+                report(sprintf('%-24s%s', results.Method{i}, 'Unstable'));
+            end
+        end
+        valid = find(isfinite(errors));
         report('');
-        field('Best method', results.Method{best});
+        if isempty(valid)
+            field('Best method', 'None (unstable)');
+        else
+            [~, best] = min(errors(valid));
+            field('Best method', results.Method{valid(best)});
+        end
     end
 
     % render completion or failure without a cancellation checkpoint

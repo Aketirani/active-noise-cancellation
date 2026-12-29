@@ -1,4 +1,4 @@
-function Te = noisyspeech(s, x, L, Pw, c, play, checkpoint, progress, settings)
+function Te = noisyspeech(s, x, L, Pw, c, play, checkpoint, progress, settings, metadata)
 % Noise reduction on noisy speech using different adaptive filters
 %
 % Inputs:
@@ -13,12 +13,13 @@ function Te = noisyspeech(s, x, L, Pw, c, play, checkpoint, progress, settings)
 %   progress   : [function handle] optional status callback
 %
 %   settings   : [struct] optional adaptive filter settings
+%   metadata   : [struct] optional sample and intensity labels for exported results
 %
 % Output:
-%   Te : [7x2] table containing the error for each adaptive filter algorithm
+%   Te : [table] settings and residual MSE/SNR for each algorithm
 
 % validate inputs
-narginchk(6, 9)
+narginchk(6, 10)
 if nargin < 7
     checkpoint = @() [];
 end
@@ -30,6 +31,7 @@ if nargin < 9
 else
     settings = filterparameters('noise', settings);
 end
+if nargin < 10, metadata = struct('sample', 'Custom', 'intensity', NaN); end
 validateattributes(s, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
 validateattributes(x, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
 validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
@@ -68,35 +70,53 @@ yn = filter(Sw,1,wn); % desired signal
 mu_wn = 0.1;          % step size
 [~, ~, Shw] = lms(wn, yn, L, mu_wn, checkpoint);
 
-% algorithms
-checkpoint();
-yW = wiener(x, d, L);
-checkpoint();
-yLMS = lms(x, d, L, settings.LMS, checkpoint);
-checkpoint();
-yNLMS = nlms(x, d, L, settings.NLMS, delta, checkpoint);
-checkpoint();
-yRLS = rls(x, d, L, settings.RLS, lambda, checkpoint);
-checkpoint();
-yFxLMS = fxlms(x, d, L, settings.FxLMS, Sw, Shw, [], checkpoint);
-checkpoint();
-yFxNLMS = fxnlms(x, d, L, settings.FxNLMS, Sw, Shw, [], delta, checkpoint);
-checkpoint();
-yFxRLS = fxrls(x, d, L, settings.FxRLS, lambda, Sw, Shw, [], checkpoint);
-
-checkpoint();
-
-% create table
+% Evaluate the algorithms independently, including secondary-path failures.
 methods = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
-outputs = [yW,yLMS,yNLMS,yRLS,yFxLMS,yFxNLMS,yFxRLS];
+outputs = nan(T,7);
+for k = 1:7
+    checkpoint();
+    if k >= 5 && any(~isfinite(Shw)), continue; end
+    switch k
+        case 1
+            y = wiener(x, d, L);
+        case 2
+            y = lms(x, d, L, settings.LMS, checkpoint);
+        case 3
+            y = nlms(x, d, L, settings.NLMS, delta, checkpoint);
+        case 4
+            y = rls(x, d, L, settings.RLS, lambda, checkpoint);
+        case 5
+            y = fxlms(x, d, L, settings.FxLMS, Sw, Shw, [], checkpoint);
+        case 6
+            y = fxnlms(x, d, L, settings.FxNLMS, Sw, Shw, [], delta, checkpoint);
+        case 7
+            y = fxrls(x, d, L, settings.FxRLS, lambda, Sw, Shw, [], checkpoint);
+    end
+    if all(isfinite(y)) && all(isfinite((fx-y).^2)), outputs(:,k) = y; end
+end
+checkpoint();
 residual = fx-outputs;
-e = residual.^2; % squared noise-removal error
+e = residual.^2;
 mse = mean(e,1)';
-assert(all(isfinite(mse)), 'Noise reduction produced nonfinite errors. Review the filter parameters.');
-
-% write table
+mse(~isfinite(mse)) = NaN;
+step = [NaN; settings.LMS; settings.NLMS; NaN; settings.FxLMS; settings.FxNLMS; NaN];
+factor = [NaN; NaN; NaN; settings.RLS; NaN; NaN; settings.FxRLS];
+labels = methods; labels{1} = 'Wiener';
+status = repmat({''},7,1);
+status(~isfinite(mse)) = {'Unstable'};
+inputMSE = max(mean(fx.^2),1e-20);
+speechPower = max(mean(s.^2),1e-20);
+inputSNR = 10*log10(speechPower/inputMSE);
+outputSNR = 10*log10(speechPower./max(mse,1e-20));
+reduction = 10*log10(inputMSE./max(mse,1e-20));
+outputSNR(~isfinite(mse)) = NaN;
+reduction(~isfinite(mse)) = NaN;
 progress('Saving Noisy Speech Results and Plots...');
-Te = table(methods', mse, 'VariableNames', {'Method', 'Error'});
+Te = table(labels', repmat(L,7,1), step, factor, mse, ...
+    repmat({metadata.sample},7,1), repmat(metadata.intensity,7,1), ...
+    repmat(inputSNR,7,1), outputSNR, reduction, status, ...
+    'VariableNames', {'Method', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE', ...
+    'Sample', 'Noise Intensity (%)', 'Input SNR (dB)', 'Output SNR (dB)', 'Noise Reduction (dB)', 'Error'});
 writetable(Te, fullfile(c.res_path, c.res3));
 
 % apply moving average filter
@@ -107,7 +127,9 @@ e = movmean(e, maL);
 fig4 = plotstyle(4, [1000, 600]);
 fig4_cleanup = onCleanup(@() delete(fig4));
 ax = axes(fig4);
-plot(ax, tv,10*log10(max(e,realmin)))
+performance = 10*log10(max(e,realmin));
+performance(:,~isfinite(mse)) = NaN;
+plot(ax, tv,performance)
 title(ax, 'Noisy Speech Performance'); xlabel(ax, 'Time (s)'); ylabel(ax, 'MSE (dB)')
 plotlegend(ax);
 fig5 = plotstyle(5, [1000, 600]);
@@ -118,8 +140,14 @@ title(ax, 'Noisy Speech Convergence'); xlabel(ax, 'Time (s)'); ylabel(ax, 'Error
 plotlegend(ax);
 fig6 = plotstyle(6, [1000, 800]);
 fig6_cleanup = onCleanup(@() delete(fig6));
-signals = {s, fx, d, d-yFxRLS};
-titles = {'Speech', 'Noise', 'Noisy Speech', 'Filtered Output'};
+selected = find(strcmpi(play, methods),1);
+if isempty(selected), selected = 1; end
+if ~isfinite(mse(selected)), selected = find(isfinite(mse),1); end
+filtered = nan(size(d));
+label = 'Unavailable';
+if ~isempty(selected), filtered = d-outputs(:,selected); label = labels{selected}; end
+signals = {s, fx, d, filtered};
+titles = {'Speech', 'Noise', 'Noisy Speech', ['Filtered Output – ', label]};
 hw = min(256,T);   % hamming window size
 np = min(50,hw-1); % amount of overlap
 layout = tiledlayout(fig6, 4, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
@@ -127,6 +155,10 @@ ax = gobjects(length(signals), 1);
 peak = -Inf;
 for i = 1:length(signals)
     ax(i) = nexttile(layout);
+    if any(~isfinite(signals{i}))
+        title(ax(i), titles{i});
+        continue
+    end
     [S, F, ts] = spectrogram(signals{i}, hw, np, [], fs);
     magnitude = 20*log10(max(abs(S),realmin));
     peak = max(peak, max(magnitude(:)));
@@ -140,7 +172,8 @@ for i = 1:length(signals)
 end
 % use the same magnitude scale for all spectrograms
 set(ax, 'CLim', [peak-80, peak]);
-linkaxes(ax, 'xy');
+validAxes = ax(cellfun(@(v) all(isfinite(v)), signals));
+linkaxes(validAxes, 'xy');
 colormap(fig6, parula);
 cb = colorbar(ax(end));
 cb.Layout.Tile = 'east';
@@ -171,7 +204,12 @@ try
         case 'dfx'
             sound(d-fx, fs)
         otherwise
-            sound(d-outputs(:,strcmpi(play, methods)), fs)
+            selected = strcmpi(play, methods);
+            if any(selected) && all(isfinite(outputs(:,selected)))
+                sound(d-outputs(:,selected), fs)
+            else
+                progress('Selected filter is unstable; playback unavailable.');
+            end
     end
 catch ME
     progress(['Audio playback unavailable: ', ME.message]);

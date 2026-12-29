@@ -1,6 +1,6 @@
-import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=13';
+import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=14';
 
-import { SIM_DEFAULTS, filterParameters, validParameter } from './parameters.js?v=13';
+import { SIM_DEFAULTS, filterParameters, validParameter } from './parameters.js?v=14';
 export { SIM_DEFAULTS };
 export const LENGTHS = [10, 12, 14, 16], STEPS = [.01, .03, .05, .07, .1];
 export const FACTORS = [.99, .995, .997, .998, .999];

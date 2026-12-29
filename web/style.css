@@ -1111,3 +1111,22 @@ progress {
 
 .filter-parameters {margin-bottom: 18px;}
 @media (max-width: 720px) { .filter-parameters {margin-bottom: 0;} }
+
+/* Simulation comparison uses the parameters from the completed run. */
+#sim-ranking .rank-row, #sim-ranking .rank-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.15fr);
+  align-items: center;
+  gap: 5px;
+  padding: 8px 7px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#sim-ranking .rank-header {font-size: 11px; font-weight: 600; color: var(--muted, #526276);}
+#sim-ranking .rank-header span:first-child, #sim-ranking .rank-name {text-align: left;}
+#sim-ranking .rank-header span:last-child, #sim-ranking .rank-mse {text-align: right;}
+#sim-ranking .rank-parameter {font-size: 12px;}
+@media (max-width: 480px) {
+  #sim-ranking .rank-row, #sim-ranking .rank-header {gap: 3px; padding: 8px 4px;}
+  #sim-ranking .rank-name, #sim-ranking .rank-mse {font-size: 11px;}
+}
