@@ -269,6 +269,14 @@ descending = resulttableview(raw, 'descend');
 assert(isequal(descending.Method, raw.Method([1 4 3 5 7 2 6])));
 assert(isequaln(resulttableview(raw, 'default'), formatresulttable(raw)));
 assert(isnumeric(raw.MSE));
+raw.('Filter Length') = [12; 8; 10; 14; 10; 4; 16];
+raw.('Step Size') = [NaN; .1; .5; NaN; .05; .01; NaN];
+ordered = resulttableview(raw, 'ascend', 'Method');
+assert(isequal(ordered.Method, {'FxLMS'; 'FxRLS'; 'NLMS'; 'RLS'; 'Wiener'; 'LMS'; 'FxNLMS'}));
+ordered = resulttableview(raw, 'ascend', 'Filter Length');
+assert(isequal(ordered.Method, raw.Method([3 5 1 4 7 2 6])));
+ordered = resulttableview(raw, 'descend', 'Step Size');
+assert(isequal(ordered.Method, raw.Method([3 5 1 2 4 6 7])));
 disp('Results ordering and reset: passed');
 
 % The optimum follows its source row through sorting, including ties,

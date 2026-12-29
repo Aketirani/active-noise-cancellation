@@ -2,7 +2,7 @@ import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, noiseParameterRange, n
 import { FS, METHODS, DEFAULTS } from './filters.js?v=14';
 import { LENGTHS, STEPS, FACTORS, USES_STEP, USES_FACTOR } from './analysis.js?v=14';
 import { COLORS, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=14';
-import { defaultSettings, loadSettings, saveSettings, rankOrder, createLatestTask } from './ui-state.js?v=14';
+import { defaultSettings, loadSettings, saveSettings, rankOrder, sortResultRows, createLatestTask } from './ui-state.js?v=15';
 import { csv, resultRows, wav, download, plotImage } from './exports.js?v=14';
 const $ = id => document.getElementById(id);
 const ui = Object.fromEntries(['sample', 'algorithm', 'noise', 'length', 'parameter', 'parameter-label', 'parameter-value', 'parameter-min', 'parameter-max', 'parameter-control', 'noise-value', 'length-value', 'reset', 'status', 'error', 'input-snr', 'output-snr', 'metric-method', 'reduction', 'mse', 'chart-method', 'ranking', 'wave', 'chart', 'playback-state', 'play', 'seek', 'elapsed', 'duration', 'audio'].map(id => [id, $(id)]));
@@ -11,6 +11,8 @@ try {
   storage = window.localStorage;
 } catch {}
 const saved = loadSettings(storage);
+const resultSort = Object.fromEntries(['simulation', 'optimization', 'noise'].map(name =>
+  [name, {column: saved[name].sortColumn, order: saved[name].order}]));
 const settings = {length: saved.noise.length, noise: saved.noise.noise / 100, parameters: {...saved.noise.parameters}};
 let mode = saved.mode, noiseStatus = {text: 'Ready', pending: false}, stfts = null;
 let output = null, algorithm = saved.noise.algorithm, signal = saved.noise.signal, noiseInitialized = false, busy = false, url, currentSamples = null, lastTime = 0;
@@ -27,14 +29,14 @@ function persist() {
       length: Number(ui.length.value),
       parameters: settings.parameters,
       signal,
-      order: $('noise-sort').dataset.order
+      order: resultSort.noise.order, sortColumn: resultSort.noise.column
     },
     simulation: {
       iterations: $('sim-iterations').value,
       experiments: $('sim-experiments').value,
       lengths: readSimLengths(),
       parameters: readSimParameters(),
-      order: $('sim-sort').dataset.order
+      order: resultSort.simulation.order, sortColumn: resultSort.simulation.column
     },
     optimization: {
       algorithm: $('opt-algorithm').value,
@@ -42,7 +44,8 @@ function persist() {
       experiments: $('opt-experiments').value,
       lengths: $('opt-lengths').value,
       steps: $('opt-steps').value,
-      factors: $('opt-factors').value
+      factors: $('opt-factors').value,
+      order: resultSort.optimization.order, sortColumn: resultSort.optimization.column
     }
   });
 }
@@ -197,7 +200,7 @@ ui.reset.addEventListener('click', () => {
   signal = 'filtered';
   selectSignal();
   controls();
-  setOrder('noise-sort', 'default');
+  resetResultOrder('noise');
   resetLegend($('noise-legend'));
   resetLegend($('noise-conv-legend'));
   requestRun();
@@ -224,7 +227,10 @@ function render() {
 }
 function renderNoiseRanking() {
   if (!output)return;
-  ui.ranking.replaceChildren(...ranking(output.results, algorithm, choose, $('noise-sort').dataset.order));
+  const heading = document.createElement('div');
+  heading.className = 'rank-header noise-rank-header';
+  heading.append(sortHeader('noise', 'method', 'Method'), document.createElement('span'), sortHeader('noise', 'mse', 'MSE'));
+  ui.ranking.replaceChildren(heading, ...ranking(output.results, algorithm, choose, resultSort.noise));
 }
 function selectSignal() {
   for (const button of document.querySelectorAll('[data-signal]')) {
@@ -552,7 +558,7 @@ function runAnalysis(name) {
 }
 function ranking(results, selected, onSelect, order, metadata = null) {
   const max = Math.max(1e-20, ...METHODS.filter(m => !results[m].error && Number.isFinite(results[m].mse)).map(m => results[m].mse));
-  return rankOrder(results, order).map(name => {
+  return rankOrder(results, order.order, order.column, metadata).map(name => {
     const r = results[name], button = document.createElement('button');
     button.type = 'button';
     button.className = 'rank-row' + (selected === name?' selected': '');
@@ -624,16 +630,14 @@ function renderSimulationRanking() {
   const s = state.simulation;
   const heading = document.createElement('div');
   heading.className = 'rank-header';
-  for (const label of ['Method', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE']) {
-    const span = document.createElement('span');
-    span.textContent = label;
-    heading.append(span);
+  for (const [key, label] of [['method', 'Method'], ['length', 'Filter Length'], ['step', 'Step Size'], ['factor', 'Forgetting Factor'], ['mse', 'MSE']]) {
+    heading.append(sortHeader('simulation', key, label));
   }
   $('sim-ranking').replaceChildren(heading, ...ranking(s.output.results, s.selected, name => {
     s.selected = name;
     renderSimulationRanking();
     drawAnalysis('simulation');
-  }, $('sim-sort').dataset.order, s.output));
+  }, resultSort.simulation, s.output));
 }
 const optimizationValue = candidate => candidate.step ?? candidate.factor ?? null;
 const optimizationGrid = output => output.steps.length ? output.steps : output.factors;
@@ -643,15 +647,28 @@ function renderOptimizationTable(o) {
   table.className = 'result-table';
   const head = document.createElement('thead'), row = document.createElement('tr');
   const grid = optimizationGrid(o), cols = grid.length ? grid : [null];
-  for (const name of ['Filter Length', ...cols.map(v => v === null?'MSE': String(v))]) {
+  const keyFor = value => value === null ? 'mse' : 'candidate:' + value;
+  const keys = ['length', ...cols.map(keyFor)];
+  if (!keys.includes(resultSort.optimization.column)) resetResultOrder('optimization');
+  for (const [key, label] of [['length', 'Filter Length'], ...cols.map(v => [keyFor(v), v === null ? 'MSE' : String(v)])]) {
     const th = document.createElement('th');
-    th.textContent = name;
+    th.scope = 'col';
+    if (resultSort.optimization.column === key && resultSort.optimization.order !== 'default')
+      th.setAttribute('aria-sort', resultSort.optimization.order === 'asc' ? 'ascending' : 'descending');
+    th.append(sortHeader('optimization', key, label));
     row.append(th);
   }
   head.append(row);
   table.append(head);
   const body = document.createElement('tbody');
-  for (const L of o.lengths) {
+  const sort = resultSort.optimization;
+  const lengths = sortResultRows(o.lengths, sort.order, L => {
+    if (sort.column === 'length') return L;
+    const value = sort.column === 'mse' ? null : Number(sort.column.slice('candidate:'.length));
+    const candidate = o.candidates.find(c => c.length === L && optimizationValue(c) === value);
+    return candidate && !candidate.error ? candidate.mse : null;
+  });
+  for (const L of lengths) {
     const tr = document.createElement('tr'), label = document.createElement('td');
     label.textContent = L;
     tr.append(label);
@@ -751,10 +768,13 @@ for (const name of ['simulation', 'optimization']) {
       refreshOpt();
     }stopAnalysis(name, true);
     if (name === 'simulation') {
-      setOrder('sim-sort', 'default');
+      resetResultOrder('simulation');
       resetLegend($('sim-legend'));
       resetLegend($('sim-conv-legend'));
-    }else resetLegend($('opt-legend'));
+    }else {
+      resetResultOrder('optimization');
+      resetLegend($('opt-legend'));
+    }
     persist();
     runAnalysis(name);
   });
@@ -767,25 +787,39 @@ const observer = new ResizeObserver(() => {
   }else drawAnalysis(mode);
 });
 for (const el of document.querySelectorAll('.workspace'))observer.observe(el);
-function setOrder(id, order) {
-  const button = $(id);
-  button.dataset.order = order;
-  button.textContent = order === 'asc'?'↑': order === 'desc'?'↓': '↕';
-  button.title = order === 'asc'?'Sort MSE High to Low': 'Sort MSE Low to High';
-  button.setAttribute('aria-label', button.title);
+function resetResultOrder(name) {
+  resultSort[name] = {column: name === 'optimization' ? 'length' : 'mse', order: 'default'};
 }
-for (const [id, render] of [['noise-sort', renderNoiseRanking], ['sim-sort', () => {
-  if (state.simulation.output)renderSimulationRanking();
-}]]) {
-  const button = $(id);
-  button.addEventListener('click', () => {
-    setOrder(id, button.dataset.order === 'asc'?'desc': 'asc');
-    render();
+function renderSortedResults(name) {
+  if (name === 'noise') renderNoiseRanking();
+  else if (name === 'simulation' && state.simulation.output) renderSimulationRanking();
+  else if (name === 'optimization' && state.optimization.output) renderOptimizationTable(state.optimization.output);
+}
+function sortHeader(name, column, label) {
+  const button = document.createElement('button');
+  const current = resultSort[name];
+  const active = current.column === column ? current.order : 'default';
+  const next = active === 'asc' ? 'desc' : 'asc';
+  button.type = 'button';
+  button.className = 'sort-column';
+  button.dataset.column = column;
+  button.dataset.order = active;
+  button.textContent = label;
+  button.title = 'Sort ' + label + (next === 'asc' ? ' ascending' : ' descending');
+  button.setAttribute('aria-label', button.title);
+  button.onclick = () => {
+    const focused = document.activeElement === button;
+    resultSort[name] = {column, order: next};
+    renderSortedResults(name);
+    if (focused) $(name + '-panel').querySelector('.sort-column[data-column="' + column + '"]')?.focus();
     persist();
-  });
-  $(id + '-reset').addEventListener('click', () => {
-    setOrder(id, 'default');
-    render();
+  };
+  return button;
+}
+for (const [name, id] of [['noise', 'noise-sort-reset'], ['simulation', 'sim-sort-reset'], ['optimization', 'opt-sort-reset']]) {
+  $(id).addEventListener('click', () => {
+    resetResultOrder(name);
+    renderSortedResults(name);
     persist();
   });
 }
@@ -834,8 +868,6 @@ for (const name of ['iterations', 'experiments'])$('sim-' + name).value = saved.
 for (const name of METHODS) $('sim-length-' + name).value = saved.simulation.lengths[name];
 for (const name of PARAMETER_NAMES)$('sim-' + name).value = saved.simulation.parameters[name];
 for (const name of ['algorithm', 'iterations', 'experiments', 'lengths', 'steps', 'factors'])$('opt-' + name).value = saved.optimization[name];
-setOrder('noise-sort', saved.noise.order);
-setOrder('sim-sort', saved.simulation.order);
 refreshOpt();
 controls();
 selectSignal();
