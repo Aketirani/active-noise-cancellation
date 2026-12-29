@@ -92,24 +92,38 @@ check(nlms(zeros(size(x)),d,L,mu,delta),zeros(size(x)),'NLMS zero reference');
 check(fxlms(x,d,L,mu),zeros(size(x)),'FxLMS omitted path');
 reject(@() nlms(x,d,L,2,delta));
 reject(@() fxnlms(x,d,L,2,S,Sh,z,delta));
-p = parameters(); p.alg = 'NLMS'; p.mu_vec = [0.1 2];
+p = parameters(); p.optimization.alg = 'NLMS'; p.optimization.mu_vec = [0.1 2];
 reject(@() parameters(p));
 
-% Mode-specific defaults, independent overrides, and invalid values.
+% Independent mode and algorithm settings, including legacy migration.
 p = parameters();
-assert(p.simulation.NLMS == 0.5 && p.noise.NLMS == 0.05);
-assert(p.simulation.FxLMS == 0.1 && p.noise.FxLMS == 0.35);
-p.simulation.NLMS = 0.2;
-p.noise.RLS = 0.98;
+assert(p.simulation.filters.NLMS == 0.5 && p.noise.filters.NLMS == 0.05);
+assert(p.simulation.filters.FxLMS == 0.1 && p.noise.filters.FxLMS == 0.35);
+p.simulation.filters.NLMS = 0.2;
+p.simulation.lengths.NLMS = 12;
+p.noise.filters.RLS = 0.98;
+p.noise.L = 16;
+p.noise.intensity = 75;
+p.simulation.T = 12;
+p.simulation.N = 3;
+p.optimization.T = 300;
+p.optimization.N = 5;
 p = parameters(p);
-assert(p.simulation.NLMS == 0.2 && p.noise.NLMS == 0.05);
-assert(p.noise.RLS == 0.98 && p.simulation.RLS == 0.997);
-legacy = parameters(rmfield(p, {'simulation', 'noise', 'beta_vec'}));
-assert(isequal(legacy.beta_vec, [0.99, 0.995, 0.997, 0.998, 0.999]));
-p.beta_vec = [0.997, 1];
-reject(@() parameters(p));
-assert(isequal(legacy.simulation, filterparameters('simulation')));
-assert(isequal(legacy.noise, filterparameters('noise')));
+assert(p.simulation.filters.NLMS == 0.2 && p.noise.filters.NLMS == 0.05);
+assert(p.noise.filters.RLS == 0.98 && p.simulation.filters.RLS == 0.997);
+assert(p.simulation.lengths.NLMS == 12 && p.simulation.lengths.LMS == 10);
+assert(p.noise.L == 16 && p.noise.intensity == 75);
+assert(p.optimization.T == 300 && p.optimization.N == 5 && p.simulation.N == 3);
+old = struct('d', 4, 'p', 0, 'T', 2000, 'N', 200, 'L', 14, ...
+    'L_vec', [10 12 14 16], 'mu_vec', [0.01 0.1], 'alg', 'LMS', 'play', 'none');
+legacy = parameters(old);
+assert(isequal(legacy.optimization.beta_vec, [0.99, 0.995, 0.997, 0.998, 0.999]));
+assert(legacy.simulation.lengths.W == 14 && legacy.noise.L == 14);
+assert(isequal(legacy.simulation.filters, filterparameters('simulation')));
+assert(isequal(legacy.noise.filters, filterparameters('noise')));
+bad = p; bad.optimization.beta_vec = [0.997, 1]; reject(@() parameters(bad));
+bad = p; bad.simulation.lengths.LMS = 13; reject(@() parameters(bad));
+bad = p; bad.optimization.T = 10; reject(@() parameters(bad));
 reject(@() filterparameters('simulation', struct('NLMS', 2)));
 reject(@() filterparameters('noise', struct('RLS', 1)));
 reject(@() filterparameters('simulation', struct('LMS', 0)));
@@ -132,6 +146,15 @@ rng(12, 'twister');
 b = simulation(300, 3, 4, path, c, checkpoint, progress, cfg);
 assert(a.Error(3) ~= b.Error(3));
 check(a.Error([1 2 4:7]), b.Error([1 2 4:7]), 'Independent simulation parameter');
+for k = 1:7
+    lengths = repmat(4, 1, 7);
+    lengths(k) = 2;
+    rng(12, 'twister');
+    alternate = simulation(300, 3, lengths, path, c, checkpoint, progress);
+    assert(a.Error(k) ~= alternate.Error(k));
+    rest = setdiff(1:7, k);
+    check(a.Error(rest), alternate.Error(rest), 'Independent simulation filter length');
+end
 speech = sin((1:1000)'/10);
 noise = 0.1*x(1:1000);
 rng(12, 'twister');

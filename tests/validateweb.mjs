@@ -238,12 +238,13 @@ test('web demo limits length while preserving wider analysis API',()=>{
   for (const invalid of [[2],[17],[24],[32],[],[4.5]]) assert.throws(()=>validateDemoLengths(invalid),/4 to 16/);
   const old=defaultSettings();
   old.noise.length=24;
+  delete old.simulation.lengths;
   old.simulation.length='32';
   old.optimization.lengths='10, 32';
   old.noise.parameters.FxRLS=.990;
   const restored=loadSettings({getItem:()=>JSON.stringify(old)});
   assert.equal(restored.noise.length,10);
-  assert.equal(restored.simulation.length,'10');
+  assert.ok(METHODS.every(name => restored.simulation.lengths[name] === 10));
   assert.equal(restored.optimization.lengths,'10, 12, 14, 16');
   assert.equal(restored.noise.parameters.FxRLS,DEFAULTS.FxRLS);
   assert.equal(noiseParameterRange('FxRLS').min,.997);
@@ -281,4 +282,35 @@ test('tuned noise defaults improve median residual MSE on both speech samples',(
     const ordered=ratios[name].sort((a,b)=>a-b);
     assert.ok((ordered[2]+ordered[3])/2 < 1,name+' median MSE should improve');
   }
+});
+
+test('simulation filter lengths affect only their own algorithm and exports', () => {
+  const base = {iterations:300,experiments:3};
+  const reference = simulation(bpir,base);
+  for (const name of METHODS) {
+    const result = simulation(bpir,{...base,lengths:{[name]:14}});
+    assert.equal(result.lengths[name],14);
+    for (const method of METHODS) {
+      if (method === name) assert.notEqual(result.results[method].mse,reference.results[method].mse);
+      else assert.equal(result.results[method].mse,reference.results[method].mse);
+    }
+    assert.equal(resultRows('simulation',result).find(row=>row[0]===name)[3],14);
+  }
+  assert.throws(()=>simulation(bpir,{...base,lengths:{LMS:0}}),/filter taps/);
+});
+
+test('three mode settings and individual simulation lengths persist independently', () => {
+  const saved = defaultSettings();
+  saved.simulation.lengths.NLMS=14;
+  saved.simulation.iterations='1000';
+  saved.simulation.experiments='3';
+  saved.optimization.iterations='3000';
+  saved.optimization.experiments='5';
+  saved.noise.length=16;
+  const loaded=loadSettings({getItem:()=>JSON.stringify(saved)});
+  assert.deepEqual(loaded,saved);
+  assert.equal(loaded.simulation.lengths.LMS,10);
+  delete saved.simulation.lengths;
+  saved.simulation.length='12';
+  assert.ok(METHODS.every(name=>loadSettings({getItem:()=>JSON.stringify(saved)}).simulation.lengths[name]===12));
 });

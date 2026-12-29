@@ -112,34 +112,43 @@ classdef gui < matlab.apps.AppBase
                 'Padding', [0 0 0 0], 'RowSpacing', 4, 'BackgroundColor', [1 1 1]);
 
             rows = {
-                'Audio Recording', '', '';
-                'd', 'Recording Duration (s)', 'Length of recording.';
-                'p', 'Play Recording', 'Play audio after recording.';
-                'Simulation & Noise Reduction', '', '';
-                'T', 'Iterations', 'Samples per simulation or optimization experiment.';
-                'N', 'Experiments', 'Number of repeated experiments.';
-                'L', 'Filter Length', 'Number of filter coefficients.';
-                'Simulation Filter Parameters', '', '';
-                'simulation_LMS', 'LMS Step Size', 'Adaptation rate.';
-                'simulation_NLMS', 'NLMS Step Size', 'Adaptation rate.';
-                'simulation_RLS', 'RLS Forgetting Factor', 'Exponential weighting.';
-                'simulation_FxLMS', 'FxLMS Step Size', 'Adaptation rate.';
-                'simulation_FxNLMS', 'FxNLMS Step Size', 'Adaptation rate.';
-                'simulation_FxRLS', 'FxRLS Forgetting Factor', 'Exponential weighting.';
-                'Noise Reduction Filter Parameters', '', '';
-                'noise_LMS', 'LMS Step Size', 'Adaptation rate.';
-                'noise_NLMS', 'NLMS Step Size', 'Adaptation rate.';
-                'noise_RLS', 'RLS Forgetting Factor', 'Exponential weighting.';
-                'noise_FxLMS', 'FxLMS Step Size', 'Adaptation rate.';
-                'noise_FxNLMS', 'FxNLMS Step Size', 'Adaptation rate.';
-                'noise_FxRLS', 'FxRLS Forgetting Factor', 'Exponential weighting.';
-                'Parameter Optimization', '', '';
-                'alg', 'Algorithm', 'Algorithm to optimize.';
-                'L_vec', 'Filter Lengths', 'Candidates (comma separated).';
-                'mu_vec', 'Step Sizes', 'Candidates for LMS/NLMS variants.';
-                'beta_vec', 'Forgetting Factors', 'Candidates for RLS variants.';
-                'Audio Playback', '', '';
-                'play', 'Playback Signal', 'Signal to play after noise reduction.'
+                'Simulate Filters', '', '';
+                'simulation__T', 'Iterations', 'Samples per experiment.';
+                'simulation__N', 'Experiments', 'Number of repeated experiments.';
+                'simulation__lengths__W', 'Wiener Filter Length', 'Number of filter coefficients.';
+                'simulation__lengths__LMS', 'LMS Filter Length', 'Number of filter coefficients.';
+                'simulation__filters__LMS', 'LMS Step Size', 'Adaptation rate.';
+                'simulation__lengths__NLMS', 'NLMS Filter Length', 'Number of filter coefficients.';
+                'simulation__filters__NLMS', 'NLMS Step Size', 'Adaptation rate.';
+                'simulation__lengths__RLS', 'RLS Filter Length', 'Number of filter coefficients.';
+                'simulation__filters__RLS', 'RLS Forgetting Factor', 'Exponential weighting.';
+                'simulation__lengths__FxLMS', 'FxLMS Filter Length', 'Number of filter coefficients.';
+                'simulation__filters__FxLMS', 'FxLMS Step Size', 'Adaptation rate.';
+                'simulation__lengths__FxNLMS', 'FxNLMS Filter Length', 'Number of filter coefficients.';
+                'simulation__filters__FxNLMS', 'FxNLMS Step Size', 'Adaptation rate.';
+                'simulation__lengths__FxRLS', 'FxRLS Filter Length', 'Number of filter coefficients.';
+                'simulation__filters__FxRLS', 'FxRLS Forgetting Factor', 'Exponential weighting.';
+                'Optimize Parameters', '', '';
+                'optimization__alg', 'Algorithm', 'Algorithm to optimize.';
+                'optimization__T', 'Iterations', 'Samples per experiment.';
+                'optimization__N', 'Experiments', 'Number of repeated experiments.';
+                'optimization__L_vec', 'Filter Lengths', 'Candidates (comma separated).';
+                'optimization__mu_vec', 'Step Sizes', 'Candidates for LMS/NLMS variants.';
+                'optimization__beta_vec', 'Forgetting Factors', 'Candidates for RLS variants.';
+                'Noise Reduction', '', '';
+                'noise__sample', 'Speech Sample', 'Used unless recording in this run.';
+                'noise__intensity', 'Noise Intensity (%)', 'Reference noise level.';
+                'noise__L', 'Filter Length', 'Number of filter coefficients.';
+                'noise__filters__LMS', 'LMS Step Size', 'Adaptation rate.';
+                'noise__filters__NLMS', 'NLMS Step Size', 'Adaptation rate.';
+                'noise__filters__RLS', 'RLS Forgetting Factor', 'Exponential weighting.';
+                'noise__filters__FxLMS', 'FxLMS Step Size', 'Adaptation rate.';
+                'noise__filters__FxNLMS', 'FxNLMS Step Size', 'Adaptation rate.';
+                'noise__filters__FxRLS', 'FxRLS Forgetting Factor', 'Exponential weighting.';
+                'noise__play', 'Playback Signal', 'Signal to play after noise reduction.';
+                'Record Audio', '', '';
+                'recording__d', 'Recording Duration (s)', 'Length of recording.';
+                'recording__p', 'Play Recording', 'Play audio after recording.';
             };
             heights = repmat({32}, 1, size(rows, 1));
             heights(cellfun('isempty', rows(:, 2))) = {24};
@@ -164,7 +173,12 @@ classdef gui < matlab.apps.AppBase
                     'Interpreter', 'html', 'FontSize', 12, 'WordWrap', 'off', 'FontColor', app.TextColor);
                 info.Layout.Row = i;
                 info.Layout.Column = 1;
-                switch key
+                parts = strsplit(key, '__');
+                switch parts{end}
+                    case 'sample'
+                        field = uidropdown(form, 'Items', {'Female Voice', 'Male Voice'}, 'ItemsData', {'speech', 'rec'});
+                    case 'intensity'
+                        field = uieditfield(form, 'numeric', 'Limits', [25 150]);
                     case 'p'
                         field = uidropdown(form, 'Items', {'Off', 'On'}, 'ItemsData', [0 1]);
                     case 'alg'
@@ -185,7 +199,7 @@ classdef gui < matlab.apps.AppBase
                 field.ValueChangedFcn = @(~, ~) set(message, 'Text', 'Changes not applied.');
                 fields.(key) = field;
             end
-            fields.alg.ValueChangedFcn = @(~, ~) app.updateOptimizationFields(fields, message);
+            fields.optimization__alg.ValueChangedFcn = @(~, ~) app.updateOptimizationFields(fields, message);
             app.fillParameters(fields, app.Parameters);
 
             buttons = uigridlayout(layout, [1 2], 'ColumnWidth', {'1x', '1x'}, ...
@@ -203,13 +217,9 @@ classdef gui < matlab.apps.AppBase
             names = fieldnames(fields);
             for i = 1:numel(names)
                 name = names{i};
-                parts = strsplit(name, '_');
-                if any(strcmp(parts{1}, {'simulation', 'noise'}))
-                    value = values.(parts{1}).(parts{2});
-                else
-                    value = values.(name);
-                end
-                if any(strcmp(name, {'L_vec', 'mu_vec', 'beta_vec'}))
+                parts = strsplit(name, '__');
+                value = getfield(values, parts{:});
+                if any(strcmp(parts{end}, {'L_vec', 'mu_vec', 'beta_vec'}))
                     value = strrep(erase(mat2str(value), {'[', ']'}), ' ', ', ');
                 end
                 fields.(name).Value = value;
@@ -219,8 +229,8 @@ classdef gui < matlab.apps.AppBase
 
         % enable only the candidate parameters used by the selected algorithm
         function updateOptimizationFields(~, fields, message)
-            fields.mu_vec.Enable = any(strcmpi(fields.alg.Value, {'LMS', 'NLMS', 'FxLMS', 'FxNLMS'}));
-            fields.beta_vec.Enable = any(strcmpi(fields.alg.Value, {'RLS', 'FxRLS'}));
+            fields.optimization__mu_vec.Enable = any(strcmpi(fields.optimization__alg.Value, {'LMS', 'NLMS', 'FxLMS', 'FxNLMS'}));
+            fields.optimization__beta_vec.Enable = any(strcmpi(fields.optimization__alg.Value, {'RLS', 'FxRLS'}));
             if nargin > 2
                 message.Text = 'Changes not applied.';
             end
@@ -235,28 +245,20 @@ classdef gui < matlab.apps.AppBase
         % validate and apply parameters for subsequent runs
         function applyParameters(app, fields, message)
             try
-                values = struct();
+                values = app.Parameters;
                 names = fieldnames(fields);
                 for i = 1:numel(names)
                     name = names{i};
-                    if any(strcmp(name, {'mu_vec', 'beta_vec'})) && strcmp(fields.(name).Enable, 'off')
-                        values.(name) = app.Parameters.(name);
-                        continue
-                    end
+                    parts = strsplit(name, '__');
                     value = fields.(name).Value;
-                    if any(strcmp(name, {'L_vec', 'mu_vec', 'beta_vec'}))
+                    if any(strcmp(parts{end}, {'L_vec', 'mu_vec', 'beta_vec'}))
                         value = strtrim(value);
                         if startsWith(value, '[') && endsWith(value, ']')
                             value = strtrim(value(2:end-1));
                         end
                         value = str2double(regexp(value, '[,\s]+', 'split'));
                     end
-                    parts = strsplit(name, '_');
-                    if any(strcmp(parts{1}, {'simulation', 'noise'}))
-                        values.(parts{1}).(parts{2}) = value;
-                    else
-                        values.(name) = value;
-                    end
+                    values = setfield(values, parts{:}, value);
                 end
                 app.Parameters = parameters(values);
                 message.Text = 'Parameters applied.';
@@ -338,10 +340,10 @@ classdef gui < matlab.apps.AppBase
             if app.Running
                 return
             end
-            if index == 1
+            if index == 4
                 app.refreshAudio();
             end
-            if index ~= 1 || app.AudioAvailable
+            if index ~= 4 || app.AudioAvailable
                 app.ModeSelected(index) = ~app.ModeSelected(index);
             end
             app.updateSelection();
@@ -357,13 +359,13 @@ classdef gui < matlab.apps.AppBase
                 tip = 'Audio device could not be checked. Recording may be unavailable.';
             end
             if app.AudioAvailable
-                app.ModeButtons(1).FontColor = app.AccentColor;
+                app.ModeButtons(4).FontColor = app.AccentColor;
             else
                 tip = 'No audio input device detected. Click Record Audio to check again.';
-                app.ModeButtons(1).FontColor = [0.5 0.5 0.5];
-                app.ModeSelected(1) = false;
+                app.ModeButtons(4).FontColor = [0.5 0.5 0.5];
+                app.ModeSelected(4) = false;
             end
-            app.ModeButtons(1).Tooltip = tip;
+            app.ModeButtons(4).Tooltip = tip;
         end
 
         % run application based on selected modes
@@ -388,7 +390,7 @@ classdef gui < matlab.apps.AppBase
                 app.setRunning(true);
                 app.Config = loadconfig();
                 rng('default');
-                anc(modes(1), modes(2), modes(3), modes(4), ...
+                anc(modes(4), modes(1), modes(2), modes(3), ...
                     @(message) app.reportProgress(message), @() app.checkStop(), app.Parameters, app.Config);
                 app.StopAppButton.Enable = 'off';
                 app.setProgress(app.StageCount);
@@ -592,12 +594,12 @@ classdef gui < matlab.apps.AppBase
             modes = uigridlayout(section, [1 4], 'RowHeight', {'1x'}, ...
                 'ColumnWidth', {'1x', '1x', '1x', '1x'}, 'Padding', [0 0 0 0], ...
                 'BackgroundColor', section.BackgroundColor);
-            labels = {'Record Audio', 'Simulate Filters', 'Optimize Parameters', 'Noise Reduction'};
-            icons = {'record.svg', 'simulation.svg', 'optimization.svg', 'reduction.svg'};
-            tips = {'Record audio from a microphone.', ...
-                'Compare adaptive filter performance on simulated signals.', ...
+            labels = {'Simulate Filters', 'Optimize Parameters', 'Noise Reduction', 'Record Audio'};
+            icons = {'simulation.svg', 'optimization.svg', 'reduction.svg', 'record.svg'};
+            tips = {'Compare adaptive filter performance on simulated signals.', ...
                 'Find optimal filter parameters.', ...
-                'Reduce noise using the default speech or a recording from the same run.'};
+                'Reduce noise using a speech sample or a recording from the same run.', ...
+                'Record audio from a microphone.'};
             for i = 1:numel(labels)
                 app.ModeButtons(i) = uibutton(modes, 'Text', labels{i}, ...
                     'Icon', fullfile(app.IconPath, icons{i}), 'IconAlignment', 'top', ...

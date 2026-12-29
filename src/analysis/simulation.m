@@ -4,7 +4,7 @@ function Te = simulation(T, N, L, Pw, c, checkpoint, progress, settings)
 % Inputs:
 %   T          : [1x1] number of iterations (positive integer)
 %   N          : [1x1] number of experiments (positive integer)
-%   L          : [1x1] filter length (positive integer)
+%   L          : [1x1 or 1x7] filter lengths in algorithm order
 %   Pw         : [Px1] impulse response of the primary path
 %   c          : [struct] containing configuration parameters
 %   checkpoint : [function handle] optional cancellation callback
@@ -30,7 +30,9 @@ else
 end
 validateattributes(T, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
 validateattributes(N, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
-validateattributes(L, {'numeric'}, {'scalar', 'integer', 'positive', 'finite', '<=', T});
+validateattributes(L, {'numeric'}, {'vector', 'real', 'integer', 'positive', 'finite', '<=', T});
+assert(isscalar(L) || numel(L) == 7, 'Provide one filter length or seven algorithm-specific lengths.');
+if isscalar(L), L = repmat(L, 1, 7); end
 validateattributes(Pw, {'numeric'}, {'vector', 'real', 'finite', 'nonempty'});
 Pw = Pw(:);
 assert(isstruct(c), 'config must be a struct.')
@@ -54,16 +56,21 @@ for i = 1:N
     % LMS on white noise used for filtered algorithms
     wn = randn(T,1);      % white noise
     yn = filter(Sw,1,wn); % desired signal
-    [~, ~, Shw] = lms(wn, yn, L, mu_wn, checkpoint);
+    [~, ~, ShLMS] = lms(wn, yn, L(5), mu_wn, checkpoint);
+    ShNLMS = ShLMS;
+    ShRLS = ShLMS;
+    if L(6) ~= L(5), [~, ~, ShNLMS] = lms(wn, yn, L(6), mu_wn, checkpoint); end
+    if L(7) == L(6), ShRLS = ShNLMS;
+    elseif L(7) ~= L(5), [~, ~, ShRLS] = lms(wn, yn, L(7), mu_wn, checkpoint); end
 
     % algorithms
-    [yW, eW] = wiener(xn, d, L);
-    [yLMS, eLMS] = lms(xn, d, L, settings.LMS, checkpoint);
-    [yNLMS, eNLMS] = nlms(xn, d, L, settings.NLMS, delta, checkpoint);
-    [yRLS, eRLS] = rls(xn, d, L, settings.RLS, lambda, checkpoint);
-    [yFxLMS, eFxLMS] = fxlms(xn, d, L, settings.FxLMS, Sw, Shw, [], checkpoint);
-    [yFxNLMS, eFxNLMS] = fxnlms(xn, d, L, settings.FxNLMS, Sw, Shw, [], delta, checkpoint);
-    [yFxRLS, eFxRLS] = fxrls(xn, d, L, settings.FxRLS, lambda, Sw, Shw, [], checkpoint);
+    [yW, eW] = wiener(xn, d, L(1));
+    [yLMS, eLMS] = lms(xn, d, L(2), settings.LMS, checkpoint);
+    [yNLMS, eNLMS] = nlms(xn, d, L(3), settings.NLMS, delta, checkpoint);
+    [yRLS, eRLS] = rls(xn, d, L(4), settings.RLS, lambda, checkpoint);
+    [yFxLMS, eFxLMS] = fxlms(xn, d, L(5), settings.FxLMS, Sw, ShLMS, [], checkpoint);
+    [yFxNLMS, eFxNLMS] = fxnlms(xn, d, L(6), settings.FxNLMS, Sw, ShNLMS, [], delta, checkpoint);
+    [yFxRLS, eFxRLS] = fxrls(xn, d, L(7), settings.FxRLS, lambda, Sw, ShRLS, [], checkpoint);
     errors = errors+[eW,eLMS,eNLMS,eRLS,eFxLMS,eFxNLMS,eFxRLS];
 
     if floor(5*i/N) > floor(5*(i-1)/N)

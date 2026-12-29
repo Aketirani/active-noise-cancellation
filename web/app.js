@@ -1,9 +1,9 @@
-import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, noiseParameterRange, noiseParameterValue, validateDemoLengths, demoMinLength } from './parameters.js?v=12';
-import { FS, METHODS, DEFAULTS } from './filters.js?v=12';
-import { LENGTHS, STEPS, FACTORS, USES_STEP, USES_FACTOR } from './analysis.js?v=12';
-import { COLORS, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=12';
-import { defaultSettings, loadSettings, saveSettings, rankOrder, createLatestTask } from './ui-state.js?v=12';
-import { csv, resultRows, wav, download, plotImage } from './exports.js?v=12';
+import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, noiseParameterRange, noiseParameterValue, validateDemoLengths, demoMinLength } from './parameters.js?v=13';
+import { FS, METHODS, DEFAULTS } from './filters.js?v=13';
+import { LENGTHS, STEPS, FACTORS, USES_STEP, USES_FACTOR } from './analysis.js?v=13';
+import { COLORS, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=13';
+import { defaultSettings, loadSettings, saveSettings, rankOrder, createLatestTask } from './ui-state.js?v=13';
+import { csv, resultRows, wav, download, plotImage } from './exports.js?v=13';
 const $ = id => document.getElementById(id);
 const ui = Object.fromEntries(['sample', 'algorithm', 'noise', 'length', 'parameter', 'parameter-label', 'parameter-value', 'parameter-min', 'parameter-max', 'parameter-control', 'noise-value', 'length-value', 'reset', 'status', 'error', 'input-snr', 'output-snr', 'metric-method', 'reduction', 'mse', 'chart-method', 'ranking', 'wave', 'chart', 'playback-state', 'play', 'seek', 'elapsed', 'duration', 'audio'].map(id => [id, $(id)]));
 let storage;
@@ -15,6 +15,7 @@ const settings = {length: saved.noise.length, noise: saved.noise.noise / 100, pa
 let mode = saved.mode, noiseStatus = {text: 'Ready', pending: false}, stfts = null;
 let output = null, algorithm = saved.noise.algorithm, signal = saved.noise.signal, noiseInitialized = false, busy = false, url, currentSamples = null, lastTime = 0;
 let noiseWorker = null, completedNoiseSettings = null;
+const readSimLengths = () => Object.fromEntries(METHODS.map(name => [name, Number($('sim-length-' + name).value)]));
 const readSimParameters = () => Object.fromEntries(PARAMETER_NAMES.map(name => [name, Number($('sim-' + name).value)]));
 function persist() {
   saveSettings(storage, {
@@ -31,7 +32,7 @@ function persist() {
     simulation: {
       iterations: $('sim-iterations').value,
       experiments: $('sim-experiments').value,
-      length: $('sim-length').value,
+      lengths: readSimLengths(),
       parameters: readSimParameters(),
       order: $('sim-sort').dataset.order
     },
@@ -120,7 +121,7 @@ const latestNoise = createLatestTask(id => {
   setStatus('Computing Filters…', true);
   let worker;
   try {
-    worker = new Worker(new URL('./worker.js?v=12', import.meta.url), {type: 'module'});
+    worker = new Worker(new URL('./worker.js?v=13', import.meta.url), {type: 'module'});
     noiseWorker = worker;
     worker.onmessage = ({data: {id: reply, output: result, error}}) => {
       if (!latestNoise.current(reply) || noiseWorker !== worker)return;
@@ -401,7 +402,7 @@ const prefix = name => name === 'simulation'?'sim': 'opt';
 const elapsedText = start => ((performance.now() - start ) /1000).toFixed(2) + ' s';
 const guides = {
   noise: ['Choose a speech sample and algorithm, then adjust the noise level and filter parameters. Listen to the four signals to hear how each filter removes noise from speech.', ['SNR and Noise Reduction: Higher is better.', 'Residual MSE: Lower is better.', 'Convergence: How the residual error changes over time.']],
-  simulation: ['Choose the number of iterations, experiments, filter taps and algorithm parameters, then select Run Simulation. The browser generates reference noise and compares all seven filters across repeated experiments.', ['Performance: Average squared error at each iteration.', 'Final MSE: Mean error over the last 100 iterations.', 'Convergence: Residual error in the last experiment.']],
+  simulation: ['Choose iterations, experiments and each algorithm’s filter length and adaptation parameter, then select Run Simulation. The browser generates reference noise and compares all seven filters across repeated experiments.', ['Performance: Average squared error at each iteration.', 'Final MSE: Mean error over the last 100 iterations.', 'Convergence: Residual error in the last experiment.']],
   optimization: ['Choose an algorithm and enter candidate filter lengths and step sizes or forgetting factors. Run Optimization to evaluate the grid and identify the combination with the lowest average error.', ['Average MSE: Lower is better.', 'Optimal Parameters: The best tested combination.', 'Wiener: Only filter length is optimized.']]
 };
 function changeMode(name) {
@@ -412,7 +413,7 @@ function changeMode(name) {
     button.classList.toggle('active', active);
     button.setAttribute('aria-pressed', String(active));
   }
-  for (const panel of ['noise', 'simulation', 'optimization'])$(panel + '-panel').hidden = panel !== name;
+  for (const panel of ['simulation', 'optimization', 'noise'])$(panel + '-panel').hidden = panel !== name;
   $('guide-text').textContent = guides[name][0];
   $('guide-metrics').replaceChildren(...guides[name][1].map(text => {
     const p = document.createElement('p'), strong = document.createElement('strong'), at = text.indexOf(':');
@@ -474,7 +475,7 @@ const parseList = value => {
 };
 function readAnalysisSettings(name) {
   const p = prefix(name), iterations = Number($(p + '-iterations').value), experiments = Number($(p + '-experiments').value);
-  if (name === 'simulation')return {iterations, experiments, length: Number($('sim-length').value), parameters: readSimParameters()};
+  if (name === 'simulation')return {iterations, experiments, lengths: readSimLengths(), parameters: readSimParameters()};
   return {
     iterations,
     experiments,
@@ -492,7 +493,7 @@ function runAnalysis(name) {
   const settings = readAnalysisSettings(name);
   try {
     if (name === 'simulation') {
-      validateDemoLengths([settings.length], name);
+      validateDemoLengths(Object.values(settings.lengths), name);
       filterParameters(SIM_DEFAULTS, settings.parameters);
     } else validateDemoLengths(settings.lengths, name, settings.algorithm);
   } catch (error) {
@@ -506,7 +507,7 @@ function runAnalysis(name) {
   renderAnalysis(name);
   let localWorker;
   try {
-    localWorker = new Worker(new URL('./worker.js?v=12', import.meta.url), {type: 'module'});
+    localWorker = new Worker(new URL('./worker.js?v=13', import.meta.url), {type: 'module'});
   }
   catch (error) {
     showAnalysisError(name, error.message);
@@ -717,7 +718,7 @@ for (const name of ['simulation', 'optimization']) {
     $(p + '-iterations').value = 2000;
     $(p + '-experiments').value = 200;
     if (name === 'simulation') {
-      $('sim-length').value = 10;
+      for (const method of METHODS) $('sim-length-' + method).value = 10;
       for (const name of PARAMETER_NAMES)$('sim-' + name).value = SIM_DEFAULTS[name];
     }
     else{
@@ -777,7 +778,7 @@ function updateExports(name) {
     document.querySelector('[data-plot=wave]').disabled = !currentSamples;
   }
 }
-for (const name of ['noise', 'simulation', 'optimization']) {
+for (const name of ['simulation', 'optimization', 'noise']) {
   const p = name === 'noise'?'noise': prefix(name);
   $(p + '-csv').addEventListener('click', () => {
     const result = name === 'noise'?output: state[name].output;
@@ -807,7 +808,8 @@ ui.noise.value = saved.noise.noise;
 ui.length.value = saved.noise.length;
 ui['noise-value'].textContent = ui.noise.value + '%';
 ui['length-value'].textContent = ui.length.value;
-for (const name of ['iterations', 'experiments', 'length'])$('sim-' + name).value = saved.simulation[name];
+for (const name of ['iterations', 'experiments'])$('sim-' + name).value = saved.simulation[name];
+for (const name of METHODS) $('sim-length-' + name).value = saved.simulation.lengths[name];
 for (const name of PARAMETER_NAMES)$('sim-' + name).value = saved.simulation.parameters[name];
 for (const name of ['algorithm', 'iterations', 'experiments', 'lengths', 'steps', 'factors'])$('opt-' + name).value = saved.optimization[name];
 setOrder('noise-sort', saved.noise.order);
