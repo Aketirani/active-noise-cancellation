@@ -1,5 +1,5 @@
-import { SIM_DEFAULTS, NOISE_DEFAULTS, validParameter, noiseParameterValue, validDemoLength, MAX_EXPERIMENTS, GENERAL, SIMULATION, OPTIMIZATION, NOISE, SIM_LENGTHS, NOISE_LENGTHS, OPT_GRIDS } from './parameters.js?v=18';
-import { METHODS } from './filters.js?v=18';
+import { SIM_DEFAULTS, NOISE_DEFAULTS, validParameter, noiseParameterValue, validDemoLength, MAX_EXPERIMENTS, GENERAL, SIMULATION, OPTIMIZATION, NOISE, SIM_LENGTHS, NOISE_LENGTHS, OPT_GRIDS } from './parameters.js?v=19';
+import { METHODS } from './filters.js?v=19';
 
 export const STORAGE_KEY = 'anc-lab-settings-v1';
 export const defaultSettings = () => ({

@@ -1,6 +1,6 @@
-import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=18';
+import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=19';
 
-import { SIM_DEFAULTS, filterParameters, validParameter, MAX_EXPERIMENTS, GENERAL, SIMULATION, OPTIMIZATION, SIM_LENGTHS, OPT_GRIDS } from './parameters.js?v=18';
+import { SIM_DEFAULTS, filterParameters, validParameter, MAX_EXPERIMENTS, GENERAL, SIMULATION, OPTIMIZATION, SIM_LENGTHS, OPT_GRIDS } from './parameters.js?v=19';
 export { SIM_DEFAULTS };
 export const LENGTHS = OPT_GRIDS[OPTIMIZATION.algorithm].lengths, STEPS = OPT_GRIDS.LMS.steps;
 export const FACTORS = OPT_GRIDS.RLS.factors;

@@ -32,7 +32,15 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror',error=>errors.push(error.message));
-    const status = text => page.waitForFunction(text=>document.getElementById('status').textContent===text,text,{timeout:45000});
+    const status = async text => {
+      try {
+        await page.waitForFunction(text=>document.getElementById('status').textContent===text,text,{timeout:45000});
+      } catch (error) {
+        const actual = await page.locator('#status').innerText();
+        const messages = await page.locator('.error:not([hidden])').allTextContents();
+        throw new Error('Expected '+text+'; actual '+actual+'; UI errors: '+messages.join('; ')+'; page errors: '+errors.join('; '), {cause:error});
+      }
+    };
     const ready = () => status('Experiment Ready');
     const download = async locator => {
       const [file] = await Promise.all([page.waitForEvent('download'),locator.click()]);
@@ -51,6 +59,7 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     await page.goto('http://127.0.0.1:'+server.address().port+'/web/');
     assert.deepEqual(await page.locator('[data-mode]').evaluateAll(nodes=>nodes.map(el=>el.dataset.mode)),['simulation','optimization','noise']);
     await ready();
+    assert.deepEqual(await page.locator('.sim-tail-label').allTextContents(), ['Final 100 Iterations', 'Final 100 Iterations']);
     assert.equal(await page.locator('#sim-best').innerText(),'FxNLMS');
     assert.match(await page.locator('#sim-ranking .selected').innerText(),/Wiener/);
     await page.locator('#sim-ranking [data-column=mse]').click();
@@ -177,6 +186,8 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     assert.equal(await page.locator('#noise-retry').isVisible(),true);
     await page.locator('#noise-retry').click();
     await ready();
+    assert.equal(await page.locator('#sample-rate').innerText(),'8,000 Hz');
+    assert.equal(await page.locator('#sample-duration').innerText(),'4.00 s');
     await page.locator('#ranking [data-column=method]').click();
     assert.equal(await page.locator('#ranking .rank-name').first().innerText(),'FxLMS');
     await page.locator('#ranking [data-column=mse]').click();

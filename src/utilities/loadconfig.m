@@ -18,14 +18,16 @@ for raw = lines'
     name = entry{1};
     value = strtrim(entry{2});
     assert(~isfield(config.(section), name), 'Duplicate configuration key: %s', name);
-    numbers = str2double(strsplit(value, ',', 'CollapseDelimiters', false));
-    if all(isfinite(numbers))
-        value = numbers;
-    elseif contains(value, ',')
-        error('Invalid numeric list: %s', line);
-    elseif (startsWith(value, "'") && endsWith(value, "'")) || ...
+    if (startsWith(value, "'") && endsWith(value, "'")) || ...
             (startsWith(value, '"') && endsWith(value, '"'))
         value = value(2:end-1);
+    else
+        numbers = str2double(strsplit(value, ',', 'CollapseDelimiters', false));
+        if all(isfinite(numbers)) && isreal(numbers)
+            value = numbers;
+        elseif contains(value, ',') || startsWith(value, "'") || startsWith(value, '"')
+            error('Invalid configuration value: %s', line);
+        end
     end
     config.(section).(name) = value;
 end

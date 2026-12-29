@@ -1,5 +1,5 @@
-import { NOISE } from './parameters.js';
-import { FS, METHODS } from './filters.js?v=18';
+import { NOISE } from './parameters.js?v=19';
+import { FS, METHODS } from './filters.js?v=19';
 export const COLORS = ['#536579', '#cf6d39', '#7b9b45', '#996cc5', '#407bc1', '#07998b', '#c34f79'];
 const color = name => COLORS[Math.max(0, METHODS.indexOf(name))];
 export function surface(el) {
@@ -296,7 +296,7 @@ export function spectrogram(samples) {
       peak = Math.max(peak, v);
     }
   }
-  return {values, frames, bins, peak};
+  return {values, frames, bins, peak, duration: samples.length / FS};
 }
 const palette = [[19, 25, 66], [42, 57, 132], [33, 114, 169], [30, 164, 154], [111, 194, 111], [240, 218, 87]];
 function heatColor(t) {
@@ -391,10 +391,10 @@ export function heatmap(el, stft, peak) {
   ctx.fillStyle = '#718096';
   ctx.font = '10px system-ui';
   ctx.textAlign = 'right';
-  ctx.fillText('4 kHz', 30, 13);
+  ctx.fillText(+(FS / 2000).toFixed(2) + ' kHz', 30, 13);
   ctx.fillText('0', 30, h - 22);
   ctx.textAlign = 'left';
   ctx.fillText('0 s', 34, h - 5);
   ctx.textAlign = 'right';
-  ctx.fillText('4 s', w - 10, h - 5);
+  ctx.fillText(+(stft.duration).toFixed(2) + ' s', w - 10, h - 5);
 }
