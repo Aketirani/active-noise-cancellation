@@ -1,7 +1,7 @@
 import { PATHS } from './config.js';
-import { validateDemoLengths } from './parameters.js?v=17';
-import { experiment, readMat } from './filters.js?v=17';
-import { simulation, optimization } from './analysis.js?v=17';
+import { validateDemoLengths } from './parameters.js?v=18';
+import { experiment, readMat } from './filters.js?v=18';
+import { simulation, optimization } from './analysis.js?v=18';
 const data = {};
 async function load(name) {
   if (!data[name]) {

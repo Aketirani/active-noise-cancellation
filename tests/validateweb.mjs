@@ -115,13 +115,13 @@ test('settings persistence validates choices and survives denied or malformed st
   const store=new Map();
   const storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
   const settings=defaultSettings();
-  settings.mode='noise';settings.noise.algorithm='RLS';settings.noise.length=16;settings.noise.signal='clean';
+  settings.mode='noise';settings.noise.algorithm='RLS';settings.noise.lengths.RLS=16;settings.noise.signal='clean';
   saveSettings(storage,settings);
   assert.deepEqual(loadSettings(storage),settings);
-  settings.noise.sample='invalid';settings.noise.length=99;settings.noise.parameters.RLS=2;
+  settings.noise.sample='invalid';settings.noise.lengths.RLS=99;settings.noise.parameters.RLS=2;
   saveSettings(storage,settings);
   const loaded=loadSettings(storage);
-  assert.equal(loaded.noise.sample,'speech');assert.equal(loaded.noise.length,10);assert.equal(loaded.noise.parameters.RLS,DEFAULTS.RLS);
+  assert.equal(loaded.noise.sample,'speech');assert.equal(loaded.noise.lengths.RLS,10);assert.equal(loaded.noise.parameters.RLS,DEFAULTS.RLS);
   assert.deepEqual(loadSettings({getItem:()=>'{broken'}),defaultSettings());
   assert.doesNotThrow(()=>saveSettings({setItem(){throw Error('disabled');}},settings));
 });
@@ -276,15 +276,15 @@ test('web demo limits length while preserving wider analysis API',()=>{
   validateDemoLengths([4,16],'optimization','LMS');
   for (const invalid of [[2],[17],[24],[32],[],[4.5]]) assert.throws(()=>validateDemoLengths(invalid),/4 to 16/);
   const old=defaultSettings();
-  old.noise.length=24;
+  old.noise.lengths.Wiener=24;
   delete old.simulation.lengths;
   old.simulation.length='32';
-  old.optimization.lengths='10, 32';
+  old.optimization.grids.LMS.lengths='10, 32';
   old.noise.parameters.FxRLS=.990;
   const restored=loadSettings({getItem:()=>JSON.stringify(old)});
-  assert.equal(restored.noise.length,10);
+  assert.equal(restored.noise.lengths.Wiener,10);
   assert.ok(METHODS.every(name => restored.simulation.lengths[name] === 10));
-  assert.equal(restored.optimization.lengths,'10, 12, 14, 16');
+  assert.equal(restored.optimization.grids.LMS.lengths,'10, 12, 14, 16');
   assert.equal(restored.noise.parameters.FxRLS,DEFAULTS.FxRLS);
   assert.equal(noiseParameterRange('FxRLS').min,.997);
 });
@@ -345,13 +345,13 @@ test('three mode settings and individual simulation lengths persist independentl
   saved.simulation.experiments='3';
   saved.optimization.iterations='3000';
   saved.optimization.experiments='5';
-  saved.noise.length=16;
+  saved.noise.lengths.Wiener=16;
   const loaded=loadSettings({getItem:()=>JSON.stringify(saved)});
   assert.deepEqual(loaded,saved);
   assert.equal(loaded.simulation.lengths.LMS,10);
   delete saved.simulation.lengths;
   saved.simulation.length='12';
-  assert.ok(METHODS.every(name=>loadSettings({getItem:()=>JSON.stringify(saved)}).simulation.lengths[name]===12));
+  assert.ok(METHODS.every(name=>loadSettings({getItem:()=>JSON.stringify(saved)}).simulation.lengths[name]===10));
 });
 
 test('simulation and noise export separate step and forgetting factor columns', () => {

@@ -15,7 +15,10 @@ function [yhat, se, w, xn] = lms(x, y, L, mu, checkpoint)
 %   xn   : [Lx1] delayed input signal
 
 % validate inputs
-[x, y] = validatesignals(x, y, L);
+assert(isvector(x) && isvector(y) && numel(x) == numel(y) && ...
+    isscalar(L) && L >= 1 && L == fix(L) && L <= numel(y), ...
+    'Signals must be equal-length vectors with at least L samples.');
+x = double(x(:)); y = double(y(:));
 validateattributes(mu, {'numeric'}, {'scalar', 'real', 'finite', 'positive'});
 
 % initialize variables

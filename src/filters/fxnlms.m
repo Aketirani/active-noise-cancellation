@@ -1,4 +1,4 @@
-function [yhat, se] = fxnlms(x, y, L, mu, Sw, Shw, Shx, delta, checkpoint)
+function [yhat, se] = fxnlms(x, y, L, mu, Sw, Shw, delta, checkpoint)
 % Performs the Filtered-X Normalized Least Mean Squares (FxNLMS) algorithm
 %
 % Inputs:
@@ -6,10 +6,9 @@ function [yhat, se] = fxnlms(x, y, L, mu, Sw, Shw, Shx, delta, checkpoint)
 %   y          : [Nx1] desired signal d(n)
 %   L          : [1x1] filter length (positive integer)
 %   mu         : [1x1] step size (0 < mu < 2)
-%   Sw         : [Px1] secondary path coefficients (optional, default=zeros(L,1))
-%   Shw        : [Lx1] estimated secondary path coefficients (optional, default=zeros(L,1))
-%   Shx        : [Lx1] estimated secondary path input state (optional, default=zeros(L,1))
-%   delta      : [1x1] positive stability value (optional, default=0.01)
+%   Sw         : [Px1] secondary path coefficients
+%   Shw        : [Lx1] estimated secondary path coefficients
+%   delta      : [1x1] positive stability value
 %   checkpoint : [function handle] optional cancellation callback
 %
 % Outputs:
@@ -17,25 +16,17 @@ function [yhat, se] = fxnlms(x, y, L, mu, Sw, Shw, Shx, delta, checkpoint)
 %   se   : [Nx1] squared error e(n)^2
 
 % validate inputs
-[x, y] = validatesignals(x, y, L);
+assert(isvector(x) && isvector(y) && numel(x) == numel(y) && ...
+    isscalar(L) && L >= 1 && L == fix(L) && L <= numel(y), ...
+    'Signals must be equal-length vectors with at least L samples.');
+x = double(x(:)); y = double(y(:));
 validateattributes(mu, {'numeric'}, {'scalar', 'real', 'finite', 'positive', '<', 2});
 
-% set default values for optional inputs
-if nargin<5 || isempty(Sw)
-    Sw = zeros(L, 1);
-end
-if nargin<6 || isempty(Shw)
-    Shw = zeros(L, 1);
-end
-if nargin<7 || isempty(Shx)
-    Shx = zeros(L, 1);
-end
-if nargin<8 || isempty(delta)
-    delta = 0.01;
-end
+% The secondary path and its estimate must be explicit.
+Sw = double(Sw(:)); Shw = double(Shw(:));
+assert(~isempty(Sw) && numel(Shw) == L, 'Invalid secondary path dimensions.');
+Shx = zeros(L,1); % estimated path input delay line
 validateattributes(delta, {'numeric'}, {'scalar', 'real', 'finite', 'positive'});
-
-[Sw, Shw, Shx] = validatepath(Sw, Shw, Shx, L);
 
 % initialize variables
 Sy = zeros(size(y));  % secondary path output y'(n)
@@ -47,7 +38,7 @@ Shy = zeros(L,1);     % filtered reference delay line
 
 % perform algorithm
 for n = 1:length(y)
-    if nargin >= 9 && mod(n, 1024) == 0
+    if nargin >= 8 && mod(n, 1024) == 0
         checkpoint();
     end
     Wx = [x(n); Wx(1:L-1)];        % update controller input vector

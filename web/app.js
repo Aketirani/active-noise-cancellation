@@ -1,9 +1,9 @@
-import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, noiseParameterRange, noiseParameterValue, validateDemoLengths, demoMinLength, GENERAL, SIMULATION, OPTIMIZATION, NOISE, MAX_DEMO_LENGTH } from './parameters.js?v=17';
-import { FS, METHODS, DEFAULTS } from './filters.js?v=17';
-import { USES_STEP, USES_FACTOR } from './analysis.js?v=17';
-import { COLORS, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=17';
-import { defaultSettings, loadSettings, saveSettings, rankOrder, sortResultRows, createLatestTask } from './ui-state.js?v=17';
-import { csv, resultRows, wav, download, plotImage } from './exports.js?v=17';
+import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, noiseParameterRange, noiseParameterValue, validateDemoLengths, demoMinLength, GENERAL, SIMULATION, OPTIMIZATION, NOISE, MAX_DEMO_LENGTH } from './parameters.js?v=18';
+import { FS, METHODS, DEFAULTS } from './filters.js?v=18';
+import { USES_STEP, USES_FACTOR } from './analysis.js?v=18';
+import { COLORS, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=18';
+import { defaultSettings, loadSettings, saveSettings, rankOrder, sortResultRows, createLatestTask, parseList } from './ui-state.js?v=18';
+import { csv, resultRows, wav, download, plotImage } from './exports.js?v=18';
 const $ = id => document.getElementById(id);
 const ui = Object.fromEntries(['sample', 'algorithm', 'noise', 'length', 'parameter', 'parameter-label', 'parameter-value', 'parameter-min', 'parameter-max', 'parameter-control', 'noise-value', 'length-value', 'reset', 'status', 'error', 'input-snr', 'output-snr', 'metric-method', 'reduction', 'mse', 'chart-method', 'ranking', 'wave', 'chart', 'playback-state', 'play', 'seek', 'elapsed', 'duration', 'audio'].map(id => [id, $(id)]));
 let storage;
@@ -29,7 +29,6 @@ function persist() {
       sample: ui.sample.value,
       algorithm,
       noise: Number(ui.noise.value),
-      length: Number(ui.length.value),
       lengths: settings.lengths,
       parameters: settings.parameters,
       signal,
@@ -47,9 +46,6 @@ function persist() {
       grids: optGrids,
       iterations: $('opt-iterations').value,
       experiments: $('opt-experiments').value,
-      lengths: $('opt-lengths').value,
-      steps: $('opt-steps').value,
-      factors: $('opt-factors').value,
       order: resultSort.optimization.order, sortColumn: resultSort.optimization.column
     }
   });
@@ -130,7 +126,7 @@ const latestNoise = createLatestTask(id => {
   setStatus('Computing Filters…', true);
   let worker;
   try {
-    worker = new Worker(new URL('./worker.js?v=17', import.meta.url), {type: 'module'});
+    worker = new Worker(new URL('./worker.js?v=18', import.meta.url), {type: 'module'});
     noiseWorker = worker;
     worker.onmessage = ({data: {id: reply, output: result, error}}) => {
       if (!latestNoise.current(reply) || noiseWorker !== worker)return;
@@ -480,11 +476,6 @@ function stopAnalysis(name, reset = false) {
     renderAnalysis(name);
   }
 }
-const parseList = value => {
-  const values = value.trim().replace(/^\[|\]$/g, '').trim().split(/[,\s]+/);
-  if (values.some(v => !v))return [];
-  return values.map(Number);
-};
 function readAnalysisSettings(name) {
   const p = prefix(name), iterations = Number($(p + '-iterations').value), experiments = Number($(p + '-experiments').value);
   if (name === 'simulation')return {iterations, experiments, lengths: readSimLengths(), parameters: readSimParameters()};
@@ -526,7 +517,7 @@ function runAnalysis(name) {
   renderAnalysis(name);
   let localWorker;
   try {
-    localWorker = new Worker(new URL('./worker.js?v=17', import.meta.url), {type: 'module'});
+    localWorker = new Worker(new URL('./worker.js?v=18', import.meta.url), {type: 'module'});
   }
   catch (error) {
     showAnalysisError(name, error.message);
@@ -912,7 +903,8 @@ ui['length-value'].textContent = ui.length.value;
 for (const name of ['iterations', 'experiments'])$('sim-' + name).value = saved.simulation[name];
 for (const name of METHODS) $('sim-length-' + name).value = saved.simulation.lengths[name];
 for (const name of PARAMETER_NAMES)$('sim-' + name).value = saved.simulation.parameters[name];
-for (const name of ['algorithm', 'iterations', 'experiments', 'lengths', 'steps', 'factors'])$('opt-' + name).value = saved.optimization[name];
+for (const name of ['algorithm', 'iterations', 'experiments'])$('opt-' + name).value = saved.optimization[name];
+loadOpt(optSelected);
 refreshOpt();
 controls();
 selectSignal();
