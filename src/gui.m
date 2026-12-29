@@ -277,7 +277,7 @@ classdef gui < matlab.apps.AppBase
                 if strcmp(parts{end}, 'T')
                     limits = [100 10000]; integral = true;
                 elseif strcmp(parts{end}, 'N')
-                    limits = [1 200]; integral = true;
+                    limits = [1 1000]; integral = true;
                 elseif numel(parts) == 3 && strcmp(parts{2}, 'lengths')
                     limits = [10 16]; integral = true;
                 elseif strcmp(key, 'noise__L')

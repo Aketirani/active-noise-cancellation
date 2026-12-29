@@ -100,7 +100,7 @@ if interfaceLimits
     for mode = {'simulation', 'optimization'}
         v = p.(mode{1});
         assert(v.T >= 100 && v.T <= 10000, 'Iterations must be 100–10000.');
-        assert(v.N <= 200, 'Experiments must be 1–200.');
+        assert(v.N <= 1000, 'Experiments must be 1–1000.');
     end
     for name = methods
         L = s.lengths.(name{1});

@@ -1,6 +1,6 @@
-import { SIM_DEFAULTS, validParameter, noiseParameterValue, validDemoLength } from './parameters.js?v=14';
+import { SIM_DEFAULTS, validParameter, noiseParameterValue, validDemoLength, MAX_EXPERIMENTS } from './parameters.js?v=16';
 import { METHODS, DEFAULTS } from './filters.js?v=14';
-import { LENGTHS, STEPS, FACTORS } from './analysis.js?v=14';
+import { LENGTHS, STEPS, FACTORS } from './analysis.js?v=16';
 
 export const STORAGE_KEY = 'anc-lab-settings-v1';
 export const defaultSettings = () => ({
@@ -73,7 +73,7 @@ export function loadSettings(storage) {
       const current = defaults[mode];
       const count = Number(current.iterations), runs = Number(current.experiments);
       if (!Number.isInteger(count) || count < 100 || count > 10000) current.iterations = '2000';
-      if (!Number.isInteger(runs) || runs < 1 || runs > 200) current.experiments = '200';
+      if (!Number.isInteger(runs) || runs < 1 || runs > MAX_EXPERIMENTS) current.experiments = '200';
     }
     const parse = text => text.trim().replace(/^\[|\]$/g, '').trim().split(/[,\s]+/).map(Number);
     const lengths = parse(defaults.optimization.lengths);

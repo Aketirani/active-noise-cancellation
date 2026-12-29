@@ -82,6 +82,16 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     assert.equal(await page.locator('#sim-length-Wiener').getAttribute('min'),'10');
     assert.equal(await page.locator('#sim-length-Wiener').getAttribute('max'),'16');
     assert.equal(await page.locator('#sim-NLMS').inputValue(),'0.5');
+    for (const [id, initial, next] of [['LMS','0.05',0.06],['NLMS','0.5',0.51],['FxLMS','0.1',0.11],
+      ['FxNLMS','0.3',0.31],['RLS','0.997',0.998],['FxRLS','0.997',0.998]]) {
+      const field = page.locator('#sim-' + id);
+      await field.press('ArrowUp');
+      assert.ok(Math.abs(Number(await field.inputValue()) - next) < 1e-10);
+      await field.fill(initial);
+    }
+    await page.locator('#sim-experiments').press('ArrowUp');
+    assert.equal(await page.locator('#sim-experiments').inputValue(),'201');
+    assert.equal(await page.locator('#sim-experiments').getAttribute('max'),'1000');
     await page.locator('#sim-experiments').fill('3');
     await page.locator('#sim-NLMS').fill('0.2');
     await page.locator('#sim-length-NLMS').fill('14');
@@ -112,6 +122,10 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     await page.locator('[data-mode=optimization]').click();
     await ready();
     assert.equal(await page.locator('#opt-best-length').innerText(),'14');
+    await page.locator('#opt-experiments').press('ArrowUp');
+    assert.equal(await page.locator('#opt-experiments').inputValue(),'201');
+    assert.equal(await page.locator('#opt-experiments').getAttribute('max'),'1000');
+    await page.locator('#opt-experiments').fill('200');
     const bestText = await page.locator('#opt-table .best-cell').innerText();
     await page.locator('#opt-table [data-column=length]').click();
     await page.locator('#opt-table [data-column=length]').click();

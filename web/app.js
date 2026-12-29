@@ -1,8 +1,8 @@
-import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, noiseParameterRange, noiseParameterValue, validateDemoLengths, demoMinLength } from './parameters.js?v=14';
+import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, noiseParameterRange, noiseParameterValue, validateDemoLengths, demoMinLength } from './parameters.js?v=16';
 import { FS, METHODS, DEFAULTS } from './filters.js?v=14';
-import { LENGTHS, STEPS, FACTORS, USES_STEP, USES_FACTOR } from './analysis.js?v=14';
+import { LENGTHS, STEPS, FACTORS, USES_STEP, USES_FACTOR } from './analysis.js?v=16';
 import { COLORS, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=14';
-import { defaultSettings, loadSettings, saveSettings, rankOrder, sortResultRows, createLatestTask } from './ui-state.js?v=15';
+import { defaultSettings, loadSettings, saveSettings, rankOrder, sortResultRows, createLatestTask } from './ui-state.js?v=16';
 import { csv, resultRows, wav, download, plotImage } from './exports.js?v=14';
 const $ = id => document.getElementById(id);
 const ui = Object.fromEntries(['sample', 'algorithm', 'noise', 'length', 'parameter', 'parameter-label', 'parameter-value', 'parameter-min', 'parameter-max', 'parameter-control', 'noise-value', 'length-value', 'reset', 'status', 'error', 'input-snr', 'output-snr', 'metric-method', 'reduction', 'mse', 'chart-method', 'ranking', 'wave', 'chart', 'playback-state', 'play', 'seek', 'elapsed', 'duration', 'audio'].map(id => [id, $(id)]));
@@ -124,7 +124,7 @@ const latestNoise = createLatestTask(id => {
   setStatus('Computing Filters…', true);
   let worker;
   try {
-    worker = new Worker(new URL('./worker.js?v=14', import.meta.url), {type: 'module'});
+    worker = new Worker(new URL('./worker.js?v=16', import.meta.url), {type: 'module'});
     noiseWorker = worker;
     worker.onmessage = ({data: {id: reply, output: result, error}}) => {
       if (!latestNoise.current(reply) || noiseWorker !== worker)return;
@@ -495,7 +495,14 @@ function runAnalysis(name) {
   const s = state[name], p = prefix(name);
   if (s.running)return;
   const controls = [...$(name + '-panel').querySelectorAll('input:not([type=text])')];
-  if (controls.some(el => !el.reportValidity()))return;
+  if (controls.some(el => {
+    if (name === 'simulation' && PARAMETER_NAMES.includes(el.id.slice(4))) {
+      // Spinner increments are a convenience rather than a restriction on
+      // precise manually entered parameters; numerical validation follows.
+      if (el.value !== '' && !el.validity.badInput) return false;
+    }
+    return !el.reportValidity();
+  }))return;
   const settings = readAnalysisSettings(name);
   try {
     if (name === 'simulation') {
@@ -513,7 +520,7 @@ function runAnalysis(name) {
   renderAnalysis(name);
   let localWorker;
   try {
-    localWorker = new Worker(new URL('./worker.js?v=14', import.meta.url), {type: 'module'});
+    localWorker = new Worker(new URL('./worker.js?v=16', import.meta.url), {type: 'module'});
   }
   catch (error) {
     showAnalysisError(name, error.message);

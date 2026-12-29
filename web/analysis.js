@@ -1,6 +1,6 @@
 import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=14';
 
-import { SIM_DEFAULTS, filterParameters, validParameter } from './parameters.js?v=14';
+import { SIM_DEFAULTS, filterParameters, validParameter, MAX_EXPERIMENTS } from './parameters.js?v=16';
 export { SIM_DEFAULTS };
 export const LENGTHS = [10, 12, 14, 16], STEPS = [.01, .03, .05, .07, .1];
 export const FACTORS = [.99, .995, .997, .998, .999];
@@ -16,8 +16,8 @@ function output(name, x, d, L, param, sw, shw) {
   return name === 'Wiener'?wiener(x, d, L): adaptive(name, x, d, L, param, sw, shw, .01).out;
 }
 function validate(T, N, L) {
-  if (!Number.isInteger(T) || T < 100 || T > 10000 || !Number.isInteger(N) || N < 1 || N > 200 || !Number.isInteger(L) || L < 2 || L > 32 || L > T)
-  throw Error('Use 100–10,000 iterations, 1–200 experiments, and 2–32 filter taps.');
+  if (!Number.isInteger(T) || T < 100 || T > 10000 || !Number.isInteger(N) || N < 1 || N > MAX_EXPERIMENTS || !Number.isInteger(L) || L < 2 || L > 32 || L > T)
+  throw Error('Use 100–10,000 iterations, 1–' + MAX_EXPERIMENTS + ' experiments, and 2–32 filter taps.');
 }
 function residual(d, y) {
   return Float64Array.from(d, (v, i) => v - y[i]);

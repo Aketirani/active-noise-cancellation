@@ -354,3 +354,14 @@ test('column sorting uses raw values and preserves default order, missing values
   settings.optimization.sortColumn='candidate:0.07'; settings.optimization.order='asc';
   assert.deepEqual(loadSettings({getItem:()=>JSON.stringify(settings)}),settings);
 });
+
+test('simulation and optimization accept more than 200 experiments', () => {
+  const count = 201, settings = {iterations:100,experiments:count};
+  assert.equal(simulation(bpir,settings).experiments,count);
+  assert.equal(optimization(bpir,{...settings,algorithm:'Wiener',lengths:[10]}).experiments,count);
+  assert.throws(()=>simulation(bpir,{...settings,experiments:1001}),/1–1000 experiments/);
+  assert.throws(()=>optimization(bpir,{...settings,experiments:1001,lengths:[10]}),/1–1000 experiments/);
+  const saved = defaultSettings();
+  saved.simulation.experiments='1000'; saved.optimization.experiments='201';
+  assert.deepEqual(loadSettings({getItem:()=>JSON.stringify(saved)}),saved);
+});

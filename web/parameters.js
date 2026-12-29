@@ -6,6 +6,7 @@ export const SIM_DEFAULTS = Object.freeze({LMS: .05, NLMS: .5, RLS: .997, FxLMS:
 // wider ranges explicitly, including unstable cases.
 export const MIN_DEMO_LENGTH = 4;
 export const MAX_DEMO_LENGTH = 16;
+export const MAX_EXPERIMENTS = 1000;
 // Short models can also yield a poor secondary-path estimate in the
 // white-noise simulation; use the validated 10–16 range for filtered analysis.
 export const demoMinLength = (mode, algorithm = '') =>
