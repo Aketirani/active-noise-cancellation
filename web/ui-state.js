@@ -1,6 +1,6 @@
-import { SIM_DEFAULTS, validParameter, noiseParameterValue, validDemoLength } from './parameters.js?v=12';
-import { METHODS, DEFAULTS } from './filters.js?v=12';
-import { LENGTHS, STEPS, FACTORS } from './analysis.js?v=12';
+import { SIM_DEFAULTS, validParameter, noiseParameterValue, validDemoLength } from './parameters.js?v=14';
+import { METHODS, DEFAULTS } from './filters.js?v=14';
+import { LENGTHS, STEPS, FACTORS } from './analysis.js?v=14';
 
 export const STORAGE_KEY = 'anc-lab-settings-v1';
 export const defaultSettings = () => ({
@@ -14,7 +14,7 @@ export const defaultSettings = () => ({
     signal: 'filtered',
     order: 'default'
   },
-  simulation: { iterations: '2000', experiments: '200', length: '10', parameters: {...SIM_DEFAULTS}, order: 'default' },
+  simulation: { iterations: '2000', experiments: '200', lengths: Object.fromEntries(METHODS.map(name => [name, 10])), parameters: {...SIM_DEFAULTS}, order: 'default' },
   optimization: {
     algorithm: 'LMS',
     iterations: '2000',
@@ -34,7 +34,7 @@ export function loadSettings(storage) {
       const source = saved[mode];
       if (!source || typeof source !== 'object') continue;
       for (const key of Object.keys(defaults[mode])) {
-        if (key !== 'parameters' && typeof source[key] === typeof defaults[mode][key]) {
+        if (key !== 'parameters' && !(mode === 'simulation' && key === 'lengths') && typeof source[key] === typeof defaults[mode][key]) {
           defaults[mode][key] = source[key];
         }
       }
@@ -56,10 +56,25 @@ export function loadSettings(storage) {
     for (const mode of ['noise', 'simulation']) {
       if (!['default', 'asc', 'desc'].includes(defaults[mode].order)) defaults[mode].order = 'default';
     }
-    if (!validDemoLength(Number(defaults.simulation.length), 'simulation')) defaults.simulation.length = defaultSettings().simulation.length;
-    const lengths = defaults.optimization.lengths.split(',').map(value => Number(value.trim()));
-    if (lengths.some(value => !validDemoLength(value, 'optimization', defaults.optimization.algorithm))) defaults.optimization.lengths = LENGTHS.join(', ');
+    for (const name of METHODS) {
+      const length = Number(saved.simulation?.lengths?.[name] ?? saved.simulation?.length);
+      if (validDemoLength(length, 'simulation')) defaults.simulation.lengths[name] = length;
+    }
     if (!METHODS.includes(defaults.optimization.algorithm)) defaults.optimization.algorithm = 'LMS';
+    for (const mode of ['simulation','optimization']) {
+      const current = defaults[mode];
+      const count = Number(current.iterations), runs = Number(current.experiments);
+      if (!Number.isInteger(count) || count < 100 || count > 10000) current.iterations = '2000';
+      if (!Number.isInteger(runs) || runs < 1 || runs > 200) current.experiments = '200';
+    }
+    const parse = text => text.trim().replace(/^\[|\]$/g, '').trim().split(/[,\s]+/).map(Number);
+    const lengths = parse(defaults.optimization.lengths);
+    if (lengths.length > 8 || new Set(lengths).size !== lengths.length || lengths.some(value => !validDemoLength(value, 'optimization', defaults.optimization.algorithm))) defaults.optimization.lengths = LENGTHS.join(', ');
+    const opt = defaults.optimization;
+    const steps = parse(opt.steps), factors = parse(opt.factors);
+    const stepMethod = opt.algorithm.endsWith('LMS') ? opt.algorithm : 'LMS';
+    if (steps.length > 12 || new Set(steps).size !== steps.length || steps.some(v => !validParameter(stepMethod, v))) opt.steps = STEPS.join(', ');
+    if (factors.length > 12 || new Set(factors).size !== factors.length || factors.some(v => !validParameter('RLS', v))) opt.factors = FACTORS.join(', ');
     if (['noise', 'simulation', 'optimization'].includes(saved.mode)) defaults.mode = saved.mode;
     return defaults;
   } catch {

@@ -23,6 +23,10 @@ visibility = get(groot, 'DefaultFigureVisible');
 figure_cleanup = onCleanup(@() set(groot, 'DefaultFigureVisible', visibility));
 set(groot, 'DefaultFigureVisible', 'off');
 
+% Isolate reproducible mode runs without changing the caller's random state.
+previousRng = rng;
+rngCleanup = onCleanup(@() rng(previousRng));
+
 % initialize execution log and section timers
 run_timer = tic;
 started_at = datetime('now', 'TimeZone', 'local', 'Format', 'dd-MMM-yyyy HH:mm:ss');
@@ -64,20 +68,25 @@ try
 
     % load data and initialize parameters
     begin_section('Data and Parameters');
+    if nargin < 7
+        params = parameters();
+    else
+        params = parameters(params);
+    end
     if sim_mode || optpara_mode || ns_mode
         Pw = load(fullfile(c.data_path, c.data3));
     end
     if ns_mode
         x = load(fullfile(c.data_path, c.data2));
         if ~rec_mode
-            s = load(fullfile(c.data_path, c.data1));
-            src = s.speech;
+            if strcmp(params.noise.sample, 'rec')
+                s = load(fullfile(c.data_path, 'rec.mat'));
+                src = s.rec;
+            else
+                s = load(fullfile(c.data_path, c.data1));
+                src = s.speech;
+            end
         end
-    end
-    if nargin < 7
-        params = parameters();
-    else
-        params = parameters(params);
     end
     field('Sampling rate', [count_text(c.fs), ' Hz']);
     if ns_mode
@@ -92,40 +101,27 @@ try
     report('');
     end_section();
 
-    % run record audio
-    if rec_mode
-        begin_section('Record Audio');
-        field('Recording duration', sprintf('%g s', params.d));
-        field('Audio playback', num2str(params.p));
-        report('');
-        if ns_mode
-            assert(round(params.d*c.fs) >= max(2, params.L), ...
-                'Recording duration is too short for the selected filter length.');
-        end
-        report('Recording audio...');
-        src = recorder(params.d, c, params.p, checkpoint);
-        field('Recorded samples', count_text(numel(src)));
-        report('Recording saved.');
-        report('');
-        end_section();
-    end
-
     % run simulate adaptive filters
     if sim_mode
         begin_section('Simulate Filters');
-        field('Experiments', count_text(params.N));
-        field('Iterations', count_text(params.T));
-        field('Filter length', count_text(params.L));
+        rng(0, 'twister');
+        field('Experiments', count_text(params.simulation.N));
+        field('Iterations', count_text(params.simulation.T));
+        methods = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
+        lengths = cellfun(@(name) params.simulation.lengths.(name), methods);
+        for k = 1:numel(methods)
+            field([methods{k}, ' filter length'], count_text(lengths(k)));
+        end
         report('');
-        for name = fieldnames(params.simulation)'
+        for name = fieldnames(params.simulation.filters)'
             if endsWith(name{1}, 'RLS')
                 label = [name{1}, ' forgetting factor'];
             else
                 label = [name{1}, ' step size'];
             end
-            field(label, num2str(params.simulation.(name{1})));
+            field(label, num2str(params.simulation.filters.(name{1})));
         end
-        results = simulation(params.T, params.N, params.L, Pw.bpir, c, checkpoint, @report, params.simulation);
+        results = simulation(params.simulation.T, params.simulation.N, lengths, Pw.bpir, c, checkpoint, @report, params.simulation.filters);
         report_results(results);
         end_section();
     end
@@ -133,20 +129,23 @@ try
     % run optimize parameters
     if optpara_mode
         begin_section('Optimize Parameters');
-        field('Algorithm', params.alg);
-        field('Filter lengths', mat2str(params.L_vec));
-        combinations = numel(params.L_vec);
-        if any(strcmpi(params.alg, {'LMS', 'NLMS', 'FxLMS', 'FxNLMS'}))
-            field('Step sizes', mat2str(params.mu_vec));
-            combinations = combinations*numel(params.mu_vec);
-        elseif any(strcmpi(params.alg, {'RLS', 'FxRLS'}))
-            field('Forgetting factors', mat2str(params.beta_vec));
-            combinations = combinations*numel(params.beta_vec);
+        rng(0, 'twister');
+        field('Algorithm', params.optimization.alg);
+        field('Iterations', count_text(params.optimization.T));
+        field('Experiments', count_text(params.optimization.N));
+        field('Filter lengths', mat2str(params.optimization.L_vec));
+        combinations = numel(params.optimization.L_vec);
+        if any(strcmpi(params.optimization.alg, {'LMS', 'NLMS', 'FxLMS', 'FxNLMS'}))
+            field('Step sizes', mat2str(params.optimization.mu_vec));
+            combinations = combinations*numel(params.optimization.mu_vec);
+        elseif any(strcmpi(params.optimization.alg, {'RLS', 'FxRLS'}))
+            field('Forgetting factors', mat2str(params.optimization.beta_vec));
+            combinations = combinations*numel(params.optimization.beta_vec);
         end
         field('Parameter combinations', count_text(combinations));
         report('');
-        [opt_L, opt_mu, opt_beta] = optpara(params.T, params.N, params.L_vec, params.mu_vec, Pw.bpir, ...
-            params.alg, c, checkpoint, @report, params.beta_vec);
+        [opt_L, opt_mu, opt_beta] = optpara(params.optimization.T, params.optimization.N, params.optimization.L_vec, params.optimization.mu_vec, Pw.bpir, ...
+            params.optimization.alg, c, checkpoint, @report, params.optimization.beta_vec);
         report('');
         field('Optimal filter length', count_text(opt_L));
         if isfinite(opt_mu)
@@ -157,20 +156,48 @@ try
         end_section();
     end
 
+    % run record audio
+    if rec_mode
+        begin_section('Record Audio');
+        field('Recording duration', sprintf('%g s', params.recording.d));
+        field('Audio playback', num2str(params.recording.p));
+        report('');
+        if ns_mode
+            assert(round(params.recording.d*c.fs) >= max(2, params.noise.L), ...
+                'Recording duration is too short for the selected filter length.');
+        end
+        report('Recording audio...');
+        src = recorder(params.recording.d, c, params.recording.p, checkpoint);
+        field('Recorded samples', count_text(numel(src)));
+        report('Recording saved.');
+        report('');
+        end_section();
+    end
+
     % run noise reduction on noisy speech or recording
     if ns_mode
         begin_section('Noise Reduction');
-        field('Filter length', count_text(params.L));
-        field('Audio playback', params.play);
-        for name = fieldnames(params.noise)'
+        rng(0, 'twister');
+        if rec_mode
+            sampleName = 'New recording';
+            field('Speech sample', sampleName);
+        else
+            sampleName = params.noise.sample;
+            field('Speech sample', sampleName);
+        end
+        field('Noise intensity', sprintf('%g%%', params.noise.intensity));
+        field('Filter length', count_text(params.noise.L));
+        field('Audio playback', params.noise.play);
+        for name = fieldnames(params.noise.filters)'
             if endsWith(name{1}, 'RLS')
                 label = [name{1}, ' forgetting factor'];
             else
                 label = [name{1}, ' step size'];
             end
-            field(label, num2str(params.noise.(name{1})));
+            field(label, num2str(params.noise.filters.(name{1})));
         end
-        results = noisyspeech(src, x.noise, params.L, Pw.bpir, c, params.play, checkpoint, @report, params.noise);
+        metadata = struct('sample', sampleName, 'intensity', params.noise.intensity);
+        results = noisyspeech(src, x.noise * (params.noise.intensity/100), params.noise.L, Pw.bpir, c, params.noise.play, checkpoint, @report, params.noise.filters, metadata);
         report_results(results);
         end_section();
     end
@@ -216,12 +243,26 @@ end
     function report_results(results)
         report('');
         report(sprintf('%-24s%s', 'Method', 'MSE'));
-        for i = 1:height(results)
-            report(sprintf('%-24s%.6e', results.Method{i}, results.Error(i)));
+        if ismember('MSE', results.Properties.VariableNames)
+            errors = results.MSE;
+        else
+            errors = results.Error;
         end
-        [~, best] = min(results.Error);
+        for i = 1:height(results)
+            if isfinite(errors(i))
+                report(sprintf('%-24s%.6e', results.Method{i}, errors(i)));
+            else
+                report(sprintf('%-24s%s', results.Method{i}, 'Unstable'));
+            end
+        end
+        valid = find(isfinite(errors));
         report('');
-        field('Best method', results.Method{best});
+        if isempty(valid)
+            field('Best method', 'None (unstable)');
+        else
+            [~, best] = min(errors(valid));
+            field('Best method', results.Method{valid(best)});
+        end
     end
 
     % render completion or failure without a cancellation checkpoint

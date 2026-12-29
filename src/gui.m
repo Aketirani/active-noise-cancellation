@@ -102,7 +102,7 @@ classdef gui < matlab.apps.AppBase
             app.showInfo('About', content);
         end
 
-        % display editable execution parameters
+        % Display independent modes as compact tabs, like the Results page.
         function showParameters(app)
             if app.Running
                 return
@@ -110,106 +110,216 @@ classdef gui < matlab.apps.AppBase
             page = app.createPage('Parameters');
             layout = uigridlayout(page, [3 1], 'RowHeight', {'1x', 20, 32}, ...
                 'Padding', [0 0 0 0], 'RowSpacing', 4, 'BackgroundColor', [1 1 1]);
-
-            rows = {
-                'Audio Recording', '', '';
-                'd', 'Recording Duration (s)', 'Length of recording.';
-                'p', 'Play Recording', 'Play audio after recording.';
-                'Simulation & Noise Reduction', '', '';
-                'T', 'Iterations', 'Samples per simulation or optimization experiment.';
-                'N', 'Experiments', 'Number of repeated experiments.';
-                'L', 'Filter Length', 'Number of filter coefficients.';
-                'Simulation Filter Parameters', '', '';
-                'simulation_LMS', 'LMS Step Size', 'Adaptation rate.';
-                'simulation_NLMS', 'NLMS Step Size', 'Adaptation rate.';
-                'simulation_RLS', 'RLS Forgetting Factor', 'Exponential weighting.';
-                'simulation_FxLMS', 'FxLMS Step Size', 'Adaptation rate.';
-                'simulation_FxNLMS', 'FxNLMS Step Size', 'Adaptation rate.';
-                'simulation_FxRLS', 'FxRLS Forgetting Factor', 'Exponential weighting.';
-                'Noise Reduction Filter Parameters', '', '';
-                'noise_LMS', 'LMS Step Size', 'Adaptation rate.';
-                'noise_NLMS', 'NLMS Step Size', 'Adaptation rate.';
-                'noise_RLS', 'RLS Forgetting Factor', 'Exponential weighting.';
-                'noise_FxLMS', 'FxLMS Step Size', 'Adaptation rate.';
-                'noise_FxNLMS', 'FxNLMS Step Size', 'Adaptation rate.';
-                'noise_FxRLS', 'FxRLS Forgetting Factor', 'Exponential weighting.';
-                'Parameter Optimization', '', '';
-                'alg', 'Algorithm', 'Algorithm to optimize.';
-                'L_vec', 'Filter Lengths', 'Candidates (comma separated).';
-                'mu_vec', 'Step Sizes', 'Candidates for LMS/NLMS variants.';
-                'beta_vec', 'Forgetting Factors', 'Candidates for RLS variants.';
-                'Audio Playback', '', '';
-                'play', 'Playback Signal', 'Signal to play after noise reduction.'
-            };
-            heights = repmat({32}, 1, size(rows, 1));
-            heights(cellfun('isempty', rows(:, 2))) = {24};
-            form = uigridlayout(layout, [size(rows, 1) 2], ...
-                'RowHeight', heights, 'ColumnWidth', {'1x', 240}, ...
-                'Padding', [8 4 8 4], 'RowSpacing', 4, 'Scrollable', 'on', ...
-                'BackgroundColor', app.SectionColor);
+            tabs = uitabgroup(layout);
+            simulationTab = uitab(tabs, 'Title', 'Simulate Filters', 'Tag', 'simulation');
+            optimizationTab = uitab(tabs, 'Title', 'Optimize Parameters', 'Tag', 'optimization');
+            noiseTab = uitab(tabs, 'Title', 'Noise Reduction', 'Tag', 'noise');
 
             message = uilabel(layout, 'Text', 'Changes take effect when you click Apply.', ...
                 'FontColor', app.MutedColor, 'HorizontalAlignment', 'center');
             fields = struct();
-            for i = 1:size(rows, 1)
-                key = rows{i, 1};
-                if isempty(rows{i, 2})
-                    heading = uilabel(form, 'Text', key, 'FontWeight', 'bold', ...
-                        'FontSize', 14, 'FontColor', app.AccentColor);
-                    heading.Layout.Row = i;
-                    heading.Layout.Column = [1 2];
-                    continue
-                end
-                info = uilabel(form, 'Text', sprintf('<b>%s:</b> %s', rows{i, 2}, rows{i, 3}), ...
-                    'Interpreter', 'html', 'FontSize', 12, 'WordWrap', 'off', 'FontColor', app.TextColor);
-                info.Layout.Row = i;
-                info.Layout.Column = 1;
-                switch key
-                    case 'p'
-                        field = uidropdown(form, 'Items', {'Off', 'On'}, 'ItemsData', [0 1]);
-                    case 'alg'
-                        field = uidropdown(form, ...
-                            'Items', {'Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'}, ...
-                            'ItemsData', {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'});
-                    case 'play'
-                        field = uidropdown(form, 'Items', {'None', 'Speech', 'Noise', 'Noisy Speech', ...
-                            'Ideal Noise-Free', 'Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'}, ...
-                            'ItemsData', {'none', 's', 'fx', 'd', 'dfx', 'w', 'lms', 'nlms', 'rls', 'fxlms', 'fxnlms', 'fxrls'});
-                    case {'L_vec', 'mu_vec', 'beta_vec'}
-                        field = uieditfield(form, 'text');
-                    otherwise
-                        field = uieditfield(form, 'numeric');
-                end
-                field.Layout.Row = i;
-                field.Layout.Column = 2;
-                field.ValueChangedFcn = @(~, ~) set(message, 'Text', 'Changes not applied.');
-                fields.(key) = field;
-            end
-            fields.alg.ValueChangedFcn = @(~, ~) app.updateOptimizationFields(fields, message);
-            app.fillParameters(fields, app.Parameters);
+            methods = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
 
-            buttons = uigridlayout(layout, [1 2], 'ColumnWidth', {'1x', '1x'}, ...
+            % Simulation: one row per algorithm instead of one row per parameter.
+            sim = uigridlayout(simulationTab, [3 1], 'RowHeight', {32, 268, '1x'}, ...
+                'Padding', [12 10 12 10], 'RowSpacing', 8, 'BackgroundColor', app.SectionColor);
+            general = uigridlayout(sim, [1 4], 'ColumnWidth', {'1x', '1x', '1x', '1x'}, ...
+                'Padding', [0 0 0 0], 'ColumnSpacing', 8, 'BackgroundColor', app.SectionColor);
+            fields = app.addParameter(fields, general, 'simulation__T', 'Iterations', 1, 1, message);
+            fields = app.addParameter(fields, general, 'simulation__N', 'Experiments', 1, 3, message);
+            grid = uigridlayout(sim, [8 4], 'RowHeight', repmat({30}, 1, 8), ...
+                'ColumnWidth', {'1x', '1x', '1x', '1x'}, 'Padding', [0 0 0 0], ...
+                'RowSpacing', 4, 'ColumnSpacing', 8, 'BackgroundColor', app.SectionColor);
+            headers = {'Algorithm', 'Filter Length', 'Step Size', 'Forgetting Factor'};
+            for j = 1:numel(headers)
+                app.parameterLabel(grid, headers{j}, 1, j, true);
+            end
+            for i = 1:numel(methods)
+                method = methods{i};
+                label = method;
+                if strcmp(method, 'W'), label = 'Wiener'; end
+                app.parameterLabel(grid, label, i+1, 1, true);
+                key = ['simulation__lengths__', method];
+                fields = app.addParameter(fields, grid, key, '', i+1, 2, message);
+                if strcmp(method, 'W')
+                    app.parameterLabel(grid, '—', i+1, 3, false);
+                    app.parameterLabel(grid, '—', i+1, 4, false);
+                elseif endsWith(method, 'RLS')
+                    app.parameterLabel(grid, '—', i+1, 3, false);
+                    fields = app.addParameter(fields, grid, ['simulation__filters__', method], '', i+1, 4, message);
+                else
+                    fields = app.addParameter(fields, grid, ['simulation__filters__', method], '', i+1, 3, message);
+                    app.parameterLabel(grid, '—', i+1, 4, false);
+                end
+            end
+
+            % Optimization: keep the same sequence and candidate fields as the web.
+            opt = uigridlayout(optimizationTab, [7 2], ...
+                'RowHeight', [repmat({34}, 1, 6), {'1x'}], ...
+                'ColumnWidth', {'1x', '1x'}, 'Padding', [12 10 12 10], ...
+                'RowSpacing', 6, 'BackgroundColor', app.SectionColor);
+            rows = {
+                'optimization__alg', 'Algorithm';
+                'optimization__T', 'Iterations';
+                'optimization__N', 'Experiments';
+                'optimization__L_vec', 'Filter Lengths';
+                'optimization__mu_vec', 'Step Sizes';
+                'optimization__beta_vec', 'Forgetting Factors'
+            };
+            for i = 1:size(rows, 1)
+                fields = app.addParameter(fields, opt, rows{i,1}, rows{i,2}, i, 1, message);
+            end
+
+            % Noise reduction: shared experiment settings, then individual adaptation.
+            noise = uigridlayout(noiseTab, [5 1], 'RowHeight', {64, 236, 28, 32, '1x'}, ...
+                'Padding', [12 10 12 10], 'RowSpacing', 4, 'BackgroundColor', app.SectionColor);
+            general = uigridlayout(noise, [2 4], 'RowHeight', {30, 30}, ...
+                'ColumnWidth', {'1x', '1x', '1x', '1x'}, 'Padding', [0 0 0 0], ...
+                'RowSpacing', 4, 'ColumnSpacing', 8, 'BackgroundColor', app.SectionColor);
+            fields = app.addParameter(fields, general, 'noise__sample', 'Speech Sample', 1, 1, message);
+            fields = app.addParameter(fields, general, 'noise__intensity', 'Noise Intensity (%)', 1, 3, message);
+            fields = app.addParameter(fields, general, 'noise__L', 'Filter Length', 2, 1, message);
+            fields = app.addParameter(fields, general, 'noise__play', 'Playback Signal', 2, 3, message);
+            grid = uigridlayout(noise, [8 3], 'RowHeight', repmat({26}, 1, 8), ...
+                'ColumnWidth', {'1x', '1x', '1x'}, 'Padding', [0 0 0 0], ...
+                'RowSpacing', 4, 'ColumnSpacing', 8, 'BackgroundColor', app.SectionColor);
+            headers = {'Algorithm', 'Step Size', 'Forgetting Factor'};
+            for j = 1:numel(headers)
+                app.parameterLabel(grid, headers{j}, 1, j, true);
+            end
+            for i = 1:numel(methods)
+                method = methods{i};
+                label = method;
+                if strcmp(method, 'W'), label = 'Wiener'; end
+                app.parameterLabel(grid, label, i+1, 1, true);
+                if strcmp(method, 'W')
+                    app.parameterLabel(grid, '—', i+1, 2, false);
+                    app.parameterLabel(grid, '—', i+1, 3, false);
+                elseif endsWith(method, 'RLS')
+                    app.parameterLabel(grid, '—', i+1, 2, false);
+                    fields = app.addParameter(fields, grid, ['noise__filters__', method], '', i+1, 3, message);
+                else
+                    fields = app.addParameter(fields, grid, ['noise__filters__', method], '', i+1, 2, message);
+                    app.parameterLabel(grid, '—', i+1, 3, false);
+                end
+            end
+
+            % Keep microphone settings separately editable without a fourth tab.
+            recordingHeader = uigridlayout(noise, [1 3], 'ColumnWidth', {'1x', 90, 90}, ...
+                'Padding', [0 0 0 0], 'ColumnSpacing', 4, 'BackgroundColor', app.SectionColor);
+            app.parameterLabel(recordingHeader, 'Record Audio', 1, 1, true);
+            recordReset = uibutton(recordingHeader, 'Text', 'Reset', 'FontColor', app.AccentColor);
+            recordReset.Layout.Column = 2;
+            recordApply = uibutton(recordingHeader, 'Text', 'Apply', 'FontColor', app.AccentColor);
+            recordApply.Layout.Column = 3;
+            recording = uigridlayout(noise, [1 4], 'ColumnWidth', {'1x', '1x', '1x', '1x'}, ...
+                'Padding', [0 0 0 0], 'ColumnSpacing', 8, 'BackgroundColor', app.SectionColor);
+            fields = app.addParameter(fields, recording, 'recording__d', 'Recording Duration (s)', 1, 1, message);
+            fields = app.addParameter(fields, recording, 'recording__p', 'Play Recording', 1, 3, message);
+
+            fields.optimization__alg.ValueChangedFcn = @(~, ~) app.updateOptimizationFields(fields, message);
+            app.fillParameters(fields, app.Parameters);
+            recordReset.ButtonPushedFcn = @(~, ~) app.restoreParameters(fields, message, 'recording');
+            recordApply.ButtonPushedFcn = @(~, ~) app.applyParameters(fields, message, 'recording');
+
+            buttons = uigridlayout(layout, [1 3], 'ColumnWidth', {'1x', '1x', '1x'}, ...
                 'Padding', [0 0 0 0], 'BackgroundColor', [1 1 1]);
-            uibutton(buttons, 'Text', 'Restore Defaults', 'BackgroundColor', [0.96 0.97 0.98], ...
-                'FontColor', app.AccentColor, ...
-                'ButtonPushedFcn', @(~, ~) app.restoreParameters(fields, message));
-            uibutton(buttons, 'Text', 'Apply', 'BackgroundColor', [0.16 0.45 0.27], ...
+            uibutton(buttons, 'Text', 'Reset', 'FontColor', app.AccentColor, ...
+                'BackgroundColor', [0.96 0.97 0.98], ...
+                'ButtonPushedFcn', @(~, ~) app.restoreParameters(fields, message, tabs.SelectedTab.Tag));
+            uibutton(buttons, 'Text', 'Apply', 'FontColor', app.AccentColor, ...
+                'BackgroundColor', [0.96 0.97 0.98], ...
+                'ButtonPushedFcn', @(~, ~) app.applyParameters(fields, message, tabs.SelectedTab.Tag));
+            uibutton(buttons, 'Text', 'Apply All', 'BackgroundColor', [0.16 0.45 0.27], ...
                 'FontColor', [1 1 1], 'FontWeight', 'bold', ...
                 'ButtonPushedFcn', @(~, ~) app.applyParameters(fields, message));
         end
 
+        % Consistent labels and numeric/dropdown controls across parameter tabs.
+        function parameterLabel(app, parent, text, row, column, emphasis)
+            label = uilabel(parent, 'Text', text, 'FontSize', 12, 'FontColor', app.TextColor);
+            label.Layout.Row = row;
+            label.Layout.Column = column;
+            if emphasis, label.FontWeight = 'bold'; end
+            if strcmp(text, '—'), label.HorizontalAlignment = 'center'; end
+        end
+
+        function fields = addParameter(app, fields, form, key, label, row, column, message)
+            if ~isempty(label)
+                app.parameterLabel(form, label, row, column, true);
+                column = column + 1;
+            end
+            parts = strsplit(key, '__');
+            switch parts{end}
+                case 'sample'
+                    field = uidropdown(form, 'Items', {'Female Voice', 'Male Voice'}, 'ItemsData', {'speech', 'rec'});
+                case 'intensity'
+                    field = uieditfield(form, 'numeric', 'Limits', [25 150]);
+                case 'p'
+                    field = uidropdown(form, 'Items', {'Off', 'On'}, 'ItemsData', [0 1]);
+                case 'alg'
+                    field = uidropdown(form, ...
+                        'Items', {'Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'}, ...
+                        'ItemsData', {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'});
+                case 'play'
+                    field = uidropdown(form, 'Items', {'None', 'Speech', 'Noise', 'Noisy Speech', ...
+                        'Ideal Noise-Free', 'Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'}, ...
+                        'ItemsData', {'none', 's', 'fx', 'd', 'dfx', 'w', 'lms', 'nlms', 'rls', 'fxlms', 'fxnlms', 'fxrls'});
+                case {'L_vec', 'mu_vec', 'beta_vec'}
+                    field = uieditfield(form, 'text');
+                otherwise
+                    field = uieditfield(form, 'numeric');
+            end
+            % Apply the browser's user-facing limits to numeric controls.
+            if isa(field, 'matlab.ui.control.NumericEditField')
+                limits = [-Inf Inf];
+                integral = false;
+                if strcmp(parts{end}, 'T')
+                    limits = [100 10000]; integral = true;
+                elseif strcmp(parts{end}, 'N')
+                    limits = [1 200]; integral = true;
+                elseif numel(parts) == 3 && strcmp(parts{2}, 'lengths')
+                    limits = [10 16]; integral = true;
+                elseif strcmp(key, 'noise__L')
+                    limits = [4 16]; integral = true;
+                elseif strcmp(key, 'noise__intensity')
+                    limits = [25 150]; integral = true;
+                elseif numel(parts) == 3 && strcmp(parts{1}, 'noise')
+                    if endsWith(parts{end}, 'RLS')
+                        limits = [0.99 0.999];
+                        if strcmp(parts{end}, 'FxRLS'), limits(1) = 0.997; end
+                    else
+                        limits = [0.01 0.15];
+                        if strcmp(parts{end}, 'FxLMS'), limits(2) = 0.4; end
+                    end
+                elseif numel(parts) == 3 && strcmp(parts{1}, 'simulation')
+                    limits = [0 Inf];
+                    if endsWith(parts{end}, 'RLS'), limits(2) = 1;
+                    elseif endsWith(parts{end}, 'NLMS'), limits(2) = 2; end
+                end
+                field.Value = getfield(app.Parameters, parts{:});
+                field.Limits = limits;
+                if numel(parts) == 3 && strcmp(parts{2}, 'filters') && strcmp(parts{1}, 'simulation')
+                    field.LowerLimitInclusive = 'off';
+                    if isfinite(limits(2)), field.UpperLimitInclusive = 'off'; end
+                end
+                if integral, field.RoundFractionalValues = 'on'; end
+            end
+            field.Layout.Row = row;
+            field.Layout.Column = column;
+            field.ValueChangedFcn = @(~, ~) set(message, 'Text', 'Changes not applied.');
+            fields.(key) = field;
+        end
+
         % populate parameter fields using current or default values
-        function fillParameters(app, fields, values)
+        function fillParameters(app, fields, values, mode)
             names = fieldnames(fields);
             for i = 1:numel(names)
                 name = names{i};
-                parts = strsplit(name, '_');
-                if any(strcmp(parts{1}, {'simulation', 'noise'}))
-                    value = values.(parts{1}).(parts{2});
-                else
-                    value = values.(name);
-                end
-                if any(strcmp(name, {'L_vec', 'mu_vec', 'beta_vec'}))
+                parts = strsplit(name, '__');
+                if nargin > 3 && ~strcmp(parts{1}, mode), continue; end
+                value = getfield(values, parts{:});
+                if any(strcmp(parts{end}, {'L_vec', 'mu_vec', 'beta_vec'}))
                     value = strrep(erase(mat2str(value), {'[', ']'}), ' ', ', ');
                 end
                 fields.(name).Value = value;
@@ -219,47 +329,50 @@ classdef gui < matlab.apps.AppBase
 
         % enable only the candidate parameters used by the selected algorithm
         function updateOptimizationFields(~, fields, message)
-            fields.mu_vec.Enable = any(strcmpi(fields.alg.Value, {'LMS', 'NLMS', 'FxLMS', 'FxNLMS'}));
-            fields.beta_vec.Enable = any(strcmpi(fields.alg.Value, {'RLS', 'FxRLS'}));
+            fields.optimization__mu_vec.Enable = any(strcmpi(fields.optimization__alg.Value, {'LMS', 'NLMS', 'FxLMS', 'FxNLMS'}));
+            fields.optimization__beta_vec.Enable = any(strcmpi(fields.optimization__alg.Value, {'RLS', 'FxRLS'}));
             if nargin > 2
                 message.Text = 'Changes not applied.';
             end
         end
 
         % restore defaults in the form without applying them
-        function restoreParameters(app, fields, message)
-            app.fillParameters(fields, parameters());
+        function restoreParameters(app, fields, message, mode)
+            app.fillParameters(fields, parameters(), mode);
             message.Text = 'Defaults restored. Click Apply to use them.';
         end
 
         % validate and apply parameters for subsequent runs
-        function applyParameters(app, fields, message)
+        function applyParameters(app, fields, message, mode)
             try
-                values = struct();
+                values = app.Parameters;
                 names = fieldnames(fields);
                 for i = 1:numel(names)
                     name = names{i};
-                    if any(strcmp(name, {'mu_vec', 'beta_vec'})) && strcmp(fields.(name).Enable, 'off')
-                        values.(name) = app.Parameters.(name);
-                        continue
-                    end
+                    parts = strsplit(name, '__');
+                    if nargin > 3 && ~strcmp(parts{1}, mode), continue; end
                     value = fields.(name).Value;
-                    if any(strcmp(name, {'L_vec', 'mu_vec', 'beta_vec'}))
+                    if any(strcmp(parts{end}, {'L_vec', 'mu_vec', 'beta_vec'}))
                         value = strtrim(value);
                         if startsWith(value, '[') && endsWith(value, ']')
                             value = strtrim(value(2:end-1));
                         end
                         value = str2double(regexp(value, '[,\s]+', 'split'));
+                        if strcmp(fields.(name).Enable, 'off') && ...
+                                (isempty(value) || any(~isfinite(value)) || any(value <= 0) || ...
+                                numel(unique(value)) ~= numel(value) || ...
+                                (strcmp(parts{end}, 'beta_vec') && any(value >= 1)))
+                            continue
+                        end
                     end
-                    parts = strsplit(name, '_');
-                    if any(strcmp(parts{1}, {'simulation', 'noise'}))
-                        values.(parts{1}).(parts{2}) = value;
-                    else
-                        values.(name) = value;
-                    end
+                    values = setfield(values, parts{:}, value);
                 end
-                app.Parameters = parameters(values);
-                message.Text = 'Parameters applied.';
+                app.Parameters = parameters(values, true);
+                if nargin > 3
+                    message.Text = 'Selected mode applied. Other edits are not applied.';
+                else
+                    message.Text = 'All parameters applied.';
+                end
             catch ME
                 message.Text = 'Parameters not applied.';
                 uialert(app.UIFigure, ME.message, 'Invalid Parameters', 'Icon', 'error');
@@ -289,7 +402,7 @@ classdef gui < matlab.apps.AppBase
             layout = uigridlayout(page, [1 1], 'Padding', [0 0 0 0], ...
                 'BackgroundColor', [1 1 1]);
             tabs = uitabgroup(layout);
-            names = {'Simulation', 'Optimal Parameters', 'Noisy Speech'};
+            names = {'Simulate Filters', 'Optimize Parameters', 'Noise Reduction'};
             for i = 1:numel(names)
                 tab = uitab(tabs, 'Title', names{i}, 'BackgroundColor', [1 1 1]);
                 content = uigridlayout(tab, [2 1], 'RowHeight', {24, '1x'}, ...
@@ -302,10 +415,7 @@ classdef gui < matlab.apps.AppBase
                 try
                     info = dir(file);
                     uilabel(content, 'Text', ['File Updated: ', filetimestamp(info, app.Config.time_zone)], 'FontColor', app.MutedColor);
-                    data = readtable(file, 'VariableNamingRule', 'preserve');
-                    if ismember('Error', data.Properties.VariableNames)
-                        data.Error = compose('%.4e', data.Error);
-                    end
+                    data = formatresulttable(readtable(file, 'VariableNamingRule', 'preserve'));
                     uitable(content, 'Data', data, 'ColumnName', data.Properties.VariableNames, ...
                         'ColumnWidth', 'auto');
                 catch ME
@@ -338,10 +448,10 @@ classdef gui < matlab.apps.AppBase
             if app.Running
                 return
             end
-            if index == 1
+            if index == 4
                 app.refreshAudio();
             end
-            if index ~= 1 || app.AudioAvailable
+            if index ~= 4 || app.AudioAvailable
                 app.ModeSelected(index) = ~app.ModeSelected(index);
             end
             app.updateSelection();
@@ -357,13 +467,13 @@ classdef gui < matlab.apps.AppBase
                 tip = 'Audio device could not be checked. Recording may be unavailable.';
             end
             if app.AudioAvailable
-                app.ModeButtons(1).FontColor = app.AccentColor;
+                app.ModeButtons(4).FontColor = app.AccentColor;
             else
                 tip = 'No audio input device detected. Click Record Audio to check again.';
-                app.ModeButtons(1).FontColor = [0.5 0.5 0.5];
-                app.ModeSelected(1) = false;
+                app.ModeButtons(4).FontColor = [0.5 0.5 0.5];
+                app.ModeSelected(4) = false;
             end
-            app.ModeButtons(1).Tooltip = tip;
+            app.ModeButtons(4).Tooltip = tip;
         end
 
         % run application based on selected modes
@@ -387,8 +497,7 @@ classdef gui < matlab.apps.AppBase
             try
                 app.setRunning(true);
                 app.Config = loadconfig();
-                rng('default');
-                anc(modes(1), modes(2), modes(3), modes(4), ...
+                anc(modes(4), modes(1), modes(2), modes(3), ...
                     @(message) app.reportProgress(message), @() app.checkStop(), app.Parameters, app.Config);
                 app.StopAppButton.Enable = 'off';
                 app.setProgress(app.StageCount);
@@ -592,12 +701,12 @@ classdef gui < matlab.apps.AppBase
             modes = uigridlayout(section, [1 4], 'RowHeight', {'1x'}, ...
                 'ColumnWidth', {'1x', '1x', '1x', '1x'}, 'Padding', [0 0 0 0], ...
                 'BackgroundColor', section.BackgroundColor);
-            labels = {'Record Audio', 'Simulate Filters', 'Optimize Parameters', 'Noise Reduction'};
-            icons = {'record.svg', 'simulation.svg', 'optimization.svg', 'reduction.svg'};
-            tips = {'Record audio from a microphone.', ...
-                'Compare adaptive filter performance on simulated signals.', ...
+            labels = {'Simulate Filters', 'Optimize Parameters', 'Noise Reduction', 'Record Audio'};
+            icons = {'simulation.svg', 'optimization.svg', 'reduction.svg', 'record.svg'};
+            tips = {'Compare adaptive filter performance on simulated signals.', ...
                 'Find optimal filter parameters.', ...
-                'Reduce noise using the default speech or a recording from the same run.'};
+                'Reduce noise using a speech sample or a recording from the same run.', ...
+                'Record audio from a microphone.'};
             for i = 1:numel(labels)
                 app.ModeButtons(i) = uibutton(modes, 'Text', labels{i}, ...
                     'Icon', fullfile(app.IconPath, icons{i}), 'IconAlignment', 'top', ...

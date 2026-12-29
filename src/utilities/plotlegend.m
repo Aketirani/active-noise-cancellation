@@ -4,7 +4,7 @@ function plotlegend(ax, labels)
 % match lines to their plotting order
 lines = flipud(findobj(ax, 'Type', 'line'));
 if nargin < 2
-    labels = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
+    labels = {'Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
     colors = [0 0 0; 0 0 255; 230 25 25; 21 159 39; ...
         0 169 192; 208 0 208; 212 173 0]/255;
     for i = 1:length(labels)
@@ -40,3 +40,4 @@ for i = 1:length(labels)
         'Color', [0.2, 0.2, 0.2], 'VerticalAlignment', 'middle');
 end
 end
+

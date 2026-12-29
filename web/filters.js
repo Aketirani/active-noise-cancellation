@@ -1,4 +1,4 @@
-import { NOISE_DEFAULTS, filterParameters } from './parameters.js?v=12';
+import { NOISE_DEFAULTS, filterParameters } from './parameters.js?v=14';
 export const FS = 8000;
 export const METHODS = ['Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'];
 export const DEFAULTS = NOISE_DEFAULTS;

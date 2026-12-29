@@ -1,6 +1,6 @@
-import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=12';
+import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=14';
 
-import { SIM_DEFAULTS, filterParameters, validParameter } from './parameters.js?v=12';
+import { SIM_DEFAULTS, filterParameters, validParameter } from './parameters.js?v=14';
 export { SIM_DEFAULTS };
 export const LENGTHS = [10, 12, 14, 16], STEPS = [.01, .03, .05, .07, .1];
 export const FACTORS = [.99, .995, .997, .998, .999];
@@ -22,18 +22,23 @@ function validate(T, N, L) {
 function residual(d, y) {
   return Float64Array.from(d, (v, i) => v - y[i]);
 }
-export function simulation(path, {iterations: T = 2000, experiments: N = 200, length: L = 10, parameters = SIM_DEFAULTS} = {}, progress = () => {}) {
-  validate(T, N, L);
+export function simulation(path, {iterations: T = 2000, experiments: N = 200, length: L = 10, lengths = {}, parameters = SIM_DEFAULTS} = {}, progress = () => {}) {
+  if (Object.keys(lengths).some(name => !METHODS.includes(name))) throw Error("Unknown simulation algorithm.");
+  lengths = Object.fromEntries(METHODS.map(name => [name, lengths[name] ?? L]));
+  for (const length of Object.values(lengths)) validate(T, N, length);
   parameters = filterParameters(SIM_DEFAULTS, parameters);
   const sw = Float64Array.from(path, v => v * .9), results = Object.fromEntries(METHODS.map(m => [m, {curve: zeros(T), residual: zeros(T), mse: 0}]));
   for (let i = 0; i < N; i++) {
-    const {x, d, wn} = trialSignals(path, T, i), secondary = estimateSecondaryPath(sw, wn, L);
+    const {x, d, wn} = trialSignals(path, T, i), estimates = new Map();
     for (const name of METHODS) {
       const r = results[name];
       if (r.error)continue;
       try{
-        if (name.startsWith('Fx') && secondary.error) throw Error(secondary.error);
-        const e = residual(d, output(name, x, d, L, parameters[name], sw, secondary.weights));
+        const length = lengths[name];
+        if (name.startsWith('Fx') && !estimates.has(length)) estimates.set(length, estimateSecondaryPath(sw, wn, length));
+        const secondary = name.startsWith('Fx') ? estimates.get(length) : {};
+        if (secondary.error) throw Error(secondary.error);
+        const e = residual(d, output(name, x, d, length, parameters[name], sw, secondary.weights));
         for (let n = 0; n < T; n++)r.curve[n] += e[n] * e[n] / N;
         r.residual = e;
       }catch (err) {
@@ -53,7 +58,7 @@ export function simulation(path, {iterations: T = 2000, experiments: N = 200, le
     }
     r.performance = Float64Array.from(r.curve, v => 10 * Math.log10(Math.max(v, 1e-20)));
   }
-  return {iterations: T, experiments: N, length: L, parameters, results};
+  return {iterations: T, experiments: N, lengths, parameters, results};
 }
 export function optimization(path, {iterations: T = 2000, experiments: N = 200, algorithm = 'LMS', lengths = LENGTHS, steps = STEPS, factors = FACTORS} = {}, progress = () => {}) {
   if (!METHODS.includes(algorithm) || !lengths.length || lengths.length > 8 || new Set(lengths).size !== lengths.length)throw Error('Choose an algorithm and 1–8 distinct filter lengths.');

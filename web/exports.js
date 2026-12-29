@@ -1,4 +1,4 @@
-import { FS, METHODS } from './filters.js?v=12';
+import { FS, METHODS } from './filters.js?v=14';
 
 export function csv(rows) {
   const escape = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
@@ -6,29 +6,34 @@ export function csv(rows) {
 }
 
 export function resultRows(mode, output, settings = {}) {
+  const adaptation = (name, values) => [
+    name.endsWith('LMS') ? values?.[name] : null,
+    name.endsWith('RLS') ? values?.[name] : null
+  ];
   if (mode === 'optimization') {
     return [
-    ['Algorithm', 'Iterations', 'Experiments', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE', 'Best', 'Error'],
+    ['Algorithm', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE', 'Best', 'Iterations', 'Experiments', 'Error'],
     ...output.candidates.map(c => [
-    output.algorithm, output.iterations, output.experiments, c.length, c.step, c.factor, c.mse,
-    c.length === output.best.length && c.step === output.best.step && c.factor === output.best.factor, c.error
+    output.algorithm, c.length, c.step, c.factor, c.mse,
+    c.length === output.best.length && c.step === output.best.step && c.factor === output.best.factor,
+    output.iterations, output.experiments, c.error
     ])
     ];
   }
   if (mode === 'simulation') {
     return [
-    ['Algorithm', 'Iterations', 'Experiments', 'Filter Length', 'Step Size / Forgetting Factor', 'Final MSE', 'Error'],
-    ...METHODS.map(m => [m, output.iterations, output.experiments, output.length, output.parameters?.[m],
-    output.results[m].error ? null : output.results[m].mse, output.results[m].error])
+    ['Method', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE', 'Iterations', 'Experiments', 'Error'],
+    ...METHODS.map(m => [m, output.lengths?.[m] ?? output.length, ...adaptation(m, output.parameters),
+    output.results[m].error ? null : output.results[m].mse, output.iterations, output.experiments, output.results[m].error])
     ];
   }
   return [
-  ['Algorithm', 'Sample', 'Filter Length', 'Noise Intensity (%)', 'Step Size / Forgetting Factor',
-  'Input SNR (dB)', 'Output SNR (dB)', 'Noise Reduction (dB)', 'Residual MSE', 'Error'],
+  ['Method', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE', 'Sample', 'Noise Intensity (%)',
+  'Input SNR (dB)', 'Output SNR (dB)', 'Noise Reduction (dB)', 'Error'],
   ...METHODS.map(m => {
     const r = output.results[m];
-    return [m, settings.sample, settings.length, settings.noise * 100, settings.parameters?.[m],
-    output.inputSNR, r.snr, r.reduction, r.mse, r.error];
+    return [m, settings.length, ...adaptation(m, settings.parameters), r.mse, settings.sample, settings.noise * 100,
+    output.inputSNR, r.snr, r.reduction, r.error];
   })
   ];
 }

@@ -6,8 +6,8 @@
     <meta name="description" content="Experiment with seven active noise cancellation algorithms, hear filtered speech, and compare live performance.">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <title>Active Noise Cancellation | Interactive Demo</title>
-    <link rel="stylesheet" href="style.css?v=12">
-    <script type="module" src="app.js?v=12"></script>
+    <link rel="stylesheet" href="style.css?v=14">
+    <script type="module" src="app.js?v=14"></script>
   </head>
   <body>
     <header class="topbar">
@@ -40,18 +40,184 @@
       <section class="method card">
         <div>
           <h2>How It Works</h2>
-          <p id="guide-text">Choose a speech sample and algorithm, then adjust the noise level and filter parameters. Listen to the four signals to hear how each filter removes noise from speech.</p>
+          <p id="guide-text">Compare all seven filters using independent lengths and adaptation parameters.</p>
         </div>
         <div class="metric-guide" id="guide-metrics">
-          <p><strong>SNR and Noise Reduction:</strong> Higher is better.</p>
-          <p><strong>Residual MSE:</strong> Lower is better.</p>
-          <p><strong>Convergence:</strong> How the residual error changes over time.</p>
+          <p><strong>Performance:</strong> Average squared error at each iteration.</p>
+          <p><strong>Final MSE:</strong> Mean error over the last 100 iterations.</p>
+          <p><strong>Convergence:</strong> Residual error in the last experiment.</p>
         </div>
       </section>
+        <div class="layout" id="simulation-panel">
+          <aside class="card controls">
+            <div class="card-head">
+              <h2>Simulate Filters</h2>
+              <button class="plain" id="sim-reset" type="button">Reset</button>
+            </div>
+            <div class="control"><label for="sim-iterations">Iterations</label><input id="sim-iterations" type="number" min="100" max="10000" step="1" required value="2000">
+            </div>
+            <div class="control"><label for="sim-experiments">Experiments</label><input id="sim-experiments" type="number" min="1" max="200" required value="200">
+            </div>
+            <fieldset class="filter-parameters"><legend>Filter Parameters</legend>
+              <div class="control"><label for="sim-length-Wiener">Wiener Filter Length</label><input id="sim-length-Wiener" type="number" min="10" max="16" step="1" required value="10"></div>
+              <div class="wiener-empty" aria-hidden="true"></div>
+              <div class="control"><label for="sim-length-LMS">LMS Filter Length</label><input id="sim-length-LMS" type="number" min="10" max="16" step="1" required value="10"></div>
+              <div class="control"><label for="sim-LMS">LMS Step Size</label><input id="sim-LMS" type="number" min="0" step="any" required value="0.05"></div>
+              <div class="control"><label for="sim-length-NLMS">NLMS Filter Length</label><input id="sim-length-NLMS" type="number" min="10" max="16" step="1" required value="10"></div>
+              <div class="control"><label for="sim-NLMS">NLMS Step Size</label><input id="sim-NLMS" type="number" min="0" max="2" step="any" required value="0.5"></div>
+              <div class="control"><label for="sim-length-RLS">RLS Filter Length</label><input id="sim-length-RLS" type="number" min="10" max="16" step="1" required value="10"></div>
+              <div class="control"><label for="sim-RLS">RLS Forgetting Factor</label><input id="sim-RLS" type="number" min="0" max="1" step="any" required value="0.997"></div>
+              <div class="control"><label for="sim-length-FxLMS">FxLMS Filter Length</label><input id="sim-length-FxLMS" type="number" min="10" max="16" step="1" required value="10"></div>
+              <div class="control"><label for="sim-FxLMS">FxLMS Step Size</label><input id="sim-FxLMS" type="number" min="0" step="any" required value="0.1"></div>
+              <div class="control"><label for="sim-length-FxNLMS">FxNLMS Filter Length</label><input id="sim-length-FxNLMS" type="number" min="10" max="16" step="1" required value="10"></div>
+              <div class="control"><label for="sim-FxNLMS">FxNLMS Step Size</label><input id="sim-FxNLMS" type="number" min="0" max="2" step="any" required value="0.3"></div>
+              <div class="control"><label for="sim-length-FxRLS">FxRLS Filter Length</label><input id="sim-length-FxRLS" type="number" min="10" max="16" step="1" required value="10"></div>
+              <div class="control"><label for="sim-FxRLS">FxRLS Forgetting Factor</label><input id="sim-FxRLS" type="number" min="0" max="1" step="any" required value="0.997"></div>
+            </fieldset>
+            <div class="run-actions"><button class="primary" id="sim-run" type="button">Run Simulation</button><button class="secondary" id="sim-stop" type="button" disabled>Stop</button>
+            </div>
+            <p class="hint">Each experiment uses generated Gaussian noise and the project's primary path.</p>
+            <div class="progress-block" id="sim-progress" hidden>
+              <progress max="100" value="0" id="sim-progress-bar">
+              </progress>
+              <span id="sim-progress-label"></span>
+            </div>
+            <p class="error" id="sim-error" role="alert" hidden>
+            </p>
+          </aside>
+          <section class="workspace" aria-label="Simulation Results">
+            <div class="metrics">
+              <div class="card metric"><span>Best Algorithm</span><strong id="sim-best">—</strong><small>Final 100 Iterations</small>
+              </div>
+              <div class="card metric"><span>Best MSE</span><strong id="sim-mse">—</strong><small>Average Across Experiments</small>
+              </div>
+              <div class="card metric"><span>Experiments</span><strong id="sim-count">—</strong><small id="sim-duration">Not Run</small>
+              </div>
+            </div>
+
+            <section class="card comparison">
+              <div class="card-head">
+                <div>
+                  <h2>Algorithm Comparison</h2>
+                  <p>Final 100 Iterations · Lower Is Better</p>
+                </div>
+                <div class="sort-actions"><button type="button" class="sort-arrow" id="sim-sort-reset" title="Reset Algorithm Order" aria-label="Reset Algorithm Order">↶</button><button type="button" class="sort-arrow" id="sim-sort" data-order="default" aria-label="Sort MSE Low to High" title="Sort MSE Low to High">↕</button>
+                </div>
+              </div>
+              <div class="ranking" id="sim-ranking">
+                <p class="hint">Run a simulation to compare the seven algorithms.</p>
+              </div>
+              <div class="export-actions"><button type="button" class="secondary export" id="sim-csv" disabled>Download CSV</button>
+              </div>
+            </section>
+
+            <section class="card plot-card">
+              <div class="card-head">
+                <div>
+                  <h2>Simulation Performance</h2>
+                  <p>Average MSE Across Experiments (dB)</p>
+                </div>
+              </div>
+              <div class="chart-legend" id="sim-legend">
+              </div>
+              <div class="chart-frame wide-chart">
+                <canvas id="sim-performance" role="img" aria-label="Average MSE across all experiments">
+                </canvas>
+              </div>
+              <div class="export-actions"><button type="button" class="secondary export" data-plot="sim-performance" disabled>Download PNG</button>
+              </div>
+            </section>
+            <section class="card plot-card">
+              <div class="card-head">
+                <div>
+                  <h2>Simulation Convergence</h2>
+                  <p>Residual Error · Last Experiment</p>
+                </div>
+              </div>
+              <div class="chart-legend" id="sim-conv-legend">
+              </div>
+              <div class="chart-frame">
+                <canvas id="sim-convergence" role="img" aria-label="Residual errors from the final simulation trial">
+                </canvas>
+              </div>
+              <div class="export-actions"><button type="button" class="secondary export" data-plot="sim-convergence" disabled>Download PNG</button>
+              </div>
+            </section>
+          </section>
+        </div>
+        <div class="layout" id="optimization-panel" hidden>
+          <aside class="card controls">
+            <div class="card-head">
+              <h2>Optimize Parameters</h2>
+              <button class="plain" id="opt-reset" type="button">Reset</button>
+            </div>
+            <div class="control"><label for="opt-algorithm">Algorithm</label><select id="opt-algorithm"><option>Wiener</option><option selected>LMS</option><option>NLMS</option><option>RLS</option><option>FxLMS</option><option>FxNLMS</option><option>FxRLS</option></select>
+            </div>
+            <div class="control"><label for="opt-iterations">Iterations</label><input id="opt-iterations" type="number" min="100" max="10000" step="1" required value="2000">
+            </div>
+            <div class="control"><label for="opt-experiments">Experiments</label><input id="opt-experiments" type="number" min="1" max="200" required value="200">
+            </div>
+            <div class="control"><label for="opt-lengths">Filter Lengths</label><input id="opt-lengths" title="Filter lengths from 4 to 16 taps" type="text" value="10, 12, 14, 16" autocomplete="off">
+            </div>
+            <div class="control" id="opt-step-control"><label for="opt-steps">Step Sizes</label><input id="opt-steps" type="text" value="0.01, 0.03, 0.05, 0.07, 0.1" autocomplete="off">
+            </div>
+            <div class="control" id="opt-factor-control" hidden><label for="opt-factors">Forgetting Factors</label><input id="opt-factors" type="text" value="0.99, 0.995, 0.997, 0.998, 0.999" autocomplete="off"></div>
+            <div class="run-actions"><button class="primary" id="opt-run" type="button">Run Optimization</button><button class="secondary" id="opt-stop" type="button" disabled>Stop</button>
+            </div>
+            <p class="hint" id="opt-combinations">20 Parameter Combinations</p>
+            <div class="progress-block" id="opt-progress" hidden>
+              <progress max="100" value="0" id="opt-progress-bar">
+              </progress>
+              <span id="opt-progress-label"></span>
+            </div>
+            <p class="error" id="opt-error" role="alert" hidden>
+            </p>
+          </aside>
+          <section class="workspace" aria-label="Optimization Results">
+            <div class="metrics">
+              <div class="card metric"><span>Optimal Filter Length</span><strong id="opt-best-length">—</strong><small>Filter Taps</small>
+              </div>
+              <div class="card metric"><span id="opt-best-parameter-label">Optimal Step Size</span><strong id="opt-best-step">—</strong><small>Minimum Average MSE</small>
+              </div>
+              <div class="card metric"><span>Best MSE</span><strong id="opt-mse">—</strong><small id="opt-duration">Not Run</small>
+              </div>
+            </div>
+            <section class="card plot-card">
+              <div class="card-head">
+                <div>
+                  <h2>Parameter Comparison</h2>
+                  <p>Lowest MSE Highlighted</p>
+                </div>
+              </div>
+              <div class="table-wrap" id="opt-table">
+                <p class="hint">Run optimization to find the best combination.</p>
+              </div>
+              <div class="export-actions"><button type="button" class="secondary export" id="opt-csv" disabled>Download CSV</button>
+              </div>
+            </section>
+            <section class="card plot-card">
+              <div class="card-head">
+                <div>
+                  <h2>Optimal Parameters</h2>
+                  <p>Average MSE Over All Iterations and Experiments (dB)</p>
+                </div>
+                <span class="pill" id="opt-method">LMS</span>
+              </div>
+              <div class="chart-legend" id="opt-legend">
+              </div>
+              <div class="chart-frame wide-chart">
+                <canvas id="opt-chart" role="img" aria-label="Parameter optimization mean squared error">
+                </canvas>
+              </div>
+              <div class="export-actions"><button type="button" class="secondary export" data-plot="opt-chart" disabled>Download PNG</button>
+              </div>
+            </section>
+          </section>
+        </div>
       <div class="layout" id="noise-panel" hidden>
         <aside class="card controls">
           <div class="card-head">
-            <h2>Experiment</h2>
+            <h2>Noise Reduction</h2>
             <button class="plain" id="reset" type="button">Reset</button>
           </div>
           <div class="control"><label for="sample">Speech Sample</label><select id="sample"><option value="speech">Female Voice</option><option value="rec">Male Voice</option></select>
@@ -127,6 +293,22 @@
             <section class="card plot-card">
               <div class="card-head">
                 <div>
+                  <h2>Noisy Speech Performance</h2>
+                  <p>100-Sample Moving MSE (dB)</p>
+                </div>
+              </div>
+              <div class="chart-legend" id="noise-legend">
+              </div>
+              <div class="chart-frame wide-chart">
+                <canvas id="noise-performance" role="img" aria-label="Moving residual MSE for all seven filters">
+                </canvas>
+              </div>
+              <div class="export-actions"><button type="button" class="secondary export" data-plot="noise-performance" disabled>Download PNG</button>
+              </div>
+            </section>
+            <section class="card plot-card">
+              <div class="card-head">
+                <div>
                   <h2>Noisy Speech Convergence</h2>
                   <p>Residual Noise Error</p>
                 </div>
@@ -141,22 +323,6 @@
               <div class="chart-foot"><span>Residual MSE</span><strong id="mse">—</strong>
               </div>
               <div class="export-actions"><button type="button" class="secondary export" data-plot="chart" disabled>Download PNG</button>
-              </div>
-            </section>
-            <section class="card plot-card">
-              <div class="card-head">
-                <div>
-                  <h2>Noisy Speech Performance</h2>
-                  <p>100-Sample Moving MSE (dB)</p>
-                </div>
-              </div>
-              <div class="chart-legend" id="noise-legend">
-              </div>
-              <div class="chart-frame wide-chart">
-                <canvas id="noise-performance" role="img" aria-label="Moving residual MSE for all seven filters">
-                </canvas>
-              </div>
-              <div class="export-actions"><button type="button" class="secondary export" data-plot="noise-performance" disabled>Download PNG</button>
               </div>
             </section>
             <section class="card plot-card">
@@ -200,166 +366,6 @@
               <div class="heat-legend"><span id="spec-min">Low Magnitude</span><i></i><span id="spec-max">High Magnitude</span>
               </div>
               <div class="export-actions"><button type="button" class="secondary export" data-plot="spec-clean" disabled>Download PNG</button>
-              </div>
-            </section>
-          </section>
-        </div>
-        <div class="layout" id="simulation-panel">
-          <aside class="card controls">
-            <div class="card-head">
-              <h2>Simulation</h2>
-              <button class="plain" id="sim-reset" type="button">Reset</button>
-            </div>
-            <div class="control"><label for="sim-iterations">Iterations</label><input id="sim-iterations" type="number" min="100" max="10000" step="100" value="2000">
-            </div>
-            <div class="control"><label for="sim-experiments">Experiments</label><input id="sim-experiments" type="number" min="1" max="200" value="200">
-            </div>
-            <div class="control"><label for="sim-length">Filter Length</label><input id="sim-length" type="number" min="10" max="16" required value="10">
-            </div>
-            <fieldset class="filter-parameters"><legend>Filter Parameters</legend>
-              <div class="control"><label for="sim-LMS">LMS Step Size</label><input id="sim-LMS" type="number" min="0" step="any" required value="0.05"></div>
-              <div class="control"><label for="sim-NLMS">NLMS Step Size</label><input id="sim-NLMS" type="number" min="0" max="2" step="any" required value="0.5"></div>
-              <div class="control"><label for="sim-RLS">RLS Forgetting Factor</label><input id="sim-RLS" type="number" min="0" max="1" step="any" required value="0.997"></div>
-              <div class="control"><label for="sim-FxLMS">FxLMS Step Size</label><input id="sim-FxLMS" type="number" min="0" step="any" required value="0.1"></div>
-              <div class="control"><label for="sim-FxNLMS">FxNLMS Step Size</label><input id="sim-FxNLMS" type="number" min="0" max="2" step="any" required value="0.3"></div>
-              <div class="control"><label for="sim-FxRLS">FxRLS Forgetting Factor</label><input id="sim-FxRLS" type="number" min="0" max="1" step="any" required value="0.997"></div>
-            </fieldset>
-            <div class="run-actions"><button class="primary" id="sim-run" type="button">Run Simulation</button><button class="secondary" id="sim-stop" type="button" disabled>Stop</button>
-            </div>
-            <p class="hint">Each experiment uses generated Gaussian noise and the project's primary path.</p>
-            <div class="progress-block" id="sim-progress" hidden>
-              <progress max="100" value="0" id="sim-progress-bar">
-              </progress>
-              <span id="sim-progress-label"></span>
-            </div>
-            <p class="error" id="sim-error" role="alert" hidden>
-            </p>
-          </aside>
-          <section class="workspace" aria-label="Simulation Results">
-            <div class="metrics">
-              <div class="card metric"><span>Best Algorithm</span><strong id="sim-best">—</strong><small>Final 100 Iterations</small>
-              </div>
-              <div class="card metric"><span>Best MSE</span><strong id="sim-mse">—</strong><small>Average Across Experiments</small>
-              </div>
-              <div class="card metric"><span>Experiments</span><strong id="sim-count">—</strong><small id="sim-duration">Not Run</small>
-              </div>
-            </div>
-
-            <section class="card comparison">
-              <div class="card-head">
-                <div>
-                  <h2>Algorithm Comparison</h2>
-                  <p>Final 100 Iterations · Lower Is Better</p>
-                </div>
-                <div class="sort-actions"><button type="button" class="sort-arrow" id="sim-sort-reset" title="Reset Algorithm Order" aria-label="Reset Algorithm Order">↶</button><button type="button" class="sort-arrow" id="sim-sort" data-order="default" aria-label="Sort MSE Low to High" title="Sort MSE Low to High">↕</button>
-                </div>
-              </div>
-              <div class="ranking" id="sim-ranking">
-                <p class="hint">Run a simulation to compare the seven algorithms.</p>
-              </div>
-              <div class="export-actions"><button type="button" class="secondary export" id="sim-csv" disabled>Download CSV</button>
-              </div>
-            </section>
-
-            <section class="card plot-card">
-              <div class="card-head">
-                <div>
-                  <h2>Simulation Convergence</h2>
-                  <p>Residual Error · Last Experiment</p>
-                </div>
-              </div>
-              <div class="chart-legend" id="sim-conv-legend">
-              </div>
-              <div class="chart-frame">
-                <canvas id="sim-convergence" role="img" aria-label="Residual errors from the final simulation trial">
-                </canvas>
-              </div>
-              <div class="export-actions"><button type="button" class="secondary export" data-plot="sim-convergence" disabled>Download PNG</button>
-              </div>
-            </section>
-            <section class="card plot-card">
-              <div class="card-head">
-                <div>
-                  <h2>Simulation Performance</h2>
-                  <p>Average MSE Across Experiments (dB)</p>
-                </div>
-              </div>
-              <div class="chart-legend" id="sim-legend">
-              </div>
-              <div class="chart-frame wide-chart">
-                <canvas id="sim-performance" role="img" aria-label="Average MSE across all experiments">
-                </canvas>
-              </div>
-              <div class="export-actions"><button type="button" class="secondary export" data-plot="sim-performance" disabled>Download PNG</button>
-              </div>
-            </section>
-          </section>
-        </div>
-        <div class="layout" id="optimization-panel" hidden>
-          <aside class="card controls">
-            <div class="card-head">
-              <h2>Optimization</h2>
-              <button class="plain" id="opt-reset" type="button">Reset</button>
-            </div>
-            <div class="control"><label for="opt-algorithm">Algorithm</label><select id="opt-algorithm"><option>Wiener</option><option selected>LMS</option><option>NLMS</option><option>RLS</option><option>FxLMS</option><option>FxNLMS</option><option>FxRLS</option></select>
-            </div>
-            <div class="control"><label for="opt-iterations">Iterations</label><input id="opt-iterations" type="number" min="100" max="10000" step="100" value="2000">
-            </div>
-            <div class="control"><label for="opt-experiments">Experiments</label><input id="opt-experiments" type="number" min="1" max="200" value="200">
-            </div>
-            <div class="control"><label for="opt-lengths">Filter Lengths</label><input id="opt-lengths" title="Filter lengths from 4 to 16 taps" type="text" value="10, 12, 14, 16" autocomplete="off">
-            </div>
-            <div class="control" id="opt-step-control"><label for="opt-steps">Step Sizes</label><input id="opt-steps" type="text" value="0.01, 0.03, 0.05, 0.07, 0.1" autocomplete="off">
-            </div>
-            <div class="control" id="opt-factor-control" hidden><label for="opt-factors">Forgetting Factors</label><input id="opt-factors" type="text" value="0.99, 0.995, 0.997, 0.998, 0.999" autocomplete="off"></div>
-            <div class="run-actions"><button class="primary" id="opt-run" type="button">Run Optimization</button><button class="secondary" id="opt-stop" type="button" disabled>Stop</button>
-            </div>
-            <p class="hint" id="opt-combinations">20 Parameter Combinations</p>
-            <div class="progress-block" id="opt-progress" hidden>
-              <progress max="100" value="0" id="opt-progress-bar">
-              </progress>
-              <span id="opt-progress-label"></span>
-            </div>
-            <p class="error" id="opt-error" role="alert" hidden>
-            </p>
-          </aside>
-          <section class="workspace" aria-label="Optimization Results">
-            <div class="metrics">
-              <div class="card metric"><span>Optimal Filter Length</span><strong id="opt-best-length">—</strong><small>Filter Taps</small>
-              </div>
-              <div class="card metric"><span id="opt-best-parameter-label">Optimal Step Size</span><strong id="opt-best-step">—</strong><small>Minimum Average MSE</small>
-              </div>
-              <div class="card metric"><span>Best MSE</span><strong id="opt-mse">—</strong><small id="opt-duration">Not Run</small>
-              </div>
-            </div>
-            <section class="card plot-card">
-              <div class="card-head">
-                <div>
-                  <h2>Parameter Comparison</h2>
-                  <p>Lowest MSE Highlighted</p>
-                </div>
-              </div>
-              <div class="table-wrap" id="opt-table">
-                <p class="hint">Run optimization to find the best combination.</p>
-              </div>
-              <div class="export-actions"><button type="button" class="secondary export" id="opt-csv" disabled>Download CSV</button>
-              </div>
-            </section>
-            <section class="card plot-card">
-              <div class="card-head">
-                <div>
-                  <h2>Optimal Parameters</h2>
-                  <p>Average MSE Over All Iterations and Experiments (dB)</p>
-                </div>
-                <span class="pill" id="opt-method">LMS</span>
-              </div>
-              <div class="chart-legend" id="opt-legend">
-              </div>
-              <div class="chart-frame wide-chart">
-                <canvas id="opt-chart" role="img" aria-label="Parameter optimization mean squared error">
-                </canvas>
-              </div>
-              <div class="export-actions"><button type="button" class="secondary export" data-plot="opt-chart" disabled>Download PNG</button>
               </div>
             </section>
           </section>

@@ -29,7 +29,7 @@ if nargin < 9
 end
 if nargin < 10
     defaults = parameters();
-    beta_vec = defaults.beta_vec;
+    beta_vec = defaults.optimization.beta_vec;
 end
 validateattributes(T, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
 validateattributes(Nexp, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
@@ -74,11 +74,14 @@ lambda = 0.1; % regularization
 Sw = Pw*0.9;  % secondary path weights
 mu_wn = 0.1;  % secondary path step size
 
+% Give every candidate the same sequence of trial signals.
+trialState = rng;
 % compute mean square error for all experiments
 for iL = 1:length(L_vec)
     L = L_vec(iL);
     for iMu = 1:length(candidates)
         mu = candidates(iMu);
+        rng(trialState);
         errors = zeros(T,1);
         for i = 1:Nexp
             checkpoint();
@@ -91,6 +94,7 @@ for iL = 1:length(L_vec)
             if usesFx
                 yn = filter(Sw,1,wn); % desired signal
                 [~, ~, Shw] = lms(wn, yn, L, mu_wn, checkpoint);
+                if any(~isfinite(Shw)), errors(:) = Inf; break; end
             end
 
             % algorithms
@@ -111,6 +115,7 @@ for iL = 1:length(L_vec)
                     [~, e] = fxrls(xn, d, L, mu, lambda, Sw, Shw, [], checkpoint);
             end
             errors = errors+e;
+            if any(~isfinite(errors)), break; end
         end
         if all(isfinite(errors))
             candidate = mean(errors/Nexp);
@@ -127,9 +132,11 @@ end
 checkpoint();
 
 % find the lowest finite mean squared error
-[mse_min, idx] = min(mse_mat(:));
+ordered = mse_mat.';
+[mse_min, orderedIdx] = min(ordered(:));
 assert(isfinite(mse_min), 'No finite result found for the parameter grid.')
-[idxL, idxMu] = ind2sub(size(mse_mat), idx);
+[idxMu, idxL] = ind2sub(size(ordered), orderedIdx);
+idx = sub2ind(size(mse_mat), idxL, idxMu);
 opt_L = L_vec(idxL);
 opt_mu = NaN;
 opt_beta = NaN;
@@ -141,8 +148,24 @@ end
 
 % write table
 progress('Saving Optimization Results and Plot...');
-Te = table({alg}, opt_L, opt_mu, opt_beta, 'VariableNames', {'Algorithm', 'Filter Length', 'Step Size', 'Forgetting Factor'});
-writetable(Te, fullfile(c.res_path, c.res2));
+% Include every evaluated combination and identify the winner.
+[gridL, gridP] = ndgrid(L_vec, candidates);
+count = numel(gridL);
+step = nan(count,1); factor = nan(count,1);
+if usesMu, step = gridP(:); end
+if usesBeta, factor = gridP(:); end
+values = mse_mat(:);
+status = repmat({''},count,1);
+status(~isfinite(values)) = {'Unstable'};
+values(~isfinite(values)) = NaN;
+best = false(count,1); best(idx) = true;
+label = alg;
+if strcmpi(label,'W'), label = 'Wiener'; end
+Te = table(repmat({label},count,1), gridL(:), step, factor, values, best, ...
+    repmat(T,count,1), repmat(Nexp,count,1), status, ...
+    'VariableNames', {'Algorithm', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE', 'Best', 'Iterations', 'Experiments', 'Error'});
+order = reshape(reshape(1:count, size(mse_mat)).', [], 1);
+writetable(Te(order,:), fullfile(c.res_path, c.res2));
 
 % plot
 mse_mat(mse_mat == 0) = realmin;
