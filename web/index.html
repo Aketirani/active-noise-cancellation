@@ -6,8 +6,8 @@
     <meta name="description" content="Experiment with seven active noise cancellation algorithms, hear filtered speech, and compare live performance.">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <title>Active Noise Cancellation | Interactive Demo</title>
-    <link rel="stylesheet" href="style.css?v=14">
-    <script type="module" src="app.js?v=14"></script>
+    <link rel="stylesheet" href="style.css?v=16">
+    <script type="module" src="app.js?v=16"></script>
   </head>
   <body>
     <header class="topbar">
@@ -56,23 +56,23 @@
             </div>
             <div class="control"><label for="sim-iterations">Iterations</label><input id="sim-iterations" type="number" min="100" max="10000" step="1" required value="2000">
             </div>
-            <div class="control"><label for="sim-experiments">Experiments</label><input id="sim-experiments" type="number" min="1" max="200" required value="200">
+            <div class="control"><label for="sim-experiments">Experiments</label><input id="sim-experiments" type="number" min="1" max="1000" step="1" required value="200">
             </div>
             <fieldset class="filter-parameters"><legend>Filter Parameters</legend>
               <div class="control"><label for="sim-length-Wiener">Wiener Filter Length</label><input id="sim-length-Wiener" type="number" min="10" max="16" step="1" required value="10"></div>
               <div class="wiener-empty" aria-hidden="true"></div>
               <div class="control"><label for="sim-length-LMS">LMS Filter Length</label><input id="sim-length-LMS" type="number" min="10" max="16" step="1" required value="10"></div>
-              <div class="control"><label for="sim-LMS">LMS Step Size</label><input id="sim-LMS" type="number" min="0" step="any" required value="0.05"></div>
+              <div class="control"><label for="sim-LMS">LMS Step Size</label><input id="sim-LMS" type="number" min="0.01" step="0.01" required value="0.05"></div>
               <div class="control"><label for="sim-length-NLMS">NLMS Filter Length</label><input id="sim-length-NLMS" type="number" min="10" max="16" step="1" required value="10"></div>
-              <div class="control"><label for="sim-NLMS">NLMS Step Size</label><input id="sim-NLMS" type="number" min="0" max="2" step="any" required value="0.5"></div>
+              <div class="control"><label for="sim-NLMS">NLMS Step Size</label><input id="sim-NLMS" type="number" min="0.01" max="1.99" step="0.01" required value="0.5"></div>
               <div class="control"><label for="sim-length-RLS">RLS Filter Length</label><input id="sim-length-RLS" type="number" min="10" max="16" step="1" required value="10"></div>
-              <div class="control"><label for="sim-RLS">RLS Forgetting Factor</label><input id="sim-RLS" type="number" min="0" max="1" step="any" required value="0.997"></div>
+              <div class="control"><label for="sim-RLS">RLS Forgetting Factor</label><input id="sim-RLS" type="number" min="0.001" max="0.999" step="0.001" required value="0.997"></div>
               <div class="control"><label for="sim-length-FxLMS">FxLMS Filter Length</label><input id="sim-length-FxLMS" type="number" min="10" max="16" step="1" required value="10"></div>
-              <div class="control"><label for="sim-FxLMS">FxLMS Step Size</label><input id="sim-FxLMS" type="number" min="0" step="any" required value="0.1"></div>
+              <div class="control"><label for="sim-FxLMS">FxLMS Step Size</label><input id="sim-FxLMS" type="number" min="0.01" step="0.01" required value="0.1"></div>
               <div class="control"><label for="sim-length-FxNLMS">FxNLMS Filter Length</label><input id="sim-length-FxNLMS" type="number" min="10" max="16" step="1" required value="10"></div>
-              <div class="control"><label for="sim-FxNLMS">FxNLMS Step Size</label><input id="sim-FxNLMS" type="number" min="0" max="2" step="any" required value="0.3"></div>
+              <div class="control"><label for="sim-FxNLMS">FxNLMS Step Size</label><input id="sim-FxNLMS" type="number" min="0.01" max="1.99" step="0.01" required value="0.3"></div>
               <div class="control"><label for="sim-length-FxRLS">FxRLS Filter Length</label><input id="sim-length-FxRLS" type="number" min="10" max="16" step="1" required value="10"></div>
-              <div class="control"><label for="sim-FxRLS">FxRLS Forgetting Factor</label><input id="sim-FxRLS" type="number" min="0" max="1" step="any" required value="0.997"></div>
+              <div class="control"><label for="sim-FxRLS">FxRLS Forgetting Factor</label><input id="sim-FxRLS" type="number" min="0.001" max="0.999" step="0.001" required value="0.997"></div>
             </fieldset>
             <div class="run-actions"><button class="primary" id="sim-run" type="button">Run Simulation</button><button class="secondary" id="sim-stop" type="button" disabled>Stop</button>
             </div>
@@ -101,7 +101,7 @@
                   <h2>Algorithm Comparison</h2>
                   <p>Final 100 Iterations · Lower Is Better</p>
                 </div>
-                <div class="sort-actions"><button type="button" class="sort-arrow" id="sim-sort-reset" title="Reset Algorithm Order" aria-label="Reset Algorithm Order">↶</button><button type="button" class="sort-arrow" id="sim-sort" data-order="default" aria-label="Sort MSE Low to High" title="Sort MSE Low to High">↕</button>
+                <div class="sort-actions"><button type="button" class="reset-order" id="sim-sort-reset" title="Reset Result Order">Reset Order</button>
                 </div>
               </div>
               <div class="ranking" id="sim-ranking">
@@ -155,7 +155,7 @@
             </div>
             <div class="control"><label for="opt-iterations">Iterations</label><input id="opt-iterations" type="number" min="100" max="10000" step="1" required value="2000">
             </div>
-            <div class="control"><label for="opt-experiments">Experiments</label><input id="opt-experiments" type="number" min="1" max="200" required value="200">
+            <div class="control"><label for="opt-experiments">Experiments</label><input id="opt-experiments" type="number" min="1" max="1000" step="1" required value="200">
             </div>
             <div class="control"><label for="opt-lengths">Filter Lengths</label><input id="opt-lengths" title="Filter lengths from 4 to 16 taps" type="text" value="10, 12, 14, 16" autocomplete="off">
             </div>
@@ -188,6 +188,7 @@
                   <h2>Parameter Comparison</h2>
                   <p>Lowest MSE Highlighted</p>
                 </div>
+                <button type="button" class="reset-order" id="opt-sort-reset" title="Reset Result Order">Reset Order</button>
               </div>
               <div class="table-wrap" id="opt-table">
                 <p class="hint">Run optimization to find the best combination.</p>
@@ -280,7 +281,7 @@
                   <h2>Algorithm Comparison</h2>
                   <p>Residual MSE · Lower Is Better</p>
                 </div>
-                <div class="sort-actions"><button type="button" class="sort-arrow" id="noise-sort-reset" title="Reset Algorithm Order" aria-label="Reset Algorithm Order">↶</button><button type="button" class="sort-arrow" id="noise-sort" data-order="default" aria-label="Sort MSE Low to High" title="Sort MSE Low to High">↕</button>
+                <div class="sort-actions"><button type="button" class="reset-order" id="noise-sort-reset" title="Reset Result Order">Reset Order</button>
                 </div>
               </div>
               <div id="ranking" class="ranking" aria-live="polite">

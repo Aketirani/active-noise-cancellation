@@ -1,6 +1,6 @@
-import { SIM_DEFAULTS, validParameter, noiseParameterValue, validDemoLength } from './parameters.js?v=14';
+import { SIM_DEFAULTS, validParameter, noiseParameterValue, validDemoLength, MAX_EXPERIMENTS } from './parameters.js?v=16';
 import { METHODS, DEFAULTS } from './filters.js?v=14';
-import { LENGTHS, STEPS, FACTORS } from './analysis.js?v=14';
+import { LENGTHS, STEPS, FACTORS } from './analysis.js?v=16';
 
 export const STORAGE_KEY = 'anc-lab-settings-v1';
 export const defaultSettings = () => ({
@@ -12,16 +12,16 @@ export const defaultSettings = () => ({
     length: 10,
     parameters: { ...DEFAULTS },
     signal: 'filtered',
-    order: 'default'
+    order: 'default', sortColumn: 'mse'
   },
-  simulation: { iterations: '2000', experiments: '200', lengths: Object.fromEntries(METHODS.map(name => [name, 10])), parameters: {...SIM_DEFAULTS}, order: 'default' },
+  simulation: { iterations: '2000', experiments: '200', lengths: Object.fromEntries(METHODS.map(name => [name, 10])), parameters: {...SIM_DEFAULTS}, order: 'default', sortColumn: 'mse' },
   optimization: {
     algorithm: 'LMS',
     iterations: '2000',
     experiments: '200',
     lengths: LENGTHS.join(', '),
     steps: STEPS.join(', '),
-    factors: FACTORS.join(', ')
+    factors: FACTORS.join(', '), order: 'default', sortColumn: 'length'
   }
 });
 
@@ -53,8 +53,16 @@ export function loadSettings(storage) {
         else if (validParameter(name, value)) defaults[mode].parameters[name] = value;
       }
     }
-    for (const mode of ['noise', 'simulation']) {
-      if (!['default', 'asc', 'desc'].includes(defaults[mode].order)) defaults[mode].order = 'default';
+    for (const mode of ['noise', 'simulation', 'optimization']) {
+      const current = defaults[mode];
+      if (!['default', 'asc', 'desc'].includes(current.order)) current.order = 'default';
+      const allowed = mode === 'simulation' ? ['method', 'length', 'step', 'factor', 'mse'] :
+        mode === 'noise' ? ['method', 'mse'] : ['length', 'mse'];
+      if (!allowed.includes(current.sortColumn) &&
+          !(mode === 'optimization' && /^candidate:[0-9.]+$/.test(current.sortColumn))) {
+        current.sortColumn = allowed.at(-1);
+        current.order = 'default';
+      }
     }
     for (const name of METHODS) {
       const length = Number(saved.simulation?.lengths?.[name] ?? saved.simulation?.length);
@@ -65,7 +73,7 @@ export function loadSettings(storage) {
       const current = defaults[mode];
       const count = Number(current.iterations), runs = Number(current.experiments);
       if (!Number.isInteger(count) || count < 100 || count > 10000) current.iterations = '2000';
-      if (!Number.isInteger(runs) || runs < 1 || runs > 200) current.experiments = '200';
+      if (!Number.isInteger(runs) || runs < 1 || runs > MAX_EXPERIMENTS) current.experiments = '200';
     }
     const parse = text => text.trim().replace(/^\[|\]$/g, '').trim().split(/[,\s]+/).map(Number);
     const lengths = parse(defaults.optimization.lengths);
@@ -89,13 +97,30 @@ export function saveSettings(storage, settings) {
   catch { /* Private browsing and disabled storage must not break experiments. */ }
 }
 
-export function rankOrder(results, order) {
-  if (order === 'default') return [...METHODS];
-  const valid = name => !results[name].error && Number.isFinite(results[name].mse);
-  return [...METHODS].sort((a, b) => {
-    if (valid(a) !== valid(b)) return valid(a) ? -1 : 1;
-    if (!valid(a)) return 0;
-    return (order === 'asc' ? 1 : -1 ) * (results[a].mse - results[b].mse);
+// Sort unformatted values without mutating the original result order.
+export function sortResultRows(rows, order, value) {
+  if (order === 'default') return [...rows];
+  const present = v => typeof v === 'number' ? Number.isFinite(v) : typeof v === 'string' && v.trim() !== '';
+  const direction = order === 'asc' ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    const x = value(a), y = value(b);
+    if (present(x) !== present(y)) return present(x) ? -1 : 1;
+    if (!present(x)) return 0;
+    return direction * (typeof x === 'number' && typeof y === 'number' ? x - y :
+      String(x).localeCompare(String(y), 'en', { sensitivity: 'base' }));
+  });
+}
+export function rankOrder(results, order, column = 'mse', metadata = null) {
+  return sortResultRows(METHODS, order, name => {
+    const r = results[name];
+    if (r.error || !Number.isFinite(r.mse)) return null;
+    switch (column) {
+      case 'method': return name;
+      case 'length': return metadata?.lengths[name];
+      case 'step': return name.endsWith('LMS') ? metadata?.parameters[name] : null;
+      case 'factor': return name.endsWith('RLS') ? metadata?.parameters[name] : null;
+      default: return r.mse;
+    }
   });
 }
 

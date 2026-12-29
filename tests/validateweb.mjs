@@ -85,7 +85,7 @@ test('spectrogram locates a 1 kHz sinusoid in the correct FFT bin',()=>{
 });
 
 
-import { rankOrder, defaultSettings, loadSettings, saveSettings, createLatestTask } from '../web/ui-state.js';
+import { rankOrder, sortResultRows, defaultSettings, loadSettings, saveSettings, createLatestTask } from '../web/ui-state.js';
 import { csv, resultRows, wav } from '../web/exports.js';
 import { nearestIndex } from '../web/charts.js';
 
@@ -334,4 +334,34 @@ test('optimization candidate order does not change candidate measurements', () =
     assert.equal(other.mse,candidate.mse);
   }
   assert.deepEqual(a.best,b.best);
+});
+
+test('column sorting uses raw values and preserves default order, missing values and ties', () => {
+  const results = Object.fromEntries(METHODS.map((name,i)=>[name,{mse:i+1}]));
+  results.NLMS.error = 'unstable';
+  const meta = {lengths:{Wiener:14,LMS:10,NLMS:4,RLS:12,FxLMS:10,FxNLMS:16,FxRLS:10},
+    parameters:{LMS:.1,NLMS:.2,RLS:.997,FxLMS:.05,FxNLMS:.5,FxRLS:.999}};
+  assert.deepEqual(rankOrder(results,'asc','method'),['FxLMS','FxNLMS','FxRLS','LMS','RLS','Wiener','NLMS']);
+  assert.deepEqual(rankOrder(results,'desc','length',meta),['FxNLMS','Wiener','RLS','LMS','FxLMS','FxRLS','NLMS']);
+  assert.deepEqual(rankOrder(results,'asc','step',meta),['FxLMS','LMS','FxNLMS','Wiener','NLMS','RLS','FxRLS']);
+  assert.deepEqual(rankOrder(results,'desc','factor',meta),['FxRLS','RLS','Wiener','LMS','NLMS','FxLMS','FxNLMS']);
+  assert.deepEqual(rankOrder(results,'default','factor',meta),METHODS);
+  const items = [{mse:1e-4},{mse:2e-6},{mse:NaN},{mse:2e-6}];
+  assert.deepEqual(sortResultRows(items,'asc',x=>x.mse),[items[1],items[3],items[0],items[2]]);
+  assert.deepEqual(sortResultRows(items,'desc',x=>x.mse),[items[0],items[1],items[3],items[2]]);
+  const settings = defaultSettings();
+  settings.simulation.sortColumn='step'; settings.simulation.order='desc';
+  settings.optimization.sortColumn='candidate:0.07'; settings.optimization.order='asc';
+  assert.deepEqual(loadSettings({getItem:()=>JSON.stringify(settings)}),settings);
+});
+
+test('simulation and optimization accept more than 200 experiments', () => {
+  const count = 201, settings = {iterations:100,experiments:count};
+  assert.equal(simulation(bpir,settings).experiments,count);
+  assert.equal(optimization(bpir,{...settings,algorithm:'Wiener',lengths:[10]}).experiments,count);
+  assert.throws(()=>simulation(bpir,{...settings,experiments:1001}),/1–1000 experiments/);
+  assert.throws(()=>optimization(bpir,{...settings,experiments:1001,lengths:[10]}),/1–1000 experiments/);
+  const saved = defaultSettings();
+  saved.simulation.experiments='1000'; saved.optimization.experiments='201';
+  assert.deepEqual(loadSettings({getItem:()=>JSON.stringify(saved)}),saved);
 });

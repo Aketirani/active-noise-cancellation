@@ -917,25 +917,55 @@ progress {
   }
 }
 
-.sort-arrow {
+.reset-order {
+  border:0;
+  background:transparent;
+  color:var(--blue);
+  font-size:12px;
+  font-weight:650;
+  white-space:nowrap;
+  padding:7px 8px;
+  border-radius:6px;
+  flex-shrink:0;
+}
+.reset-order:hover, .sort-column:hover {background:var(--soft);}
+.sort-column {
   border:0;
   background:transparent;
   color:var(--muted);
-  font-size:20px;
-  line-height:1;
-  padding:5px 8px;
-  border-radius:6px;
+  font:inherit;
+  font-weight:650;
+  padding:4px 2px;
+  border-radius:4px;
+  min-width:0;
+  white-space:normal;
+  cursor:pointer;
 }
-
-.sort-arrow:hover {
-  background:var(--soft);
-  color:var(--blue);
+.sort-column::after {
+  content:' ↕';
+  font-size:11px;
 }
-
-.sort-arrow[data-order=asc],.sort-arrow[data-order=desc] {
-  color:var(--blue);
+.sort-column[data-order=asc]::after {content:' ↑';}
+.sort-column[data-order=desc]::after {content:' ↓';}
+.sort-column:not([data-order=default]) {color:var(--blue);}
+.rank-header .sort-column:first-child {text-align:left;}
+.rank-header .sort-column:last-child {text-align:right;}
+.noise-rank-header {
+  display:grid;
+  grid-template-columns:62px minmax(0,1fr) 63px;
+  align-items:center;
+  gap:8px;
+  padding:0 8px;
+  font-size:11px;
 }
-
+@media (max-width:720px) {
+  .noise-rank-header {grid-template-columns:52px minmax(0,1fr) 63px;}
+  .sort-column, .reset-order {min-height:44px;}
+}
+@media (max-width:480px) {
+  #sim-ranking .sort-column {font-size:10px;overflow-wrap:anywhere;line-height:1.15;}
+  #sim-ranking .sort-column::after {display:block;}
+}
 .sort-actions {
   display:flex;
   align-items:center;
@@ -1035,10 +1065,10 @@ progress {
 }
 
 @media (max-width: 720px) {
-  .mode-tabs button, .plain, .sort-arrow, .secondary, .play, .segmented button {
+  .mode-tabs button, .plain, .reset-order, .secondary, .play, .segmented button {
     min-height: 44px;
   }
-  .sort-arrow, .play {
+  .reset-order, .play {
     min-width: 44px;
   }
   .control input[type=number], .control input[type=text], .control select {
@@ -1123,8 +1153,8 @@ progress {
   font-variant-numeric: tabular-nums;
 }
 #sim-ranking .rank-header {font-size: 11px; font-weight: 600; color: var(--muted, #526276);}
-#sim-ranking .rank-header span:first-child, #sim-ranking .rank-name {text-align: left;}
-#sim-ranking .rank-header span:last-child, #sim-ranking .rank-mse {text-align: right;}
+#sim-ranking .rank-name {text-align: left;}
+#sim-ranking .rank-mse {text-align: right;}
 #sim-ranking .rank-parameter {font-size: 12px;}
 @media (max-width: 480px) {
   #sim-ranking .rank-row, #sim-ranking .rank-header {gap: 3px; padding: 8px 4px;}

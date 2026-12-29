@@ -53,8 +53,14 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     await ready();
     assert.equal(await page.locator('#sim-best').innerText(),'FxNLMS');
     assert.match(await page.locator('#sim-ranking .selected').innerText(),/Wiener/);
-    await page.locator('#sim-sort').click();
+    await page.locator('#sim-ranking [data-column=mse]').click();
     assert.equal(await page.locator('#sim-ranking .rank-name').first().innerText(),'FxNLMS');
+    await page.locator('#sim-ranking [data-column=mse]').click();
+    assert.equal(await page.locator('#sim-ranking [data-column=mse]').getAttribute('data-order'),'desc');
+    await page.locator('#sim-ranking [data-column=method]').click();
+    assert.equal(await page.locator('#sim-ranking .rank-name').first().innerText(),'FxLMS');
+    await page.locator('#sim-ranking [data-column=method]').click();
+    assert.equal(await page.locator('#sim-ranking .rank-name').first().innerText(),'Wiener');
     await page.locator('#sim-sort-reset').click();
     assert.equal(await page.locator('#sim-ranking .rank-name').first().innerText(),'Wiener');
     await page.locator('#sim-legend button').first().click();
@@ -76,6 +82,16 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     assert.equal(await page.locator('#sim-length-Wiener').getAttribute('min'),'10');
     assert.equal(await page.locator('#sim-length-Wiener').getAttribute('max'),'16');
     assert.equal(await page.locator('#sim-NLMS').inputValue(),'0.5');
+    for (const [id, initial, next] of [['LMS','0.05',0.06],['NLMS','0.5',0.51],['FxLMS','0.1',0.11],
+      ['FxNLMS','0.3',0.31],['RLS','0.997',0.998],['FxRLS','0.997',0.998]]) {
+      const field = page.locator('#sim-' + id);
+      await field.press('ArrowUp');
+      assert.ok(Math.abs(Number(await field.inputValue()) - next) < 1e-10);
+      await field.fill(initial);
+    }
+    await page.locator('#sim-experiments').press('ArrowUp');
+    assert.equal(await page.locator('#sim-experiments').inputValue(),'201');
+    assert.equal(await page.locator('#sim-experiments').getAttribute('max'),'1000');
     await page.locator('#sim-experiments').fill('3');
     await page.locator('#sim-NLMS').fill('0.2');
     await page.locator('#sim-length-NLMS').fill('14');
@@ -86,8 +102,19 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     assert.equal(await page.locator('#sim-NLMS').inputValue(),'0.2');
     assert.equal(await page.locator('#sim-length-NLMS').inputValue(),'14');
     assert.equal(await page.locator('#sim-length-Wiener').inputValue(),'10');
-    assert.deepEqual(await page.locator('#sim-ranking .rank-header span').allTextContents(),['Method','Filter Length','Step Size','Forgetting Factor','MSE']);
+    assert.deepEqual(await page.locator('#sim-ranking .rank-header button').allTextContents(),['Method','Filter Length','Step Size','Forgetting Factor','MSE']);
     assert.deepEqual(await page.locator('#sim-ranking .rank-row').filter({has:page.locator('.rank-name', {hasText:/^NLMS$/})}).locator('.rank-parameter').allTextContents(), ['14','0.2','—']);
+    await page.locator('#sim-ranking [data-column=length]').click();
+    await page.locator('#sim-ranking [data-column=length]').click();
+    assert.equal(await page.locator('#sim-ranking .rank-name').first().innerText(),'NLMS');
+    await page.locator('#sim-ranking [data-column=step]').click();
+    assert.equal(await page.locator('#sim-ranking .rank-name').first().innerText(),'LMS');
+    await page.locator('#sim-ranking [data-column=factor]').click();
+    assert.equal(await page.locator('#sim-ranking .rank-name').first().innerText(),'RLS');
+    await page.reload();
+    await ready();
+    assert.equal(await page.locator('#sim-ranking [data-column=factor]').getAttribute('data-order'),'asc');
+    await page.locator('#sim-sort-reset').click();
     await page.locator('#sim-reset').click();
     await ready();
     assert.equal(await page.locator('#sim-NLMS').inputValue(),'0.5');
@@ -95,6 +122,19 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     await page.locator('[data-mode=optimization]').click();
     await ready();
     assert.equal(await page.locator('#opt-best-length').innerText(),'14');
+    await page.locator('#opt-experiments').press('ArrowUp');
+    assert.equal(await page.locator('#opt-experiments').inputValue(),'201');
+    assert.equal(await page.locator('#opt-experiments').getAttribute('max'),'1000');
+    await page.locator('#opt-experiments').fill('200');
+    const bestText = await page.locator('#opt-table .best-cell').innerText();
+    await page.locator('#opt-table [data-column=length]').click();
+    await page.locator('#opt-table [data-column=length]').click();
+    assert.equal(await page.locator('#opt-table tbody tr:first-child td:first-child').innerText(),'16');
+    await page.locator('#opt-table [data-column="candidate:0.07"]').click();
+    assert.equal(await page.locator('#opt-table .best-cell').innerText(),bestText);
+    assert.equal(await page.locator('#opt-table tbody tr:first-child td:first-child').innerText(),'14');
+    await page.locator('#opt-sort-reset').click();
+    assert.equal(await page.locator('#opt-table tbody tr:first-child td:first-child').innerText(),'10');
     await page.locator('#opt-lengths').fill('10, 24');
     await page.locator('#opt-run').click();
     assert.match(await page.locator('#opt-error').innerText(),/4 to 16/);
@@ -134,6 +174,12 @@ test('interactive demo: mobile layout, runs, resets, exports, plots, persistence
     assert.equal(await page.locator('#noise-retry').isVisible(),true);
     await page.locator('#noise-retry').click();
     await ready();
+    await page.locator('#ranking [data-column=method]').click();
+    assert.equal(await page.locator('#ranking .rank-name').first().innerText(),'FxLMS');
+    await page.locator('#ranking [data-column=mse]').click();
+    assert.equal(await page.locator('#ranking [data-column=mse]').getAttribute('data-order'),'asc');
+    await page.locator('#noise-sort-reset').click();
+    assert.equal(await page.locator('#ranking .rank-name').first().innerText(),'Wiener');
     const heatReadout=page.locator('#spec-clean + .chart-readout');
     await page.locator('#spec-clean').tap();
     assert.equal(await heatReadout.isVisible(),true);

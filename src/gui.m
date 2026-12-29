@@ -277,7 +277,7 @@ classdef gui < matlab.apps.AppBase
                 if strcmp(parts{end}, 'T')
                     limits = [100 10000]; integral = true;
                 elseif strcmp(parts{end}, 'N')
-                    limits = [1 200]; integral = true;
+                    limits = [1 1000]; integral = true;
                 elseif numel(parts) == 3 && strcmp(parts{2}, 'lengths')
                     limits = [10 16]; integral = true;
                 elseif strcmp(key, 'noise__L')
@@ -414,12 +414,83 @@ classdef gui < matlab.apps.AppBase
                 end
                 try
                     info = dir(file);
-                    uilabel(content, 'Text', ['File Updated: ', filetimestamp(info, app.Config.time_zone)], 'FontColor', app.MutedColor);
-                    data = formatresulttable(readtable(file, 'VariableNamingRule', 'preserve'));
-                    uitable(content, 'Data', data, 'ColumnName', data.Properties.VariableNames, ...
-                        'ColumnWidth', 'auto');
+                    raw = readtable(file, 'VariableNamingRule', 'preserve');
+                    header = uigridlayout(content, [1 2], 'ColumnWidth', {'1x', 100}, ...
+                        'Padding', [0 0 0 0], 'ColumnSpacing', 6, 'BackgroundColor', [1 1 1]);
+                    uilabel(header, 'Text', ['File Updated: ', filetimestamp(info, app.Config.time_zone)], ...
+                        'FontColor', app.MutedColor);
+                    reset = uibutton(header, 'Text', 'Reset Order', 'FontColor', app.AccentColor, ...
+                        'BackgroundColor', [0.96 0.97 0.98], 'Tooltip', 'Reset result order', ...
+                        'UserData', struct('column', '', 'direction', 'default'));
+                    data = resulttableview(raw, 'default');
+                    columns = data.Properties.VariableNames;
+                    % Fixed matching widths keep the clickable headers aligned
+                    % with the table; wide results scroll horizontally together.
+                    widths = max(90, 8 * double(strlength(string(columns))) + 30);
+                    body = uigridlayout(content, [2 1], 'RowHeight', {30, '1x'}, ...
+                        'ColumnWidth', {sum(widths) + 22}, 'RowSpacing', 0, ...
+                        'Padding', [0 0 0 0], 'BackgroundColor', [1 1 1], 'Scrollable', 'on');
+                    heads = uigridlayout(body, [1 numel(columns)+1], ...
+                        'ColumnWidth', [num2cell(widths), {20}], 'ColumnSpacing', 0, ...
+                        'Padding', [1 0 1 0], 'BackgroundColor', [1 1 1]);
+                    buttons = gobjects(1, numel(columns));
+                    for j = 1:numel(columns)
+                        buttons(j) = uibutton(heads, 'Text', [columns{j}, ' ↕'], ...
+                            'FontWeight', 'bold', 'FontColor', app.TextColor, ...
+                            'BackgroundColor', [0.96 0.97 0.98]);
+                    end
+                    tbl = uitable(body, 'Data', data, 'ColumnName', [], 'RowName', [], ...
+                        'ColumnWidth', num2cell(widths), 'ColumnSortable', false);
+                    for j = 1:numel(columns)
+                        buttons(j).ButtonPushedFcn = @(~, ~) app.updateResultOrder(tbl, raw, reset, buttons, columns, columns{j});
+                    end
+                    reset.ButtonPushedFcn = @(~, ~) app.updateResultOrder(tbl, raw, reset, buttons, columns, '');
+                    app.updateResultOrder(tbl, raw, reset, buttons, columns, '');
                 catch ME
+                    delete(content.Children);
                     uilabel(content, 'Text', ['Unable to read results: ', ME.message], 'WordWrap', 'on');
+                end
+            end
+        end
+
+        % Sort raw values, not formatted strings, and keep the optimum highlighted.
+        function updateResultOrder(app, tbl, raw, reset, buttons, columns, column)
+            previous = reset.UserData;
+            if isempty(column)
+                direction = 'default';
+            elseif strcmp(previous.column, column) && strcmp(previous.direction, 'ascend')
+                direction = 'descend';
+            else
+                direction = 'ascend';
+            end
+            [data, bestRows] = resulttableview(raw, direction, column);
+            if ~isempty(tbl.StyleConfigurations), removeStyle(tbl); end
+            tbl.Data = data;
+            tbl.ColumnName = [];
+            if ~isempty(bestRows)
+                style = uistyle('BackgroundColor', [0.898 0.957 0.929], ...
+                    'FontColor', [0.16 0.45 0.27], 'FontWeight', 'bold');
+                addStyle(tbl, style, 'row', bestRows(:).');
+            end
+            reset.UserData = struct('column', column, 'direction', direction);
+            for j = 1:numel(columns)
+                arrow = '↕';
+                next = 'ascending';
+                active = strcmp(column, columns{j});
+                if active && strcmp(direction, 'ascend')
+                    arrow = '↑';
+                    next = 'descending';
+                elseif active && strcmp(direction, 'descend')
+                    arrow = '↓';
+                end
+                buttons(j).Text = [columns{j}, ' ', arrow];
+                buttons(j).Tooltip = ['Sort ', columns{j}, ' ', next];
+                if active
+                    buttons(j).FontColor = app.AccentColor;
+                    buttons(j).BackgroundColor = [0.84 0.90 0.96];
+                else
+                    buttons(j).FontColor = app.TextColor;
+                    buttons(j).BackgroundColor = [0.96 0.97 0.98];
                 end
             end
         end
