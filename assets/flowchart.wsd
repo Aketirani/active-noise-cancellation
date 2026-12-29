@@ -23,7 +23,7 @@ repeat
   }
 
   partition "anc.m" #F1F5F9 {
-    #ECFDF5:Execute Selected Modes In Order\nRecord Audio — recorder.m\nSimulate Filters — simulation.m\nOptimize Parameters — optpara.m\nNoise Reduction — noisyspeech.m;
+    #ECFDF5:Execute Selected Modes In Order\nSimulate Filters — simulation.m\nOptimize Parameters — optpara.m\nRecord Audio — recorder.m\nNoise Reduction — noisyspeech.m;
   }
 
   #FEF3C7:Update Execution Status\nCompleted · Stopped · Failed · Interrupted;

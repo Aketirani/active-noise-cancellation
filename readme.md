@@ -88,7 +88,7 @@ active-noise-cancellation/
 │   │   └── resulttable.m    # Format and sort results
 │   ├── anc.m                # ANC pipeline
 │   └── gui.m                # Graphical user interface
-├── tests/                   # Independent filter validation
+├── tests/                   # Quick MATLAB and web validation
 ├── web/                     # Interactive browser application
 ├── .gitignore               # Git ignore rules
 ├── license.md               # Source code license

@@ -1,6 +1,6 @@
 # Dataset
 
-The bundled signals are newly generated for this project. The speech files are AI-generated using Sound, not recordings of human speakers or samples from an external speech corpus.
+The bundled signals are newly generated for this project. The speech files are generated using Sound, not recordings of human speakers or samples from an external speech corpus.
 
 | File | Samples | Generation |
 | --- | ---: | --- |
