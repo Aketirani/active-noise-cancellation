@@ -144,20 +144,20 @@ Filtered-X algorithms account for the secondary path during adaptation. In this 
 
 ## 📈 Results
 
-The included results and plots show the original reference experiments. Execute the project to generate results using the current parameters.
+The included results and plots were generated using the default MATLAB parameters. Each CSV includes the filter parameters used and the corresponding mean squared error (MSE).
 
 <table>
   <thead>
     <tr><th align="left">CSV Results</th><th align="left">Description</th></tr>
   </thead>
   <tbody>
-    <tr><td><a href="results/SimulationErrors.csv"><code>results/SimulationErrors.csv</code></a></td><td>Filter errors for simulated signals</td></tr>
+    <tr><td><a href="results/SimulationErrors.csv"><code>results/SimulationErrors.csv</code></a></td><td>Simulation errors and filter parameters</td></tr>
   </tbody>
   <tbody>
-    <tr><td><a href="results/NoisySpeechErrors.csv"><code>results/NoisySpeechErrors.csv</code></a></td><td>Filter errors for noisy speech</td></tr>
+    <tr><td><a href="results/OptimalParameters.csv"><code>results/OptimalParameters.csv</code></a></td><td>Parameter combinations and optimal result</td></tr>
   </tbody>
   <tbody>
-    <tr><td><a href="results/OptimalParameters.csv"><code>results/OptimalParameters.csv</code></a></td><td>Optimized filter parameters</td></tr>
+    <tr><td><a href="results/NoisySpeechErrors.csv"><code>results/NoisySpeechErrors.csv</code></a></td><td>Speech errors, filter parameters and SNR</td></tr>
   </tbody>
 </table>
 
@@ -177,24 +177,24 @@ The included results and plots show the original reference experiments. Execute 
   <tbody>
     <tr>
       <td align="center" valign="top">
-        <strong>Noisy Speech Comparisons</strong><br />
-        <a href="plots/NoisySpeechComparisons.png"><img src="plots/NoisySpeechComparisons.png" alt="Noisy Speech Comparisons" width="350" /></a>
+        <strong>Optimal Parameters</strong><br />
+        <a href="plots/OptimalParameters.png"><img src="plots/OptimalParameters.png" alt="Optimal Parameters" width="350" /></a>
       </td>
       <td align="center" valign="top">
-        <strong>Noisy Speech Performance</strong><br />
-        <a href="plots/NoisySpeechPerformance.png"><img src="plots/NoisySpeechPerformance.png" alt="Noisy Speech Performance" width="350" /></a>
+        <strong>Noisy Speech Comparisons</strong><br />
+        <a href="plots/NoisySpeechComparisons.png"><img src="plots/NoisySpeechComparisons.png" alt="Noisy Speech Comparisons" width="350" /></a>
       </td>
     </tr>
   </tbody>
   <tbody>
     <tr>
       <td align="center" valign="top">
-        <strong>Noisy Speech Convergence</strong><br />
-        <a href="plots/NoisySpeechConvergence.png"><img src="plots/NoisySpeechConvergence.png" alt="Noisy Speech Convergence" width="350" /></a>
+        <strong>Noisy Speech Performance</strong><br />
+        <a href="plots/NoisySpeechPerformance.png"><img src="plots/NoisySpeechPerformance.png" alt="Noisy Speech Performance" width="350" /></a>
       </td>
       <td align="center" valign="top">
-        <strong>Optimal Parameters</strong><br />
-        <a href="plots/OptimalParameters.png"><img src="plots/OptimalParameters.png" alt="Optimal Parameters" width="350" /></a>
+        <strong>Noisy Speech Convergence</strong><br />
+        <a href="plots/NoisySpeechConvergence.png"><img src="plots/NoisySpeechConvergence.png" alt="Noisy Speech Convergence" width="350" /></a>
       </td>
     </tr>
   </tbody>
