@@ -36,9 +36,9 @@ end
 check(rls(x(1:N),d(1:N),L,beta,lambda),yr,'RLS batch solution');
 
 % Filtered algorithms must reduce to their ordinary counterparts at S=1
-check(fxlms(x,d,L,mu,I,I,z),lms(x,d,L,mu),'FxLMS identity');
-check(fxnlms(x,d,L,mu,I,I,z,delta),nlms(x,d,L,mu,delta),'FxNLMS identity');
-check(fxrls(x,d,L,beta,lambda,I,I,z),rls(x,d,L,beta,lambda),'FxRLS identity');
+check(fxlms(x,d,L,mu,I,I),lms(x,d,L,mu),'FxLMS identity');
+check(fxnlms(x,d,L,mu,I,I,delta),nlms(x,d,L,mu,delta),'FxNLMS identity');
+check(fxrls(x,d,L,beta,lambda,I,I),rls(x,d,L,beta,lambda),'FxRLS identity');
 
 % Independent delayed secondary path and imperfect estimate
 S = [0; 0.8; 0.15];
@@ -70,11 +70,11 @@ for alg = {'FxLMS','FxNLMS','FxRLS'}
     end
     switch alg{1}
         case 'FxLMS'
-            [y,e] = fxlms(x,d,L,mu,S,Sh,z);
+            [y,e] = fxlms(x,d,L,mu,S,Sh);
         case 'FxNLMS'
-            [y,e] = fxnlms(x,d,L,mu,S,Sh,z,delta);
+            [y,e] = fxnlms(x,d,L,mu,S,Sh,delta);
         case 'FxRLS'
-            [y,e] = fxrls(x,d,L,beta,lambda,S,Sh,z);
+            [y,e] = fxrls(x,d,L,beta,lambda,S,Sh);
     end
     check(y,expected,alg{1});
     check(e,(d-y).^2,[alg{1}, ' squared error']);
@@ -89,178 +89,154 @@ for y = {lms(x,d,L,mu), nlms(x,d,L,mu,delta), rls(x,d,L,beta,lambda)}
 end
 check(wiener(zeros(size(x)),d,L),zeros(size(x)),'Wiener singular correlation');
 check(nlms(zeros(size(x)),d,L,mu,delta),zeros(size(x)),'NLMS zero reference');
-check(fxlms(x,d,L,mu),zeros(size(x)),'FxLMS omitted path');
 reject(@() nlms(x,d,L,2,delta));
-reject(@() fxnlms(x,d,L,2,S,Sh,z,delta));
-p = parameters(); p.optimization.alg = 'NLMS'; p.optimization.mu_vec = [0.1 2];
-reject(@() parameters(p));
+reject(@() fxnlms(x,d,L,2,S,Sh,delta));
+% Both modes read their independent defaults directly from the shared file.
+p = loadconfig('parameters.txt');
+assert(p.simulation.nlms_step_size == 0.5 && p.noise_reduction.nlms_step_size == 0.05);
+assert(p.simulation.fxlms_step_size == 0.1 && p.noise_reduction.fxlms_step_size == 0.35);
+c = loadconfig('config.txt');
+assert(strcmp(c.data.speech, 'speech.mat') && strcmp(c.data.example_recording, 'rec.mat'));
+assert(strcmp(c.plots.simulation_performance, 'SimulationPerformance.png'));
+assert(strcmp(c.results.noise_reduction, 'NoisySpeechErrors.csv'));
+disp('Shared configuration: passed');
 
-% Independent mode and algorithm settings, including legacy migration.
-p = parameters();
-assert(p.simulation.filters.NLMS == 0.5 && p.noise.filters.NLMS == 0.05);
-assert(p.simulation.filters.FxLMS == 0.1 && p.noise.filters.FxLMS == 0.35);
-p.simulation.filters.NLMS = 0.2;
-p.simulation.lengths.NLMS = 12;
-p.noise.filters.RLS = 0.98;
-p.noise.L = 16;
-p.noise.intensity = 75;
-p.simulation.T = 12;
-p.simulation.N = 3;
-p.optimization.T = 300;
-p.optimization.N = 5;
-p = parameters(p);
-assert(p.simulation.filters.NLMS == 0.2 && p.noise.filters.NLMS == 0.05);
-assert(p.noise.filters.RLS == 0.98 && p.simulation.filters.RLS == 0.997);
-assert(p.simulation.lengths.NLMS == 12 && p.simulation.lengths.LMS == 10);
-assert(p.noise.L == 16 && p.noise.intensity == 75);
-assert(p.optimization.T == 300 && p.optimization.N == 5 && p.simulation.N == 3);
-old = struct('d', 4, 'p', 0, 'T', 2000, 'N', 200, 'L', 14, ...
-    'L_vec', [10 12 14 16], 'mu_vec', [0.01 0.1], 'alg', 'LMS', 'play', 'none');
-legacy = parameters(old);
-assert(isequal(legacy.optimization.beta_vec, [0.99, 0.995, 0.997, 0.998, 0.999]));
-assert(legacy.simulation.lengths.W == 14 && legacy.noise.L == 14);
-assert(isequal(legacy.simulation.filters, filterparameters('simulation')));
-assert(isequal(legacy.noise.filters, filterparameters('noise')));
-bad = p; bad.optimization.alg = 'RLS'; bad.optimization.beta_vec = [0.997, 1]; reject(@() parameters(bad));
-bad = p; bad.simulation.lengths.LMS = 13; reject(@() parameters(bad));
-bad = p; bad.optimization.T = 10; reject(@() parameters(bad));
-inactive = parameters(); inactive.optimization.alg = 'W';
-inactive.optimization.mu_vec = NaN; inactive.optimization.beta_vec = NaN;
-parameters(inactive, true);
-strict = parameters(); strict.simulation.N = 1000; strict.optimization.N = 201;
-parameters(strict, true);
-strict.optimization.N = 1001; reject(@() parameters(strict, true));
-strict = parameters(); strict.simulation.N = 1001; reject(@() parameters(strict, true));
-strict = parameters(); strict.simulation.lengths.LMS = 8;
-parameters(strict); reject(@() parameters(strict, true));
-strict = parameters(); strict.noise.L = 11;
-parameters(strict); reject(@() parameters(strict, true));
-strict = parameters(); strict.optimization.alg = 'FxRLS'; strict.optimization.L_vec = [4 10];
-parameters(strict); reject(@() parameters(strict, true));
-reject(@() filterparameters('simulation', struct('NLMS', 2)));
-reject(@() filterparameters('noise', struct('RLS', 1)));
-reject(@() filterparameters('simulation', struct('LMS', 0)));
-reject(@() filterparameters('noise', struct('Wiener', 0.1)));
-
-% Check the settings actually reach both analysis functions.
+% Run each analysis with small synthetic signals and temporary output files.
 folder = tempname;
 mkdir(folder);
 cleanup = onCleanup(@() rmdir(folder, 's'));
-c = struct('res_path', folder, 'plot_path', folder, 'res1', 'sim.csv', ...
-    'res2', 'opt.csv', 'fig3', 'opt.png', 'res3', 'noise.csv', 'fig1', 'sim1.png', 'fig2', 'sim2.png', ...
-    'fig4', 'noise1.png', 'fig5', 'noise2.png', 'fig6', 'noise3.png', 'fs', 8000);
+c.results.path = folder;
+c.plots.path = folder;
+c.logs.path = folder;
+c.data.path = folder;
 checkpoint = @() [];
 progress = @(~) [];
 path = [0.3; -0.2; 0.1];
+methods = {'wiener','lms','nlms','rls','fxlms','fxnlms','fxrls'};
+for method = methods
+    key = [method{1} '_filter_length'];
+    p.simulation.(key) = 4;
+    p.noise_reduction.(key) = 4;
+end
+p.simulation.iterations = 300;
+p.simulation.experiments = 3;
+p.optimization.iterations = 300;
+p.optimization.experiments = 3;
 rng(12, 'twister');
-a = simulation(300, 3, 4, path, c, checkpoint, progress);
-cfg = filterparameters('simulation', struct('NLMS', 0.2));
+a = simulation(path, c, p, checkpoint, progress);
+cfg = p;
+cfg.simulation.nlms_step_size = 0.2;
 rng(12, 'twister');
-b = simulation(300, 3, 4, path, c, checkpoint, progress, cfg);
+b = simulation(path, c, cfg, checkpoint, progress);
 assert(a.MSE(3) ~= b.MSE(3));
 check(a.MSE([1 2 4:7]), b.MSE([1 2 4:7]), 'Independent simulation parameter');
 for k = 1:7
-    lengths = repmat(4, 1, 7);
-    lengths(k) = 2;
+    cfg = p;
+    cfg.simulation.([methods{k} '_filter_length']) = 2;
     rng(12, 'twister');
-    alternate = simulation(300, 3, lengths, path, c, checkpoint, progress);
+    alternate = simulation(path, c, cfg, checkpoint, progress);
     assert(a.MSE(k) ~= alternate.MSE(k));
     rest = setdiff(1:7, k);
     check(a.MSE(rest), alternate.MSE(rest), 'Independent simulation filter length');
 end
 assert(isequal(a.('Filter Length'), repmat(4,7,1)));
 assert(a{2,'Step Size'} == 0.05 && a{4,'Forgetting Factor'} == 0.997);
+cfg = p;
+cfg.simulation.lms_step_size = 1e6;
 rng(12, 'twister');
-unstable = simulation(300, 3, 4, path, c, checkpoint, progress, struct('LMS', 1e6));
+unstable = simulation(path, c, cfg, checkpoint, progress);
 assert(isnan(unstable.MSE(2)) && strcmp(unstable.Error{2}, 'Unstable'));
 check(a.MSE([1 3:7]), unstable.MSE([1 3:7]), 'Unstable algorithm isolation');
+
 speech = sin((1:1000)'/10);
 noise = 0.1*x(1:1000);
 rng(12, 'twister');
-a = noisyspeech(speech, noise, 4, path, c, 'none', checkpoint, progress);
-cfg = filterparameters('noise', struct('RLS', 0.98));
+a = noisyspeech(speech, noise, path, c, p, 'Synthetic', checkpoint, progress);
+cfg = p;
+cfg.noise_reduction.rls_forgetting_factor = 0.98;
 rng(12, 'twister');
-b = noisyspeech(speech, noise, 4, path, c, 'none', checkpoint, progress, cfg);
+b = noisyspeech(speech, noise, path, c, cfg, 'Synthetic', checkpoint, progress);
 assert(a.MSE(4) ~= b.MSE(4));
 check(a.MSE([1:3 5:7]), b.MSE([1:3 5:7]), 'Independent noise parameter');
-lengths = [4 6 4 4 4 6 4];
+cfg = p;
+cfg.noise_reduction.lms_filter_length = 6;
+cfg.noise_reduction.fxnlms_filter_length = 6;
 rng(12, 'twister');
-b = noisyspeech(speech, noise, lengths, path, c, 'none', checkpoint, progress);
-assert(isequal(b.('Filter Length'), lengths(:)));
+b = noisyspeech(speech, noise, path, c, cfg, 'Synthetic', checkpoint, progress);
+assert(isequal(b.('Filter Length'), [4;6;4;4;4;6;4]));
 assert(all(a.MSE([2 6]) ~= b.MSE([2 6])));
 check(a.MSE([1 3 4 5 7]), b.MSE([1 3 4 5 7]), 'Independent noise lengths');
-defaults = parameters();
-cfg = loadparameterconfig();
-assert(defaults.general.sample_rate == cfg.general.sample_rate);
-assert(isequal(defaults.optimization.grids.FxRLS.beta_vec, cfg.optimization.fxrls_forgetting_factors));
-paths = loadconfig();
-assert(strcmp(paths.data1, 'speech.mat') && strcmp(paths.data5, 'rec.mat'));
-assert(strcmp(paths.fig1, 'SimulationPerformance.png'));
-assert(strcmp(paths.res3, 'NoisySpeechErrors.csv'));
-assert(strcmp(paths.time_zone, cfg.general.time_zone));
-disp('Shared configuration format and path mapping: passed');
 
-for method = {'RLS', 'FxRLS'}
+% All seven optimization modes: lengths, step sizes and forgetting factors.
+for method = {'Wiener','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS'}
+    cfg = p;
+    cfg.optimization.algorithm = method{1};
+    key = lower(method{1});
+    cfg.optimization.([key '_filter_lengths']) = [4 6];
+    if endsWith(key, 'lms')
+        cfg.optimization.([key '_step_sizes']) = [0.03 0.05];
+    elseif endsWith(key, 'rls')
+        cfg.optimization.([key '_forgetting_factors']) = [0.995 0.999];
+    end
     rng(12, 'twister');
-    factors = [0.995, 0.997, 0.999];
-    [length, step, factor] = optpara(300, 3, [4, 6], [], path, method{1}, c, checkpoint, progress, factors);
-    assert(ismember(length, [4, 6]) && isnan(step) && ismember(factor, factors));
-    result = readtable(fullfile(c.res_path, c.res2), 'VariableNamingRule', 'preserve');
-    assert(height(result) == 6 && nnz(result.Best) == 1);
+    [L, step, factor] = optpara(path, c, cfg, checkpoint, progress);
+    assert(ismember(L, [4 6]));
+    result = readtable(fullfile(c.results.path, c.results.optimization), 'VariableNamingRule', 'preserve');
+    assert(nnz(result.Best) == 1);
     winner = result(logical(result.Best),:);
-    assert(winner.('Forgetting Factor') == factor && isnan(winner.('Step Size')));
-    reject(@() optpara(300, 3, 4, [], path, method{1}, c, checkpoint, progress, [0.997, 1]));
+    assert(winner.('Filter Length') == L);
+    if endsWith(key, 'lms')
+        assert(height(result) == 4 && ismember(step, [0.03 0.05]) && isnan(factor));
+        assert(winner.('Step Size') == step);
+    elseif endsWith(key, 'rls')
+        assert(height(result) == 4 && ismember(factor, [0.995 0.999]) && isnan(step));
+        assert(winner.('Forgetting Factor') == factor);
+    else
+        assert(height(result) == 2 && isnan(step) && isnan(factor));
+    end
 end
+disp('All seven optimization algorithms: passed');
 
-% The legacy optional forgetting factor argument and fair grid order.
+cfg = p;
+cfg.optimization.algorithm = 'LMS';
+cfg.optimization.lms_filter_lengths = [4 6];
+cfg.optimization.lms_step_sizes = [0.03 0.05];
 rng(12, 'twister');
-[~, ~, factor] = optpara(300, 2, 4, [], path, 'RLS', c, checkpoint, progress);
-defaults = parameters();
-assert(ismember(factor, defaults.optimization.beta_vec));
+optpara(path, c, cfg, checkpoint, progress);
+first = readtable(fullfile(c.results.path, c.results.optimization), 'VariableNamingRule','preserve');
+cfg.optimization.lms_filter_lengths = [6 4];
+cfg.optimization.lms_step_sizes = [0.05 0.03];
 rng(12, 'twister');
-optpara(300, 3, [4 6], [0.03 0.05], path, 'LMS', c, checkpoint, progress);
-first = readtable(fullfile(c.res_path,c.res2), 'VariableNamingRule','preserve');
-rng(12, 'twister');
-optpara(300, 3, [6 4], [0.05 0.03], path, 'LMS', c, checkpoint, progress);
-second = readtable(fullfile(c.res_path,c.res2), 'VariableNamingRule','preserve');
+optpara(path, c, cfg, checkpoint, progress);
+second = readtable(fullfile(c.results.path, c.results.optimization), 'VariableNamingRule','preserve');
 first = sortrows(first, {'Filter Length','Step Size'});
 second = sortrows(second, {'Filter Length','Step Size'});
 check(first.MSE, second.MSE, 'Optimization candidate order independence');
 
-% Execute the complete pipeline with and without simulation and compare
-% subsequent results and caller RNG state.
-c.data_path = folder;
-c.log_path = folder;
-c.log1 = 'validation_'; c.log2 = 'ddMMyyyy'; c.log3 = '.txt';
-c.data1 = 'speech.mat'; c.data2 = 'noise.mat'; c.data3 = 'bpir.mat';
+% Pipeline mode independence and preservation of caller RNG state.
 bpir = path;
-save(fullfile(folder,c.data1), 'speech');
-save(fullfile(folder,c.data2), 'noise');
-save(fullfile(folder,c.data3), 'bpir');
-p = parameters();
-p.simulation.T = 200; p.simulation.N = 2;
-p.optimization.T = 200; p.optimization.N = 2;
-p.optimization.L_vec = [4 6]; p.optimization.mu_vec = [0.03 0.05];
-p.noise.L = 4;
+save(fullfile(folder,c.data.speech), 'speech');
+save(fullfile(folder,c.data.noise), 'noise');
+save(fullfile(folder,c.data.primary_path), 'bpir');
 rng(42,'twister');
 state = rng;
-anc(false, false, true, true, progress, checkpoint, p, c);
+anc([false true true false], cfg, c, progress, checkpoint);
 assert(isequal(rng,state));
-optBefore = readtable(fullfile(folder,c.res2),'VariableNamingRule','preserve');
-noiseBefore = readtable(fullfile(folder,c.res3),'VariableNamingRule','preserve');
-p.simulation.N = 3;
-anc(false, true, true, true, progress, checkpoint, p, c);
+optBefore = readtable(fullfile(folder,c.results.optimization),'VariableNamingRule','preserve');
+noiseBefore = readtable(fullfile(folder,c.results.noise_reduction),'VariableNamingRule','preserve');
+cfg.simulation.experiments = 2;
+anc([true true true false], cfg, c, progress, checkpoint);
 assert(isequal(rng,state));
-optAfter = readtable(fullfile(folder,c.res2),'VariableNamingRule','preserve');
-noiseAfter = readtable(fullfile(folder,c.res3),'VariableNamingRule','preserve');
+optAfter = readtable(fullfile(folder,c.results.optimization),'VariableNamingRule','preserve');
+noiseAfter = readtable(fullfile(folder,c.results.noise_reduction),'VariableNamingRule','preserve');
 check(optBefore.MSE, optAfter.MSE, 'Optimization mode independence');
 check(noiseBefore.MSE, noiseAfter.MSE, 'Noise reduction mode independence');
 
 % Exercise the Results GUI formatter against each generated CSV and
 % both missing parameters and unstable errors.
-for file = {c.res1, c.res2, c.res3}
+for file = {c.results.simulation, c.results.optimization, c.results.noise_reduction}
     original = readtable(fullfile(folder,file{1}), 'VariableNamingRule','preserve');
-    formatted = formatresulttable(original);
+    formatted = resulttable(original);
     assert(height(formatted) == height(original));
     assert(iscellstr(formatted.MSE));
     assert(iscellstr(formatted.('Step Size')));
@@ -269,13 +245,11 @@ for file = {c.res1, c.res2, c.res3}
 end
 fixture = table([1e-4; NaN], [0.05; NaN], [NaN; 0.997], {'', 'Unstable'}', ...
     'VariableNames', {'MSE', 'Step Size', 'Forgetting Factor', 'Error'});
-formatted = formatresulttable(fixture);
+formatted = resulttable(fixture);
 assert(strcmp(formatted.MSE{2}, 'Unstable'));
 assert(strcmp(formatted{2,'Step Size'}, {'—'}));
 assert(strcmp(formatted{1,'Forgetting Factor'}, {'—'}));
 assert(ismember('Error', formatted.Properties.VariableNames));
-legacy = formatresulttable(table([1e-4; Inf], 'VariableNames', {'Error'}));
-assert(strcmp(legacy.Error{2}, 'Unstable'));
 disp('Results table formatting: passed');
 
 % Results ordering uses the original doubles (not formatted strings).
@@ -283,19 +257,20 @@ disp('Results table formatting: passed');
 raw = table({'Wiener'; 'LMS'; 'NLMS'; 'RLS'; 'FxLMS'; 'FxNLMS'; 'FxRLS'}, ...
     [1e-3; NaN; 1e-5; 1e-4; 1e-5; Inf; 2e-6], ...
     'VariableNames', {'Method', 'MSE'});
-[ascending, ~, canOrder] = resulttableview(raw, 'ascend');
-assert(canOrder && isequal(ascending.Method, raw.Method([7 3 5 4 1 2 6])));
-descending = resulttableview(raw, 'descend');
+ascending = resulttable(raw, 'ascend');
+assert(isequal(ascending.Method, raw.Method([7 3 5 4 1 2 6])));
+descending = resulttable(raw, 'descend');
 assert(isequal(descending.Method, raw.Method([1 4 3 5 7 2 6])));
-assert(isequaln(resulttableview(raw, 'default'), formatresulttable(raw)));
+reset = resulttable(raw, 'default');
+assert(isequal(reset.Method, raw.Method));
 assert(isnumeric(raw.MSE));
 raw.('Filter Length') = [12; 8; 10; 14; 10; 4; 16];
 raw.('Step Size') = [NaN; .1; .5; NaN; .05; .01; NaN];
-ordered = resulttableview(raw, 'ascend', 'Method');
+ordered = resulttable(raw, 'ascend', 'Method');
 assert(isequal(ordered.Method, {'FxLMS'; 'FxRLS'; 'NLMS'; 'RLS'; 'Wiener'; 'LMS'; 'FxNLMS'}));
-ordered = resulttableview(raw, 'ascend', 'Filter Length');
+ordered = resulttable(raw, 'ascend', 'Filter Length');
 assert(isequal(ordered.Method, raw.Method([3 5 1 4 7 2 6])));
-ordered = resulttableview(raw, 'descend', 'Step Size');
+ordered = resulttable(raw, 'descend', 'Step Size');
 assert(isequal(ordered.Method, raw.Method([3 5 1 2 4 6 7])));
 disp('Results ordering and reset: passed');
 
@@ -303,18 +278,35 @@ disp('Results ordering and reset: passed');
 % and cannot accidentally highlight an unstable candidate.
 fixture = table([10; 12; 14; 16], [1e-4; 1e-5; 1e-5; NaN], [0; 0; 1; 0], ...
     'VariableNames', {'Filter Length', 'MSE', 'Best'});
-[ordered, best] = resulttableview(fixture, 'ascend');
+[ordered, best] = resulttable(fixture, 'ascend');
 assert(isscalar(best) && ordered.('Filter Length')(best) == 14);
-[ordered, best] = resulttableview(fixture, 'descend');
+[ordered, best] = resulttable(fixture, 'descend');
 assert(isscalar(best) && ordered.('Filter Length')(best) == 14);
-[ordered, best] = resulttableview(fixture, 'default');
+[ordered, best] = resulttable(fixture, 'default');
 assert(best == 3 && ordered.('Filter Length')(best) == 14);
 fixture.Best = [0; 0; 0; 1];
-[~, best] = resulttableview(fixture, 'ascend');
+[~, best] = resulttable(fixture, 'ascend');
 assert(isempty(best));
-[~, ~, canOrder] = resulttableview(table(10, 'VariableNames', {'Filter Length'}), 'default');
-assert(~canOrder);
 disp('Optimization result highlighting: passed');
+
+% Full default experiment against the previously published MATLAB values.
+defaults = loadconfig('parameters.txt');
+paths = loadconfig('config.txt');
+reference = paths.results;
+paths.results.path = folder;
+paths.plots.path = folder;
+paths.logs.path = folder;
+anc([true true true false], defaults, paths, progress, checkpoint);
+for file = {reference.simulation, reference.optimization, reference.noise_reduction}
+    expected = readtable(fullfile(reference.path, file{1}), 'VariableNamingRule', 'preserve');
+    actual = readtable(fullfile(folder, file{1}), 'VariableNamingRule', 'preserve');
+    assert(height(actual) == height(expected));
+    assert(all(abs(actual.MSE./expected.MSE - 1) < 1e-5), 'Published MSE changed: %s', file{1});
+    if ismember('Best', expected.Properties.VariableNames)
+        assert(isequal(actual.Best, expected.Best), 'Published optimum changed.');
+    end
+end
+disp('Published MATLAB default results: passed');
 
 disp('Independent filter validation passed.');
 end

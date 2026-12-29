@@ -1,9 +1,9 @@
-import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, noiseParameterRange, noiseParameterValue, validateDemoLengths, demoMinLength, GENERAL, SIMULATION, OPTIMIZATION, NOISE, MAX_DEMO_LENGTH } from './parameters.js?v=17';
-import { FS, METHODS, DEFAULTS } from './filters.js?v=17';
-import { USES_STEP, USES_FACTOR } from './analysis.js?v=17';
-import { COLORS, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=17';
-import { defaultSettings, loadSettings, saveSettings, rankOrder, sortResultRows, createLatestTask } from './ui-state.js?v=17';
-import { csv, resultRows, wav, download, plotImage } from './exports.js?v=17';
+import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, noiseParameterRange, noiseParameterValue, validateDemoLengths, demoMinLength, GENERAL, SIMULATION, OPTIMIZATION, NOISE, MAX_DEMO_LENGTH } from './parameters.js?v=19';
+import { FS, METHODS, DEFAULTS } from './filters.js?v=19';
+import { USES_STEP, USES_FACTOR } from './analysis.js?v=19';
+import { COLORS, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=19';
+import { defaultSettings, loadSettings, saveSettings, rankOrder, sortResultRows, createLatestTask, parseList } from './ui-state.js?v=19';
+import { csv, resultRows, wav, download, plotImage } from './exports.js?v=19';
 const $ = id => document.getElementById(id);
 const ui = Object.fromEntries(['sample', 'algorithm', 'noise', 'length', 'parameter', 'parameter-label', 'parameter-value', 'parameter-min', 'parameter-max', 'parameter-control', 'noise-value', 'length-value', 'reset', 'status', 'error', 'input-snr', 'output-snr', 'metric-method', 'reduction', 'mse', 'chart-method', 'ranking', 'wave', 'chart', 'playback-state', 'play', 'seek', 'elapsed', 'duration', 'audio'].map(id => [id, $(id)]));
 let storage;
@@ -29,7 +29,6 @@ function persist() {
       sample: ui.sample.value,
       algorithm,
       noise: Number(ui.noise.value),
-      length: Number(ui.length.value),
       lengths: settings.lengths,
       parameters: settings.parameters,
       signal,
@@ -47,9 +46,6 @@ function persist() {
       grids: optGrids,
       iterations: $('opt-iterations').value,
       experiments: $('opt-experiments').value,
-      lengths: $('opt-lengths').value,
-      steps: $('opt-steps').value,
-      factors: $('opt-factors').value,
       order: resultSort.optimization.order, sortColumn: resultSort.optimization.column
     }
   });
@@ -109,6 +105,8 @@ function clearNoiseOutput() {
   ui.seek.disabled = true;
   ui.seek.value = 0;
   ui.elapsed.textContent = '0:00';
+  $('sample-duration').textContent = '—';
+  ui.duration.textContent = '0:00';
   ui['playback-state'].textContent = 'Ready';
   for (const key of ['input-snr', 'output-snr', 'reduction', 'mse'])ui[key].textContent = '—';
   ui.ranking.replaceChildren();
@@ -130,9 +128,13 @@ const latestNoise = createLatestTask(id => {
   setStatus('Computing Filters…', true);
   let worker;
   try {
-    worker = new Worker(new URL('./worker.js?v=17', import.meta.url), {type: 'module'});
+    worker = new Worker(new URL('./worker.js?v=19', import.meta.url), {type: 'module'});
     noiseWorker = worker;
-    worker.onmessage = ({data: {id: reply, output: result, error}}) => {
+    worker.onmessage = ({data: {ready, id: reply, output: result, error}}) => {
+      if (ready && noiseWorker === worker && latestNoise.current(id)) {
+        worker.postMessage({id, sample: snapshot.sample, settings: snapshot});
+        return;
+      }
       if (!latestNoise.current(reply) || noiseWorker !== worker)return;
       worker.terminate();
       noiseWorker = null;
@@ -152,7 +154,6 @@ const latestNoise = createLatestTask(id => {
       noiseWorker = null;
       noiseFailure('The filter worker could not start. Try again or open the demo over HTTPS.');
     };
-    worker.postMessage({id, sample: snapshot.sample, settings: snapshot});
   }catch (error) {
     worker?.terminate();
     noiseWorker = null;
@@ -218,6 +219,7 @@ for (const button of document.querySelectorAll('[data-signal]'))button.addEventL
 });
 function render() {
   const result = output.results[algorithm];
+  $('sample-duration').textContent = (output.clean.length / FS).toFixed(2) + ' s';
   ui['input-snr'].textContent = db(output.inputSNR);
   ui['output-snr'].textContent = result.error?'—': db(result.snr);
   ui.reduction.textContent = result.error?'—': db(result.reduction);
@@ -346,7 +348,7 @@ function drawWave() {
     ctx.lineTo(x, bottom);
     ctx.stroke();
     ctx.textAlign = i === 0?'left': i === 4?'right': 'center';
-    ctx.fillText(i + 's', x, h - 5);
+    ctx.fillText(+(i / 4 * (currentSamples?.length || output?.clean.length || 0) / FS).toFixed(2) + ' s', x, h - 5);
   }
   for (let i = 0; i <= 2; i++) {
     const y = top + (bottom - top ) *i / 2;
@@ -397,10 +399,10 @@ function prepareSpectrograms() {
 function drawNoisePlots() {
   const convergence = output?METHODS.filter(name => !output.results[name].error).map(name => ({name, values: output.results[name].residual})): [];
   legend($('noise-conv-legend'), convergence.map(s => s.name), drawNoisePlots);
-  lineChart(ui.chart, visibleSeries($('noise-conv-legend'), convergence), {xMax: 4, xLabel: 'Time (s)', yLabel: 'Error', selected: algorithm, envelope: true});
+  lineChart(ui.chart, visibleSeries($('noise-conv-legend'), convergence), {xMax: (output?.clean.length || 0) / FS, xLabel: 'Time (s)', yLabel: 'Error', selected: algorithm, envelope: true});
   const performance = output?METHODS.filter(name => !output.results[name].error).map(name => ({name, values: output.results[name].convergence})): [];
   legend($('noise-legend'), performance.map(s => s.name), drawNoisePlots);
-  lineChart($('noise-performance'), visibleSeries($('noise-legend'), performance), {xMax: 4, xLabel: 'Time (s)', yLabel: 'MSE (dB)', selected: algorithm});
+  lineChart($('noise-performance'), visibleSeries($('noise-legend'), performance), {xMax: (output?.clean.length || 0) / FS, xLabel: 'Time (s)', yLabel: 'MSE (dB)', selected: algorithm});
   $('spec-method').textContent = algorithm;
   $('spec-min').textContent = stfts?(stfts.peak - 80).toFixed(1) + ' dB': 'Low Magnitude';
   $('spec-max').textContent = stfts?stfts.peak.toFixed(1) + ' dB': 'High Magnitude';
@@ -480,11 +482,6 @@ function stopAnalysis(name, reset = false) {
     renderAnalysis(name);
   }
 }
-const parseList = value => {
-  const values = value.trim().replace(/^\[|\]$/g, '').trim().split(/[,\s]+/);
-  if (values.some(v => !v))return [];
-  return values.map(Number);
-};
 function readAnalysisSettings(name) {
   const p = prefix(name), iterations = Number($(p + '-iterations').value), experiments = Number($(p + '-experiments').value);
   if (name === 'simulation')return {iterations, experiments, lengths: readSimLengths(), parameters: readSimParameters()};
@@ -526,7 +523,7 @@ function runAnalysis(name) {
   renderAnalysis(name);
   let localWorker;
   try {
-    localWorker = new Worker(new URL('./worker.js?v=17', import.meta.url), {type: 'module'});
+    localWorker = new Worker(new URL('./worker.js?v=19', import.meta.url), {type: 'module'});
   }
   catch (error) {
     showAnalysisError(name, error.message);
@@ -538,8 +535,12 @@ function runAnalysis(name) {
   $(p + '-progress').hidden = false;
   $(p + '-progress-bar').value = 0;
   $(p + '-progress-label').textContent = '0%';
-  localWorker.onmessage = ({data: {progress, output, error}}) => {
+  localWorker.onmessage = ({data: {ready, progress, output, error}}) => {
     if (s.worker !== localWorker)return;
+    if (ready) {
+      localWorker.postMessage({id: 1, mode: name, settings});
+      return;
+    }
     if (progress) {
       const pct = Math.floor(100 * progress.completed / progress.total);
       $(p + '-progress-bar').value = pct;
@@ -567,7 +568,6 @@ function runAnalysis(name) {
     updateAnalysisStatus(name, 'Experiment Unavailable');
     showAnalysisError(name, 'Could not start the analysis worker.');
   };
-  localWorker.postMessage({id: 1, mode: name, settings});
 }
 function ranking(results, selected, onSelect, order, metadata = null) {
   const max = Math.max(1e-20, ...METHODS.filter(m => !results[m].error && Number.isFinite(results[m].mse)).map(m => results[m].mse));
@@ -878,7 +878,9 @@ for (const button of document.querySelectorAll('[data-plot]')) {
   });
 }
 
-$('sim-tail-label').textContent = 'Final ' + SIMULATION.mse_tail_samples + ' Iterations';
+for (const label of document.querySelectorAll('.sim-tail-label'))
+  label.textContent = 'Final ' + SIMULATION.mse_tail_samples + ' Iterations';
+$('sample-rate').textContent = FS.toLocaleString('en-US') + ' Hz';
 for (const p of ['sim','opt']) {
   $(''+p+'-iterations').min = GENERAL.min_iterations;
   $(''+p+'-iterations').max = GENERAL.max_iterations;
@@ -912,7 +914,8 @@ ui['length-value'].textContent = ui.length.value;
 for (const name of ['iterations', 'experiments'])$('sim-' + name).value = saved.simulation[name];
 for (const name of METHODS) $('sim-length-' + name).value = saved.simulation.lengths[name];
 for (const name of PARAMETER_NAMES)$('sim-' + name).value = saved.simulation.parameters[name];
-for (const name of ['algorithm', 'iterations', 'experiments', 'lengths', 'steps', 'factors'])$('opt-' + name).value = saved.optimization[name];
+for (const name of ['algorithm', 'iterations', 'experiments'])$('opt-' + name).value = saved.optimization[name];
+loadOpt(optSelected);
 refreshOpt();
 controls();
 selectSignal();

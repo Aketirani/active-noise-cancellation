@@ -1,4 +1,4 @@
-function [yhat, se] = fxrls(x, y, L, beta, lambda, Sw, Shw, Shx, checkpoint)
+function [yhat, se] = fxrls(x, y, L, beta, lambda, Sw, Shw, checkpoint)
 % Performs the Filtered-X Recursive Least Squares (FxRLS) algorithm
 %
 % Inputs:
@@ -7,9 +7,8 @@ function [yhat, se] = fxrls(x, y, L, beta, lambda, Sw, Shw, Shx, checkpoint)
 %   L          : [1x1] filter length (positive integer)
 %   beta       : [1x1] forgetting factor (0 < beta < 1)
 %   lambda     : [1x1] regularization (positive scalar)
-%   Sw         : [Px1] secondary path coefficients (optional, default=zeros(L,1))
-%   Shw        : [Lx1] estimated secondary path coefficients (optional, default=zeros(L,1))
-%   Shx        : [Lx1] estimated secondary path input state (optional, default=zeros(L,1))
+%   Sw         : [Px1] secondary path coefficients
+%   Shw        : [Lx1] estimated secondary path coefficients
 %   checkpoint : [function handle] optional cancellation callback
 %
 % Outputs:
@@ -17,22 +16,17 @@ function [yhat, se] = fxrls(x, y, L, beta, lambda, Sw, Shw, Shx, checkpoint)
 %   se   : [Nx1] squared error e(n)^2
 
 % validate inputs
-[x, y] = validatesignals(x, y, L);
+assert(isvector(x) && isvector(y) && numel(x) == numel(y) && ...
+    isscalar(L) && L >= 1 && L == fix(L) && L <= numel(y), ...
+    'Signals must be equal-length vectors with at least L samples.');
+x = double(x(:)); y = double(y(:));
 validateattributes(beta, {'numeric'}, {'scalar', 'real', 'finite', '>', 0, '<', 1});
 validateattributes(lambda, {'numeric'}, {'scalar', 'real', 'finite', 'positive'});
 
-% set default values for optional inputs
-if nargin<6 || isempty(Sw)
-    Sw = zeros(L, 1);
-end
-if nargin<7 || isempty(Shw)
-    Shw = zeros(L, 1);
-end
-if nargin<8 || isempty(Shx)
-    Shx = zeros(L, 1);
-end
-
-[Sw, Shw, Shx] = validatepath(Sw, Shw, Shx, L);
+% The secondary path and its estimate must be explicit.
+Sw = double(Sw(:)); Shw = double(Shw(:));
+assert(~isempty(Sw) && numel(Shw) == L, 'Invalid secondary path dimensions.');
+Shx = zeros(L,1); % estimated path input delay line
 
 % initialize variables
 Sy = zeros(size(y));  % secondary path output y'(n)
@@ -45,7 +39,7 @@ Pn = 1/lambda*eye(L); % initial inverse correlation matrix
 
 % perform algorithm
 for n = 1:length(y)
-    if nargin >= 9 && mod(n, 1024) == 0
+    if nargin >= 8 && mod(n, 1024) == 0
         checkpoint();
     end
     Wx = [x(n); Wx(1:L-1)];                 % update controller input vector

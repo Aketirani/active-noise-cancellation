@@ -6,8 +6,8 @@
     <meta name="description" content="Experiment with seven active noise cancellation algorithms, hear filtered speech, and compare live performance.">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <title>Active Noise Cancellation | Interactive Demo</title>
-    <link rel="stylesheet" href="style.css?v=17">
-    <script type="module" src="app.js?v=17"></script>
+    <link rel="stylesheet" href="style.css?v=19">
+    <script type="module" src="app.js?v=19"></script>
   </head>
   <body>
     <header class="topbar">
@@ -87,9 +87,9 @@
           </aside>
           <section class="workspace" aria-label="Simulation Results">
             <div class="metrics">
-              <div class="card metric"><span>Best Algorithm</span><strong id="sim-best">—</strong><small><span id="sim-tail-label"></span></small>
+              <div class="card metric"><span>Best Algorithm</span><strong id="sim-best">—</strong><small><span class="sim-tail-label"></span></small>
               </div>
-              <div class="card metric"><span>Best MSE</span><strong id="sim-mse">—</strong><small>Average Across Experiments</small>
+              <div class="card metric"><span>Best MSE</span><strong id="sim-mse">—</strong><small>Final Iterations · Across Experiments</small>
               </div>
               <div class="card metric"><span>Experiments</span><strong id="sim-count">—</strong><small id="sim-duration">Not Run</small>
               </div>
@@ -99,7 +99,7 @@
               <div class="card-head">
                 <div>
                   <h2>Algorithm Comparison</h2>
-                  <p><span id="sim-tail-label"></span> · Lower Is Better</p>
+                  <p><span class="sim-tail-label"></span> · Lower Is Better</p>
                 </div>
                 <div class="sort-actions"><button type="button" class="reset-order" id="sim-sort-reset" title="Reset Result Order">Reset Order</button>
                 </div>
@@ -240,7 +240,7 @@
           <p id="error" class="error" role="alert" hidden>
           </p>
           <button id="noise-retry" class="secondary" type="button" hidden>Retry</button>
-          <div class="run-info"><span>Sample Rate</span><b>8,000 Hz</b><span>Duration</span><b>4.00 s</b><span>Reference</span><b>Gaussian Noise</b>
+          <div class="run-info"><span>Sample Rate</span><b id="sample-rate">—</b><span>Duration</span><b id="sample-duration">—</b><span>Reference</span><b>Gaussian Noise</b>
           </div>
         </aside>
         <section class="workspace" aria-label="Experiment results">
@@ -267,7 +267,7 @@
               <canvas id="wave" role="img" aria-label="Selected signal waveform">
               </canvas>
             </div>
-            <div class="transport"><button type="button" id="play" class="play" aria-label="Play Audio" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button><span class="time" id="elapsed">0:00</span><input id="seek" type="range" min="0" max="4" step=".01" value="0" aria-label="Seek Audio" disabled><span class="time" id="duration">0:04</span>
+            <div class="transport"><button type="button" id="play" class="play" aria-label="Play Audio" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button><span class="time" id="elapsed">0:00</span><input id="seek" type="range" min="0" max="0" step=".01" value="0" aria-label="Seek Audio" disabled><span class="time" id="duration">0:00</span>
                 <audio id="audio" preload="metadata">
                 </audio>
               </div>

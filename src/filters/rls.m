@@ -14,7 +14,10 @@ function [yhat, se] = rls(x, y, L, beta, lambda, checkpoint)
 %   se   : [Nx1] squared error e(n)^2
 
 % validate inputs
-[x, y] = validatesignals(x, y, L);
+assert(isvector(x) && isvector(y) && numel(x) == numel(y) && ...
+    isscalar(L) && L >= 1 && L == fix(L) && L <= numel(y), ...
+    'Signals must be equal-length vectors with at least L samples.');
+x = double(x(:)); y = double(y(:));
 validateattributes(beta, {'numeric'}, {'scalar', 'real', 'finite', '>', 0, '<', 1});
 validateattributes(lambda, {'numeric'}, {'scalar', 'real', 'finite', 'positive'});
 
