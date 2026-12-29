@@ -183,6 +183,22 @@ rng(12, 'twister');
 b = noisyspeech(speech, noise, 4, path, c, 'none', checkpoint, progress, cfg);
 assert(a.MSE(4) ~= b.MSE(4));
 check(a.MSE([1:3 5:7]), b.MSE([1:3 5:7]), 'Independent noise parameter');
+lengths = [4 6 4 4 4 6 4];
+rng(12, 'twister');
+b = noisyspeech(speech, noise, lengths, path, c, 'none', checkpoint, progress);
+assert(isequal(b.('Filter Length'), lengths(:)));
+assert(all(a.MSE([2 6]) ~= b.MSE([2 6])));
+check(a.MSE([1 3 4 5 7]), b.MSE([1 3 4 5 7]), 'Independent noise lengths');
+defaults = parameters();
+cfg = loadparameterconfig();
+assert(defaults.general.sample_rate == cfg.general.sample_rate);
+assert(isequal(defaults.optimization.grids.FxRLS.beta_vec, cfg.optimization.fxrls_forgetting_factors));
+paths = loadconfig();
+assert(strcmp(paths.data1, 'speech.mat') && strcmp(paths.data5, 'rec.mat'));
+assert(strcmp(paths.fig1, 'SimulationPerformance.png'));
+assert(strcmp(paths.res3, 'NoisySpeechErrors.csv'));
+assert(strcmp(paths.time_zone, cfg.general.time_zone));
+disp('Shared configuration format and path mapping: passed');
 
 for method = {'RLS', 'FxRLS'}
     rng(12, 'twister');

@@ -1,44 +1,50 @@
-% Configuration File
-%
-%   The configuration file should be formatted as follows:
-%       Each parameter should be specified on a separate line in the format:
-%           paramName: paramValue
-%       Values are text or numbers. Blank lines and comments are ignored.
+# File paths and filenames shared by MATLAB and the web application.
+# Use name = value, comma-separated numeric lists and # comments.
 
-% display timestamps in this time zone (daylight saving handled automatically)
-time_zone: 'Europe/Copenhagen'
+# ============================================================
+[logs]
+# ============================================================
 
-% set logs path and names
-log_path: 'logs/'
-    log1: 'log_'
-    log2: 'ddMMyyyy'
-    log3: '.txt'
+path = logs/
+filename_prefix = log_
+date_format = ddMMyyyy
+file_extension = .txt
 
-% set results path and names
-res_path: 'results/'
-    res1: 'SimulationErrors.csv'
-    res2: 'OptimalParameters.csv'
-    res3: 'NoisySpeechErrors.csv'
+# ============================================================
+[results]
+# ============================================================
 
-% set plot path and names
-plot_path: 'plots/'
-    fig1: 'SimulationPerformance.png'
-    fig2: 'SimulationConvergence.png'
-    fig3: 'OptimalParameters.png'
-    fig4: 'NoisySpeechPerformance.png'
-    fig5: 'NoisySpeechConvergence.png'
-    fig6: 'NoisySpeechComparisons.png'
+path = results/
+simulation = SimulationErrors.csv
+optimization = OptimalParameters.csv
+noise_reduction = NoisySpeechErrors.csv
 
-% set data path and names
-data_path: 'data/'
-    data1: 'speech.mat'
-    data2: 'noise.mat'
-    data3: 'bpir.mat'
-    data4: 'recording.mat'
+# ============================================================
+[plots]
+# ============================================================
 
-% set image path and names
-image_path: 'assets/'
-    image1: 'ANCDiagram.svg'
+path = plots/
+simulation_performance = SimulationPerformance.png
+simulation_convergence = SimulationConvergence.png
+optimization = OptimalParameters.png
+noise_performance = NoisySpeechPerformance.png
+noise_convergence = NoisySpeechConvergence.png
+noise_comparison = NoisySpeechComparisons.png
 
-% set audio sample rate (Hz)
-fs: 8000
+# ============================================================
+[data]
+# ============================================================
+
+path = data/
+speech = speech.mat
+noise = noise.mat
+primary_path = bpir.mat
+recording = recording.mat
+example_recording = rec.mat
+
+# ============================================================
+[images]
+# ============================================================
+
+path = assets/
+anc_diagram = ANCDiagram.svg

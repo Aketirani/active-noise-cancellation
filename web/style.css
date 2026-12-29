@@ -963,8 +963,8 @@ progress {
   .sort-column, .reset-order {min-height:44px;}
 }
 @media (max-width:480px) {
-  #sim-ranking .sort-column {font-size:10px;overflow-wrap:anywhere;line-height:1.15;}
-  #sim-ranking .sort-column::after {display:block;}
+  :is(#sim-ranking, #ranking) .sort-column {font-size:10px;overflow-wrap:anywhere;line-height:1.15;}
+  :is(#sim-ranking, #ranking) .sort-column::after {display:block;}
 }
 .sort-actions {
   display:flex;
@@ -1143,7 +1143,7 @@ progress {
 @media (max-width: 720px) { .filter-parameters {margin-bottom: 0;} }
 
 /* Simulation comparison uses the parameters from the completed run. */
-#sim-ranking .rank-row, #sim-ranking .rank-header {
+:is(#sim-ranking, #ranking) .rank-row, :is(#sim-ranking, #ranking) .rank-header {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.15fr);
   align-items: center;
@@ -1152,11 +1152,11 @@ progress {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-#sim-ranking .rank-header {font-size: 11px; font-weight: 600; color: var(--muted, #526276);}
-#sim-ranking .rank-name {text-align: left;}
-#sim-ranking .rank-mse {text-align: right;}
-#sim-ranking .rank-parameter {font-size: 12px;}
+:is(#sim-ranking, #ranking) .rank-header {font-size: 11px; font-weight: 600; color: var(--muted, #526276);}
+:is(#sim-ranking, #ranking) .rank-name {text-align: left;}
+:is(#sim-ranking, #ranking) .rank-mse {text-align: right;}
+:is(#sim-ranking, #ranking) .rank-parameter {font-size: 12px;}
 @media (max-width: 480px) {
-  #sim-ranking .rank-row, #sim-ranking .rank-header {gap: 3px; padding: 8px 4px;}
-  #sim-ranking .rank-name, #sim-ranking .rank-mse {font-size: 11px;}
+  :is(#sim-ranking, #ranking) .rank-row, :is(#sim-ranking, #ranking) .rank-header {gap: 3px; padding: 8px 4px;}
+  :is(#sim-ranking, #ranking) .rank-name, :is(#sim-ranking, #ranking) .rank-mse {font-size: 11px;}
 }

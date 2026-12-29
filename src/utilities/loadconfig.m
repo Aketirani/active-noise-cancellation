@@ -1,58 +1,77 @@
 function p = loadconfig(file)
-% Load configuration parameters from a text file.
-%
-% Inputs:
-%   file : [char] path to the configuration text file (optional, defaults to repository config)
-%
-% Output:
-%   p : [struct] containing the loaded configuration parameters
+% Read the shared section-based configuration format.
+% With no argument, map the file paths to the MATLAB execution API.
 
-% resolve default configuration relative to the repository
-if nargin == 0
-    root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
+root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
+defaultFile = nargin == 0;
+if defaultFile
     file = fullfile(root, 'config', 'config.txt');
 end
 assert(ischar(file), 'File path must be a character vector.');
 
-% open the configuration file
 fid = fopen(file, 'r');
-if fid == -1
-    error('Config file not found or unable to open.');
-end
+assert(fid ~= -1, 'Config file not found or unable to open: %s', file);
 file_cleanup = onCleanup(@() fclose(fid));
 
-% read parameters from the config file
 p = struct();
+section = '';
+numeric = '^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$';
 while ~feof(fid)
-    line = strtrim(fgetl(fid));
-    if isempty(line) || startsWith(line, '%')
+    raw = fgetl(fid);
+    if ~ischar(raw), break; end
+    line = strtrim(raw);
+    if isempty(line) || startsWith(line, '#'), continue; end
+    heading = regexp(line, '^\[([a-z][a-z0-9_]*)\]$', 'tokens', 'once');
+    if ~isempty(heading)
+        section = heading{1};
+        assert(isvarname(section) && ~isfield(p, section), 'Invalid or duplicate section: %s', section);
+        p.(section) = struct();
         continue
     end
-    separator = find(line == ':', 1);
-    assert(~isempty(separator), 'Missing colon in configuration: %s', line)
-    name = strtrim(line(1:separator-1));
-    value = strtrim(line(separator+1:end));
-    assert(isvarname(name) && ~isfield(p,name), 'Invalid or duplicate configuration name: %s', name)
-    assert(~isempty(value), 'Missing configuration value: %s', name)
+    entry = regexp(line, '^([a-z][a-z0-9_]*)\s*=\s*(.+)$', 'tokens', 'once');
+    assert(~isempty(section) && ~isempty(entry), 'Invalid configuration line: %s', line);
+    name = entry{1};
+    value = strtrim(entry{2});
+    assert(isvarname(name) && ~isfield(p.(section), name), 'Invalid or duplicate configuration name: %s', name);
+    assert(~isempty(value), 'Missing configuration value: %s', name);
     if value(1) == char(39) || value(1) == char(34)
-        last = find(value(2:end) == value(1), 1)+1;
-        assert(~isempty(last), 'Unclosed quote: %s', name)
-        tail = strtrim(value(last+1:end));
-        assert(isempty(tail) || startsWith(tail,'%'), 'Unexpected text: %s', name)
-        value = value(2:last-1);
-    else
-        value = strtrim(regexprep(value, '%.*$', ''));
-        assert(~isempty(value), 'Missing configuration value: %s', name)
-        number = str2double(value);
-        if ~isnan(number)
-            value = number;
-        end
+        assert(numel(value) >= 2 && value(end) == value(1) && ...
+            ~any(value(2:end-1) == value(1)), 'Invalid quoted value: %s', name);
+        value = value(2:end-1);
+    elseif ~isempty(regexp(value, numeric, 'once')) || contains(value, ',')
+        parts = strtrim(strsplit(value, ',', 'CollapseDelimiters', false));
+        assert(all(cellfun(@(v) ~isempty(regexp(v, numeric, 'once')), parts)), 'Invalid numeric value: %s', name);
+        value = str2double(parts);
+        assert(all(isfinite(value)), 'Invalid numeric value: %s', name);
     end
-    if nargin == 0 && endsWith(name, '_path')
-        assert(ischar(value), 'Invalid path: %s', name)
-        if isempty(regexp(value, '^([/\\~]|[A-Za-z]:)', 'once'))
-            value = fullfile(root, value);
-        end
-    end
-    p.(name) = value;
+    p.(section).(name) = value;
+end
+
+if defaultFile
+    % Preserve the existing MATLAB execution API while keeping the file readable.
+    cfg = p;
+    p = struct( ...
+        'log_path', resolvepath(root, cfg.logs.path), ...
+        'log1', cfg.logs.filename_prefix, 'log2', cfg.logs.date_format, 'log3', cfg.logs.file_extension, ...
+        'res_path', resolvepath(root, cfg.results.path), ...
+        'res1', cfg.results.simulation, 'res2', cfg.results.optimization, 'res3', cfg.results.noise_reduction, ...
+        'plot_path', resolvepath(root, cfg.plots.path), ...
+        'fig1', cfg.plots.simulation_performance, 'fig2', cfg.plots.simulation_convergence, ...
+        'fig3', cfg.plots.optimization, 'fig4', cfg.plots.noise_performance, ...
+        'fig5', cfg.plots.noise_convergence, 'fig6', cfg.plots.noise_comparison, ...
+        'data_path', resolvepath(root, cfg.data.path), ...
+        'data1', cfg.data.speech, 'data2', cfg.data.noise, 'data3', cfg.data.primary_path, ...
+        'data4', cfg.data.recording, 'data5', cfg.data.example_recording, ...
+        'image_path', resolvepath(root, cfg.images.path), 'image1', cfg.images.anc_diagram);
+    defaults = loadparameterconfig();
+    p.fs = defaults.general.sample_rate;
+    p.time_zone = defaults.general.time_zone;
+end
+end
+
+function path = resolvepath(root, path)
+assert(ischar(path) && ~isempty(path), 'Invalid configuration path.');
+if isempty(regexp(path, '^([/\\~]|[A-Za-z]:)', 'once'))
+    path = fullfile(root, path);
+end
 end

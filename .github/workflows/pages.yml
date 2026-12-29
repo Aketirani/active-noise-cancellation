@@ -26,7 +26,15 @@ jobs:
         run: |
           mkdir -p _site/data
           cp -r web _site/web
-          cp data/{speech,rec,noise,bpir}.mat _site/data/
+          cp -r config _site/config
+          node --input-type=module -e '
+            import { PATHS } from "./web/config.js";
+            import { cpSync, mkdirSync } from "node:fs";
+            mkdirSync("_site/" + PATHS.data.path, {recursive:true});
+            for (const key of ["speech","noise","primary_path","example_recording"]) {
+              const file = PATHS.data.path + PATHS.data[key];
+              cpSync(file, "_site/" + file);
+            }'
           printf '%s\n' '<meta http-equiv="refresh" content="0; url=web/">' > _site/index.html
           mkdir -p _site/docs/demo
           printf '%s\n' '<meta http-equiv="refresh" content="0; url=../../web/">' > _site/docs/demo/index.html

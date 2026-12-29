@@ -1,4 +1,5 @@
-import { FS, METHODS } from './filters.js?v=14';
+import { NOISE } from './parameters.js';
+import { FS, METHODS } from './filters.js?v=17';
 export const COLORS = ['#536579', '#cf6d39', '#7b9b45', '#996cc5', '#407bc1', '#07998b', '#c34f79'];
 const color = name => COLORS[Math.max(0, METHODS.indexOf(name))];
 export function surface(el) {
@@ -267,7 +268,7 @@ export function lineChart(el, series, {xLabel = 'Time (s)', xMax = 4, yLabel = '
 }
 // Hamming-window STFT matching the MATLAB comparison (256 samples, 50 overlap).
 export function spectrogram(samples) {
-  const n = 256, hop = 206, frames = Math.max(1, 1 + Math.floor((samples.length - n ) /hop)), bins = n / 2 + 1;
+  const n = NOISE.spectrogram_window, hop = n - NOISE.spectrogram_overlap, frames = Math.max(1, 1 + Math.floor((samples.length - n ) /hop)), bins = n / 2 + 1;
   const values = new Float32Array(frames * bins);
   let peak = -Infinity;
   const window = Float64Array.from({length: n}, (_, i) => .54 - .46 * Math.cos(2 * Math.PI * i / (n - 1)));
@@ -275,7 +276,7 @@ export function spectrogram(samples) {
   for (let t = 0; t < frames; t++) {
     for (let i = 0; i < n; i++) {
       let j = 0, k = i;
-      for (let b = 0; b < 8; b++) {
+      for (let b = 0; b < Math.log2(n); b++) {
         j = (j << 1 ) |(k & 1);
         k >>= 1;
       }re[j] = (samples[t * hop + i] || 0 ) *window[i];
@@ -305,8 +306,8 @@ function heatColor(t) {
 const heatInspections = new WeakMap();
 export function spectrogramPoint(stft, frame, bin) {
   return {
-    time: (frame * 206 + 127.5 ) / FS,
-    frequency: bin * FS / 256,
+    time: (frame * (NOISE.spectrogram_window - NOISE.spectrogram_overlap) + (NOISE.spectrogram_window - 1) / 2) / FS,
+    frequency: bin * FS / NOISE.spectrogram_window,
     magnitude: stft.values[frame * stft.bins + bin]
   };
 }

@@ -1,22 +1,28 @@
-// MATLAB defaults are mirrored in src/utilities/filterparameters.m.
-// Tuned across both bundled speech samples, several noise levels and lengths.
-export const NOISE_DEFAULTS = Object.freeze({LMS: .05, NLMS: .05, RLS: .999, FxLMS: .35, FxNLMS: .12, FxRLS: .998});
-export const SIM_DEFAULTS = Object.freeze({LMS: .05, NLMS: .5, RLS: .997, FxLMS: .1, FxNLMS: .3, FxRLS: .997});
-// Conservative interface limits; analytical routines can still test
-// wider ranges explicitly, including unstable cases.
-export const MIN_DEMO_LENGTH = 4;
-export const MAX_DEMO_LENGTH = 16;
-export const MAX_EXPERIMENTS = 1000;
-// Short models can also yield a poor secondary-path estimate in the
-// white-noise simulation; use the validated 10–16 range for filtered analysis.
+import { CONFIG } from './config.js';
+export const GENERAL = CONFIG.general, SIMULATION = CONFIG.simulation,
+  OPTIMIZATION = CONFIG.optimization, NOISE = CONFIG.noise_reduction;
+const methods = ['Wiener','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS'];
+const adaptation = section => Object.freeze(Object.fromEntries(methods.slice(1).map(name =>
+  [name, section[name.toLowerCase() + (name.endsWith('RLS') ? '_forgetting_factor' : '_step_size')]])));
+const lengths = section => Object.freeze(Object.fromEntries(methods.map(name => [name, section[name.toLowerCase() + '_filter_length']])));
+const list = value => Array.isArray(value) ? value : [value];
+export const SIM_DEFAULTS = adaptation(SIMULATION), NOISE_DEFAULTS = adaptation(NOISE);
+export const SIM_LENGTHS = lengths(SIMULATION), NOISE_LENGTHS = lengths(NOISE);
+export const OPT_GRIDS = Object.fromEntries(methods.map(name => [name, {
+  lengths: list(OPTIMIZATION[name.toLowerCase() + '_filter_lengths']),
+  steps: name.endsWith('LMS') ? list(OPTIMIZATION[name.toLowerCase() + '_step_sizes']) : [],
+  factors: name.endsWith('RLS') ? list(OPTIMIZATION[name.toLowerCase() + '_forgetting_factors']) : []
+}]));
+export const MIN_DEMO_LENGTH = GENERAL.min_filter_length, MAX_DEMO_LENGTH = GENERAL.max_filter_length;
+export const MAX_EXPERIMENTS = GENERAL.max_experiments;
 export const demoMinLength = (mode, algorithm = '') =>
-  mode === 'simulation' || (mode === 'optimization' && algorithm.startsWith('Fx')) ? 10 : MIN_DEMO_LENGTH;
+  mode === 'simulation' || (mode === 'optimization' && algorithm.startsWith('Fx')) ? GENERAL.filtered_analysis_min_length : MIN_DEMO_LENGTH;
 export function validDemoLength(value, mode, algorithm) {
   return Number.isInteger(value) && value >= demoMinLength(mode, algorithm) && value <= MAX_DEMO_LENGTH;
 }
 export function validateDemoLengths(values, mode, algorithm) {
   if (!values.length || values.some(value => !validDemoLength(value, mode, algorithm))) {
-    throw Error('Use filter lengths from ' + demoMinLength(mode, algorithm) + ' to 16 taps.');
+    throw Error('Use filter lengths from ' + demoMinLength(mode, algorithm) + ' to ' + MAX_DEMO_LENGTH + ' taps.');
   }
 }
 export const PARAMETER_NAMES = Object.keys(SIM_DEFAULTS);
@@ -25,8 +31,8 @@ export const parameterLabel = name => name.endsWith('RLS') ? 'Forgetting Factor'
 // algorithms and Simulation retain their wider mathematical bounds.
 export function noiseParameterRange(name) {
   return name.endsWith('RLS')
-    ? {min: name === 'FxRLS' ? .997 : .99, max: .999, step: .001, digits: 3}
-    : {min: .01, max: name === 'FxLMS' ? .4 : .15, step: .01, digits: 2};
+    ? {min: name === 'FxRLS' ? NOISE.fxrls_min_forgetting_factor : NOISE.min_forgetting_factor, max: NOISE.max_forgetting_factor, step: GENERAL.forgetting_factor_increment, digits: 3}
+    : {min: NOISE.min_step_size, max: name === 'FxLMS' ? NOISE.fxlms_max_step_size : NOISE.max_step_size, step: GENERAL.step_size_increment, digits: 2};
 }
 export function noiseParameterValue(name, value) {
   const {min, max, digits} = noiseParameterRange(name);
@@ -49,3 +55,27 @@ export function filterParameters(defaults, values = {}) {
   }
   return result;
 }
+
+// Fail clearly rather than running with invalid configuration values.
+for (const [mode, section, defaults, values] of [
+  ['simulation', SIMULATION, SIM_DEFAULTS, SIM_LENGTHS],
+  ['noise', NOISE, NOISE_DEFAULTS, NOISE_LENGTHS]
+]) {
+  validateDemoLengths(Object.values(values), mode);
+  filterParameters(defaults);
+}
+for (const name of methods) {
+  const grid = OPT_GRIDS[name];
+  validateDemoLengths(grid.lengths,'optimization',name);
+  if (grid.lengths.length > GENERAL.max_length_candidates || new Set(grid.lengths).size !== grid.lengths.length)
+    throw Error('Invalid configured optimization lengths: ' + name);
+  const candidates = name.endsWith('LMS') ? grid.steps : name.endsWith('RLS') ? grid.factors : [];
+  if ((name !== 'Wiener' && !candidates.length) || candidates.length > GENERAL.max_parameter_candidates ||
+      new Set(candidates).size !== candidates.length || candidates.some(v => !validParameter(name,v)))
+    throw Error('Invalid configured adaptation candidates: ' + name);
+}
+if (!Number.isInteger(NOISE.spectrogram_window) || NOISE.spectrogram_window < 2 ||
+    (NOISE.spectrogram_window & (NOISE.spectrogram_window - 1)) !== 0 ||
+    !Number.isInteger(NOISE.spectrogram_overlap) || NOISE.spectrogram_overlap < 0 ||
+    NOISE.spectrogram_overlap >= NOISE.spectrogram_window)
+  throw Error('Use a power-of-two spectrogram window and a smaller nonnegative overlap.');

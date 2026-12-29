@@ -28,8 +28,10 @@ if nargin < 9
     progress = @(~) [];
 end
 if nargin < 10
-    defaults = parameters();
+    defaults = defaultparameters();
     beta_vec = defaults.optimization.beta_vec;
+    if strcmpi(alg, "RLS"), beta_vec = defaults.optimization.grids.RLS.beta_vec; end
+    if strcmpi(alg, "FxRLS"), beta_vec = defaults.optimization.grids.FxRLS.beta_vec; end
 end
 validateattributes(T, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
 validateattributes(Nexp, {'numeric'}, {'scalar', 'integer', 'positive', 'finite'});
@@ -69,10 +71,11 @@ end
 mse_mat = inf(length(L_vec),length(candidates));
 
 % define algorithm parameters
-delta = 0.01; % regularization parameter
-lambda = 0.1; % regularization
-Sw = Pw*0.9;  % secondary path weights
-mu_wn = 0.1;  % secondary path step size
+cfg = loadparameterconfig();
+delta = cfg.optimization.nlms_regularization;
+lambda = cfg.general.rls_regularization;
+Sw = Pw*cfg.general.secondary_path_scale;
+mu_wn = cfg.general.secondary_path_step_size;
 
 % Give every candidate the same sequence of trial signals.
 trialState = rng;

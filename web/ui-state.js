@@ -1,27 +1,29 @@
-import { SIM_DEFAULTS, validParameter, noiseParameterValue, validDemoLength, MAX_EXPERIMENTS } from './parameters.js?v=16';
-import { METHODS, DEFAULTS } from './filters.js?v=14';
-import { LENGTHS, STEPS, FACTORS } from './analysis.js?v=16';
+import { SIM_DEFAULTS, validParameter, noiseParameterValue, validDemoLength, MAX_EXPERIMENTS, GENERAL, SIMULATION, OPTIMIZATION, NOISE, SIM_LENGTHS, NOISE_LENGTHS, OPT_GRIDS } from './parameters.js?v=17';
+import { METHODS, DEFAULTS } from './filters.js?v=17';
+import { LENGTHS } from './analysis.js?v=17';
 
 export const STORAGE_KEY = 'anc-lab-settings-v1';
 export const defaultSettings = () => ({
   mode: 'simulation',
   noise: {
-    sample: 'speech',
-    algorithm: 'Wiener',
-    noise: 100,
-    length: 10,
+    sample: NOISE.speech_sample,
+    algorithm: NOISE.selected_algorithm,
+    noise: NOISE.noise_intensity,
+    length: NOISE_LENGTHS[NOISE.selected_algorithm],
+    lengths: {...NOISE_LENGTHS},
     parameters: { ...DEFAULTS },
-    signal: 'filtered',
+    signal: NOISE.web_playback_signal,
     order: 'default', sortColumn: 'mse'
   },
-  simulation: { iterations: '2000', experiments: '200', lengths: Object.fromEntries(METHODS.map(name => [name, 10])), parameters: {...SIM_DEFAULTS}, order: 'default', sortColumn: 'mse' },
+  simulation: { iterations: String(SIMULATION.iterations), experiments: String(SIMULATION.experiments), lengths: {...SIM_LENGTHS}, parameters: {...SIM_DEFAULTS}, order: 'default', sortColumn: 'mse' },
   optimization: {
-    algorithm: 'LMS',
-    iterations: '2000',
-    experiments: '200',
+    algorithm: OPTIMIZATION.algorithm,
+    iterations: String(OPTIMIZATION.iterations),
+    experiments: String(OPTIMIZATION.experiments),
+    grids: Object.fromEntries(METHODS.map(name => [name, Object.fromEntries(Object.entries(OPT_GRIDS[name]).map(([key,v]) => [key,v.join(', ')]))])),
     lengths: LENGTHS.join(', '),
-    steps: STEPS.join(', '),
-    factors: FACTORS.join(', '), order: 'default', sortColumn: 'length'
+    steps: OPT_GRIDS[OPTIMIZATION.algorithm].steps.join(', '),
+    factors: OPT_GRIDS[OPTIMIZATION.algorithm].factors.join(', '), order: 'default', sortColumn: 'length'
   }
 });
 
@@ -44,8 +46,8 @@ export function loadSettings(storage) {
     if (!['speech', 'rec'].includes(noise.sample)) noise.sample = valid.sample;
     if (!METHODS.includes(noise.algorithm)) noise.algorithm = valid.algorithm;
     if (!['clean', 'noise', 'noisy', 'filtered'].includes(noise.signal)) noise.signal = valid.signal;
-    if (!validDemoLength(noise.length) || noise.length % 2 !== 0) noise.length = valid.length;
-    if (noise.noise < 25 || noise.noise > 150 || noise.noise % 5 !== 0) noise.noise = valid.noise;
+    if (!validDemoLength(noise.length) || (noise.length - GENERAL.min_filter_length) % NOISE.filter_length_increment !== 0) noise.length = valid.length;
+    if (noise.noise < NOISE.min_noise_intensity || noise.noise > NOISE.max_noise_intensity || (noise.noise - NOISE.min_noise_intensity) % NOISE.noise_intensity_increment !== 0) noise.noise = valid.noise;
     for (const mode of ['noise', 'simulation']) {
       for (const name of Object.keys(DEFAULTS)) {
         const value = saved[mode]?.parameters?.[name];
@@ -57,32 +59,46 @@ export function loadSettings(storage) {
       const current = defaults[mode];
       if (!['default', 'asc', 'desc'].includes(current.order)) current.order = 'default';
       const allowed = mode === 'simulation' ? ['method', 'length', 'step', 'factor', 'mse'] :
-        mode === 'noise' ? ['method', 'mse'] : ['length', 'mse'];
+        mode === 'noise' ? ['method', 'length', 'step', 'factor', 'mse'] : ['length', 'mse'];
       if (!allowed.includes(current.sortColumn) &&
           !(mode === 'optimization' && /^candidate:[0-9.]+$/.test(current.sortColumn))) {
         current.sortColumn = allowed.at(-1);
         current.order = 'default';
       }
     }
+    noise.lengths = {...valid.lengths};
+    for (const name of METHODS) {
+      const length = Number(saved.noise?.lengths?.[name] ?? saved.noise?.length);
+      if (validDemoLength(length) && (length - GENERAL.min_filter_length) % NOISE.filter_length_increment === 0) noise.lengths[name] = length;
+    }
     for (const name of METHODS) {
       const length = Number(saved.simulation?.lengths?.[name] ?? saved.simulation?.length);
       if (validDemoLength(length, 'simulation')) defaults.simulation.lengths[name] = length;
     }
-    if (!METHODS.includes(defaults.optimization.algorithm)) defaults.optimization.algorithm = 'LMS';
+    if (!METHODS.includes(defaults.optimization.algorithm)) defaults.optimization.algorithm = OPTIMIZATION.algorithm;
     for (const mode of ['simulation','optimization']) {
       const current = defaults[mode];
       const count = Number(current.iterations), runs = Number(current.experiments);
-      if (!Number.isInteger(count) || count < 100 || count > 10000) current.iterations = '2000';
-      if (!Number.isInteger(runs) || runs < 1 || runs > MAX_EXPERIMENTS) current.experiments = '200';
+      if (!Number.isInteger(count) || count < GENERAL.min_iterations || count > GENERAL.max_iterations) current.iterations = defaultSettings()[mode].iterations;
+      if (!Number.isInteger(runs) || runs < 1 || runs > MAX_EXPERIMENTS) current.experiments = defaultSettings()[mode].experiments;
     }
-    const parse = text => text.trim().replace(/^\[|\]$/g, '').trim().split(/[,\s]+/).map(Number);
-    const lengths = parse(defaults.optimization.lengths);
-    if (lengths.length > 8 || new Set(lengths).size !== lengths.length || lengths.some(value => !validDemoLength(value, 'optimization', defaults.optimization.algorithm))) defaults.optimization.lengths = LENGTHS.join(', ');
+    const parse = text => typeof text === 'string' && text.trim() ? text.trim().replace(/^\[|\]$/g, '').trim().split(/[,\s]+/).map(Number) : [];
     const opt = defaults.optimization;
-    const steps = parse(opt.steps), factors = parse(opt.factors);
-    const stepMethod = opt.algorithm.endsWith('LMS') ? opt.algorithm : 'LMS';
-    if (steps.length > 12 || new Set(steps).size !== steps.length || steps.some(v => !validParameter(stepMethod, v))) opt.steps = STEPS.join(', ');
-    if (factors.length > 12 || new Set(factors).size !== factors.length || factors.some(v => !validParameter('RLS', v))) opt.factors = FACTORS.join(', ');
+    const validGrids = defaultSettings().optimization.grids;
+    opt.grids = validGrids;
+    for (const name of METHODS) {
+      const source = saved.optimization?.grids?.[name];
+      const active = name === opt.algorithm ? saved.optimization : null;
+      for (const key of ['lengths','steps','factors']) {
+        if (key === 'steps' && !name.endsWith('LMS') || key === 'factors' && !name.endsWith('RLS')) continue;
+        const text = active?.[key] ?? source?.[key];
+        const values = parse(text);
+        const limit = key === 'lengths' ? GENERAL.max_length_candidates : GENERAL.max_parameter_candidates;
+        if (values.length && values.length <= limit && new Set(values).size === values.length &&
+            values.every(v => key === 'lengths' ? validDemoLength(v, 'optimization', name) : validParameter(name, v))) opt.grids[name][key] = text;
+      }
+    }
+    Object.assign(opt, opt.grids[opt.algorithm]);
     if (['noise', 'simulation', 'optimization'].includes(saved.mode)) defaults.mode = saved.mode;
     return defaults;
   } catch {

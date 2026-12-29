@@ -1,0 +1,167 @@
+# Default parameters shared by MATLAB and the web application.
+# Use name = value, comma-separated numeric lists and # comments.
+
+# ============================================================
+[general]
+# ============================================================
+
+# Audio
+sample_rate = 8000
+recording_duration = 4
+play_recording = 0
+recording_bits = 16
+recording_channels = 1
+
+# Execution
+time_zone = Europe/Copenhagen
+matlab_seed = 0
+web_seed = 20261227
+
+# Secondary Path
+secondary_path_scale = 0.9
+secondary_path_step_size = 0.1
+
+# Filter Settings
+rls_regularization = 0.1
+
+# Parameter Limits
+min_iterations = 100
+max_iterations = 10000
+max_experiments = 1000
+min_filter_length = 4
+max_filter_length = 16
+filtered_analysis_min_length = 10
+max_length_candidates = 8
+max_parameter_candidates = 12
+step_size_increment = 0.01
+forgetting_factor_increment = 0.001
+
+# ============================================================
+[simulation]
+# ============================================================
+
+# Experiment
+iterations = 2000
+experiments = 200
+nlms_regularization = 0.01
+mse_tail_samples = 100
+
+# Wiener
+wiener_filter_length = 10
+
+# LMS
+lms_filter_length = 10
+lms_step_size = 0.05
+
+# NLMS
+nlms_filter_length = 10
+nlms_step_size = 0.5
+
+# RLS
+rls_filter_length = 10
+rls_forgetting_factor = 0.997
+
+# FxLMS
+fxlms_filter_length = 10
+fxlms_step_size = 0.1
+
+# FxNLMS
+fxnlms_filter_length = 10
+fxnlms_step_size = 0.3
+
+# FxRLS
+fxrls_filter_length = 10
+fxrls_forgetting_factor = 0.997
+
+# ============================================================
+[optimization]
+# ============================================================
+
+# Experiment
+algorithm = LMS
+iterations = 2000
+experiments = 200
+nlms_regularization = 0.01
+
+# Wiener
+wiener_filter_lengths = 10, 12, 14, 16
+
+# LMS
+lms_filter_lengths = 10, 12, 14, 16
+lms_step_sizes = 0.01, 0.03, 0.05, 0.07, 0.1
+
+# NLMS
+nlms_filter_lengths = 10, 12, 14, 16
+nlms_step_sizes = 0.01, 0.03, 0.05, 0.07, 0.1
+
+# RLS
+rls_filter_lengths = 10, 12, 14, 16
+rls_forgetting_factors = 0.99, 0.995, 0.997, 0.998, 0.999
+
+# FxLMS
+fxlms_filter_lengths = 10, 12, 14, 16
+fxlms_step_sizes = 0.01, 0.03, 0.05, 0.07, 0.1
+
+# FxNLMS
+fxnlms_filter_lengths = 10, 12, 14, 16
+fxnlms_step_sizes = 0.01, 0.03, 0.05, 0.07, 0.1
+
+# FxRLS
+fxrls_filter_lengths = 10, 12, 14, 16
+fxrls_forgetting_factors = 0.99, 0.995, 0.997, 0.998, 0.999
+
+# ============================================================
+[noise_reduction]
+# ============================================================
+
+# Experiment
+speech_sample = speech
+noise_intensity = 100
+audio_playback = none
+selected_algorithm = Wiener
+web_playback_signal = filtered
+nlms_regularization = 0.1
+
+# Plots
+moving_average_samples = 100
+spectrogram_window = 256
+spectrogram_overlap = 50
+
+# Parameter Limits
+min_noise_intensity = 25
+max_noise_intensity = 150
+noise_intensity_increment = 5
+filter_length_increment = 2
+min_step_size = 0.01
+max_step_size = 0.15
+fxlms_max_step_size = 0.4
+min_forgetting_factor = 0.99
+fxrls_min_forgetting_factor = 0.997
+max_forgetting_factor = 0.999
+
+# Wiener
+wiener_filter_length = 10
+
+# LMS
+lms_filter_length = 10
+lms_step_size = 0.05
+
+# NLMS
+nlms_filter_length = 10
+nlms_step_size = 0.05
+
+# RLS
+rls_filter_length = 10
+rls_forgetting_factor = 0.999
+
+# FxLMS
+fxlms_filter_length = 10
+fxlms_step_size = 0.35
+
+# FxNLMS
+fxnlms_filter_length = 10
+fxnlms_step_size = 0.12
+
+# FxRLS
+fxrls_filter_length = 10
+fxrls_forgetting_factor = 0.998

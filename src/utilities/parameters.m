@@ -3,21 +3,9 @@ function p = parameters(p, interfaceLimits)
 % Legacy flat parameter structs are accepted and migrated to mode settings.
 
 methods = {'W', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
-lengths = struct();
-for name = methods
-    lengths.(name{1}) = 10;
-end
-defaults.simulation = struct('T', 2000, 'N', 200, ...
-    'lengths', lengths, ...
-    'filters', filterparameters('simulation'));
-defaults.optimization = struct('alg', 'LMS', 'T', 2000, 'N', 200, ...
-    'L_vec', [10, 12, 14, 16], 'mu_vec', [0.01, 0.03, 0.05, 0.07, 0.1], ...
-    'beta_vec', [0.99, 0.995, 0.997, 0.998, 0.999]);
-defaults.noise = struct('sample', 'speech', 'intensity', 100, 'L', 10, ...
-    'filters', filterparameters('noise'), 'play', 'none');
-defaults.recording = struct('d', 4, 'p', 0);
+defaults = defaultparameters();
 if nargin == 0
-    p = defaults;
+    p = parameters(defaults, true);
     return
 end
 if nargin < 2, interfaceLimits = false; end
@@ -47,6 +35,12 @@ if all(isfield(p, legacy))
         end
     end
 end
+% Migrate older mode structs and explicit scalar noise length overrides.
+if ~isfield(p, 'general'), p.general = defaults.general; end
+if ~isfield(p.optimization, 'grids'), p.optimization.grids = defaults.optimization.grids; end
+if isfield(p.noise, 'L')
+    for name = methods, p.noise.lengths.(name{1}) = p.noise.L; end
+end
 for name = fieldnames(defaults)'
     key = name{1};
     assert(isfield(p, key) && isstruct(p.(key)) && isscalar(p.(key)) && ...
@@ -56,6 +50,9 @@ end
 s = p.simulation;
 o = p.optimization;
 n = p.noise;
+g = defaults.general;
+cfg = loadparameterconfig();
+nc = cfg.noise_reduction;
 r = p.recording;
 for mode = {'simulation', 'optimization'}
     v = p.(mode{1});
@@ -87,8 +84,11 @@ for name = active
     p.optimization.(name{1}) = v(:)';
 end
 assert(ischar(n.sample) && any(strcmp(n.sample, {'speech', 'rec'})), 'Invalid speech sample.');
-validateattributes(n.intensity, {'numeric'}, {'scalar', 'real', 'finite', '>=', 25, '<=', 150}, '', 'Noise intensity (%)');
-validateattributes(n.L, {'numeric'}, {'scalar', 'real', 'finite', 'integer', 'positive'}, '', 'Noise reduction filter length');
+validateattributes(n.intensity, {'numeric'}, {'scalar', 'real', 'finite', '>=', nc.min_noise_intensity, '<=', nc.max_noise_intensity}, '', 'Noise intensity (%)');
+assert(isstruct(n.lengths) && isequal(sort(fieldnames(n.lengths)), sort(methods(:))), 'Provide a noise filter length for each algorithm.');
+for name = methods
+    validateattributes(n.lengths.(name{1}), {'numeric'}, {'scalar', 'real', 'finite', 'integer', 'positive'}, '', 'Noise reduction filter length');
+end
 p.noise.filters = filterparameters('noise', n.filters);
 assert(ischar(n.play) && isrow(n.play) && any(strcmpi(n.play, ...
     {'none', 's', 'fx', 'd', 'dfx', 'w', 'lms', 'nlms', 'rls', 'fxlms', 'fxnlms', 'fxrls'})), 'Invalid playback signal.');
@@ -99,34 +99,55 @@ validateattributes(r.p, {'numeric'}, {'scalar', 'real', 'integer', '>=', 0, '<='
 if interfaceLimits
     for mode = {'simulation', 'optimization'}
         v = p.(mode{1});
-        assert(v.T >= 100 && v.T <= 10000, 'Iterations must be 100–10000.');
-        assert(v.N <= 1000, 'Experiments must be 1–1000.');
+        assert(v.T >= g.min_iterations && v.T <= g.max_iterations, ...
+            'Iterations must be %d–%d.', g.min_iterations, g.max_iterations);
+        assert(v.N <= g.max_experiments, 'Experiments must be 1–%d.', g.max_experiments);
     end
     for name = methods
         L = s.lengths.(name{1});
-        assert(L >= 10 && L <= 16, 'Simulation filter lengths must be 10–16 taps.');
+        assert(L >= g.filtered_analysis_min_length && L <= g.max_filter_length, ...
+            'Simulation filter lengths must be %d–%d taps.', g.filtered_analysis_min_length, g.max_filter_length);
+        key = name{1};
+        grid = o.grids.(key);
+        if strcmpi(key, o.alg)
+            grid.L_vec = o.L_vec;
+            if endsWith(key,'LMS'), grid.mu_vec = o.mu_vec; end
+            if endsWith(key,'RLS'), grid.beta_vec = o.beta_vec; end
+        end
+        minimum = g.min_filter_length;
+        if startsWith(key,'Fx'), minimum = g.filtered_analysis_min_length; end
+        validateattributes(grid.L_vec, {'numeric'}, {'vector','finite','integer','nonempty','>=',minimum,'<=',min(g.max_filter_length,o.T)});
+        assert(numel(grid.L_vec) <= g.max_length_candidates && numel(unique(grid.L_vec)) == numel(grid.L_vec), 'Invalid or duplicate optimization lengths for %s.', key);
+        if endsWith(key,'LMS')
+            v = grid.mu_vec;
+            validateattributes(v, {'numeric'},{'vector','finite','positive','nonempty'});
+            if endsWith(key,'NLMS'), assert(all(v < 2), 'Normalized LMS step sizes must be less than 2.'); end
+        elseif endsWith(key,'RLS')
+            v = grid.beta_vec;
+            validateattributes(v, {'numeric'},{'vector','finite','positive','<',1,'nonempty'});
+        else
+            v = [];
+        end
+        assert(numel(v) <= g.max_parameter_candidates && numel(unique(v)) == numel(v), 'Invalid or duplicate optimization parameters for %s.', key);
+        p.optimization.grids.(key) = grid;
+        L = n.lengths.(key);
+        assert(L >= g.min_filter_length && L <= g.max_filter_length && mod(L-g.min_filter_length,nc.filter_length_increment) == 0, ...
+            'Noise filter length must be %d–%d taps in steps of %d.', g.min_filter_length,g.max_filter_length,nc.filter_length_increment);
     end
-    minimum = 4;
-    if startsWith(lower(o.alg), 'fx'), minimum = 10; end
-    assert(all(o.L_vec >= minimum & o.L_vec <= 16) && numel(o.L_vec) <= 8, ...
-        'Use 1–8 distinct filter lengths between %d and 16 taps.', minimum);
-    for name = active(2:end)
-        assert(numel(o.(name{1})) <= 12, 'Use at most 12 parameter candidates.');
-    end
-    assert(n.L >= 4 && n.L <= 16 && mod(n.L,2) == 0, 'Noise filter length must be 4–16 taps in steps of 2.');
-    assert(mod(n.intensity,5) == 0, 'Noise intensity must increase in steps of 5%%.');
+    assert(mod(n.intensity-nc.min_noise_intensity,nc.noise_intensity_increment) == 0, 'Invalid noise intensity increment.');
     for name = fieldnames(p.noise.filters)'
         key = name{1};
         value = p.noise.filters.(key);
         if endsWith(key, 'RLS')
-            lo = 0.99; hi = 0.999; scale = 1000;
-            if strcmp(key, 'FxRLS'), lo = 0.997; end
+            lo = nc.min_forgetting_factor; hi = nc.max_forgetting_factor; increment = g.forgetting_factor_increment;
+            if strcmp(key, 'FxRLS'), lo = nc.fxrls_min_forgetting_factor; end
         else
-            lo = 0.01; hi = 0.15; scale = 100;
-            if strcmp(key, 'FxLMS'), hi = 0.4; end
+            lo = nc.min_step_size; hi = nc.max_step_size; increment = g.step_size_increment;
+            if strcmp(key, 'FxLMS'), hi = nc.fxlms_max_step_size; end
         end
-        assert(value >= lo && value <= hi && abs(value*scale-round(value*scale)) < 1e-8, ...
-            '%s must be between %g and %g in steps of %g.', key, lo, hi, 1/scale);
+        ticks = (value-lo)/increment;
+        assert(value >= lo && value <= hi && abs(ticks-round(ticks)) < 1e-8, ...
+            '%s must be between %g and %g in steps of %g.', key, lo, hi, increment);
     end
 end
 end

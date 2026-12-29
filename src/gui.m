@@ -153,21 +153,32 @@ classdef gui < matlab.apps.AppBase
                 end
             end
 
-            % Optimization: keep the same sequence and candidate fields as the web.
-            opt = uigridlayout(optimizationTab, [7 2], ...
-                'RowHeight', [repmat({34}, 1, 6), {'1x'}], ...
-                'ColumnWidth', {'1x', '1x'}, 'Padding', [12 10 12 10], ...
-                'RowSpacing', 6, 'BackgroundColor', app.SectionColor);
-            rows = {
-                'optimization__alg', 'Algorithm';
-                'optimization__T', 'Iterations';
-                'optimization__N', 'Experiments';
-                'optimization__L_vec', 'Filter Lengths';
-                'optimization__mu_vec', 'Step Sizes';
-                'optimization__beta_vec', 'Forgetting Factors'
-            };
-            for i = 1:size(rows, 1)
-                fields = app.addParameter(fields, opt, rows{i,1}, rows{i,2}, i, 1, message);
+            % Optimization: independent candidate grids for each algorithm.
+            opt = uigridlayout(optimizationTab, [3 1], 'RowHeight', {32, 268, '1x'}, ...
+                'Padding', [12 10 12 10], 'RowSpacing', 8, 'BackgroundColor', app.SectionColor);
+            general = uigridlayout(opt, [1 6], 'ColumnWidth', repmat({'1x'},1,6), ...
+                'Padding', [0 0 0 0], 'ColumnSpacing', 6, 'BackgroundColor', app.SectionColor);
+            fields = app.addParameter(fields, general, 'optimization__alg', 'Algorithm', 1, 1, message);
+            fields = app.addParameter(fields, general, 'optimization__T', 'Iterations', 1, 3, message);
+            fields = app.addParameter(fields, general, 'optimization__N', 'Experiments', 1, 5, message);
+            grid = uigridlayout(opt, [8 3], 'RowHeight', repmat({30},1,8), ...
+                'ColumnWidth', {82, '1x', '2x'}, 'Padding', [0 0 0 0], ...
+                'RowSpacing', 4, 'ColumnSpacing', 8, 'BackgroundColor', app.SectionColor);
+            headers = {'Algorithm', 'Filter Lengths', 'Step Sizes / Forgetting Factors'};
+            for j = 1:numel(headers), app.parameterLabel(grid, headers{j}, 1, j, true); end
+            for i = 1:numel(methods)
+                method = methods{i}; label = method;
+                if strcmp(method,'W'), label = 'Wiener'; end
+                app.parameterLabel(grid, label, i+1, 1, true);
+                key = ['optimization__grids__', method, '__'];
+                fields = app.addParameter(fields, grid, [key 'L_vec'], '', i+1, 2, message);
+                if strcmp(method,'W')
+                    app.parameterLabel(grid, '—', i+1, 3, false);
+                elseif endsWith(method,'RLS')
+                    fields = app.addParameter(fields, grid, [key 'beta_vec'], '', i+1, 3, message);
+                else
+                    fields = app.addParameter(fields, grid, [key 'mu_vec'], '', i+1, 3, message);
+                end
             end
 
             % Noise reduction: shared experiment settings, then individual adaptation.
@@ -178,12 +189,11 @@ classdef gui < matlab.apps.AppBase
                 'RowSpacing', 4, 'ColumnSpacing', 8, 'BackgroundColor', app.SectionColor);
             fields = app.addParameter(fields, general, 'noise__sample', 'Speech Sample', 1, 1, message);
             fields = app.addParameter(fields, general, 'noise__intensity', 'Noise Intensity (%)', 1, 3, message);
-            fields = app.addParameter(fields, general, 'noise__L', 'Filter Length', 2, 1, message);
-            fields = app.addParameter(fields, general, 'noise__play', 'Playback Signal', 2, 3, message);
-            grid = uigridlayout(noise, [8 3], 'RowHeight', repmat({26}, 1, 8), ...
-                'ColumnWidth', {'1x', '1x', '1x'}, 'Padding', [0 0 0 0], ...
+            fields = app.addParameter(fields, general, 'noise__play', 'Playback Signal', 2, 1, message);
+            grid = uigridlayout(noise, [8 4], 'RowHeight', repmat({26}, 1, 8), ...
+                'ColumnWidth', {'1x', '1x', '1x', '1x'}, 'Padding', [0 0 0 0], ...
                 'RowSpacing', 4, 'ColumnSpacing', 8, 'BackgroundColor', app.SectionColor);
-            headers = {'Algorithm', 'Step Size', 'Forgetting Factor'};
+            headers = {'Algorithm', 'Filter Length', 'Step Size', 'Forgetting Factor'};
             for j = 1:numel(headers)
                 app.parameterLabel(grid, headers{j}, 1, j, true);
             end
@@ -192,15 +202,16 @@ classdef gui < matlab.apps.AppBase
                 label = method;
                 if strcmp(method, 'W'), label = 'Wiener'; end
                 app.parameterLabel(grid, label, i+1, 1, true);
+                fields = app.addParameter(fields, grid, ['noise__lengths__', method], '', i+1, 2, message);
                 if strcmp(method, 'W')
-                    app.parameterLabel(grid, '—', i+1, 2, false);
                     app.parameterLabel(grid, '—', i+1, 3, false);
+                    app.parameterLabel(grid, '—', i+1, 4, false);
                 elseif endsWith(method, 'RLS')
-                    app.parameterLabel(grid, '—', i+1, 2, false);
-                    fields = app.addParameter(fields, grid, ['noise__filters__', method], '', i+1, 3, message);
-                else
-                    fields = app.addParameter(fields, grid, ['noise__filters__', method], '', i+1, 2, message);
                     app.parameterLabel(grid, '—', i+1, 3, false);
+                    fields = app.addParameter(fields, grid, ['noise__filters__', method], '', i+1, 4, message);
+                else
+                    fields = app.addParameter(fields, grid, ['noise__filters__', method], '', i+1, 3, message);
+                    app.parameterLabel(grid, '—', i+1, 4, false);
                 end
             end
 
@@ -217,7 +228,7 @@ classdef gui < matlab.apps.AppBase
             fields = app.addParameter(fields, recording, 'recording__d', 'Recording Duration (s)', 1, 1, message);
             fields = app.addParameter(fields, recording, 'recording__p', 'Play Recording', 1, 3, message);
 
-            fields.optimization__alg.ValueChangedFcn = @(~, ~) app.updateOptimizationFields(fields, message);
+
             app.fillParameters(fields, app.Parameters);
             recordReset.ButtonPushedFcn = @(~, ~) app.restoreParameters(fields, message, 'recording');
             recordApply.ButtonPushedFcn = @(~, ~) app.applyParameters(fields, message, 'recording');
@@ -254,7 +265,7 @@ classdef gui < matlab.apps.AppBase
                 case 'sample'
                     field = uidropdown(form, 'Items', {'Female Voice', 'Male Voice'}, 'ItemsData', {'speech', 'rec'});
                 case 'intensity'
-                    field = uieditfield(form, 'numeric', 'Limits', [25 150]);
+                    field = uieditfield(form, 'numeric');
                 case 'p'
                     field = uidropdown(form, 'Items', {'Off', 'On'}, 'ItemsData', [0 1]);
                 case 'alg'
@@ -272,25 +283,26 @@ classdef gui < matlab.apps.AppBase
             end
             % Apply the browser's user-facing limits to numeric controls.
             if isa(field, 'matlab.ui.control.NumericEditField')
+                cfg = loadparameterconfig();
+                g = cfg.general; n = cfg.noise_reduction;
                 limits = [-Inf Inf];
                 integral = false;
                 if strcmp(parts{end}, 'T')
-                    limits = [100 10000]; integral = true;
+                    limits = [app.Parameters.general.min_iterations app.Parameters.general.max_iterations]; integral = true;
                 elseif strcmp(parts{end}, 'N')
-                    limits = [1 1000]; integral = true;
+                    limits = [1 app.Parameters.general.max_experiments]; integral = true;
                 elseif numel(parts) == 3 && strcmp(parts{2}, 'lengths')
-                    limits = [10 16]; integral = true;
-                elseif strcmp(key, 'noise__L')
-                    limits = [4 16]; integral = true;
+                    if strcmp(parts{1}, 'simulation'), limits = [g.filtered_analysis_min_length g.max_filter_length]; else, limits = [g.min_filter_length g.max_filter_length]; end
+                    integral = true;
                 elseif strcmp(key, 'noise__intensity')
-                    limits = [25 150]; integral = true;
+                    limits = [n.min_noise_intensity n.max_noise_intensity]; integral = true;
                 elseif numel(parts) == 3 && strcmp(parts{1}, 'noise')
                     if endsWith(parts{end}, 'RLS')
-                        limits = [0.99 0.999];
-                        if strcmp(parts{end}, 'FxRLS'), limits(1) = 0.997; end
+                        limits = [n.min_forgetting_factor n.max_forgetting_factor];
+                        if strcmp(parts{end}, 'FxRLS'), limits(1) = n.fxrls_min_forgetting_factor; end
                     else
-                        limits = [0.01 0.15];
-                        if strcmp(parts{end}, 'FxLMS'), limits(2) = 0.4; end
+                        limits = [n.min_step_size n.max_step_size];
+                        if strcmp(parts{end}, 'FxLMS'), limits(2) = n.fxlms_max_step_size; end
                     end
                 elseif numel(parts) == 3 && strcmp(parts{1}, 'simulation')
                     limits = [0 Inf];
@@ -324,16 +336,7 @@ classdef gui < matlab.apps.AppBase
                 end
                 fields.(name).Value = value;
             end
-            app.updateOptimizationFields(fields);
-        end
 
-        % enable only the candidate parameters used by the selected algorithm
-        function updateOptimizationFields(~, fields, message)
-            fields.optimization__mu_vec.Enable = any(strcmpi(fields.optimization__alg.Value, {'LMS', 'NLMS', 'FxLMS', 'FxNLMS'}));
-            fields.optimization__beta_vec.Enable = any(strcmpi(fields.optimization__alg.Value, {'RLS', 'FxRLS'}));
-            if nargin > 2
-                message.Text = 'Changes not applied.';
-            end
         end
 
         % restore defaults in the form without applying them
@@ -367,6 +370,11 @@ classdef gui < matlab.apps.AppBase
                     end
                     values = setfield(values, parts{:}, value);
                 end
+                % Map selected independent grid to the legacy optimization API.
+                grid = values.optimization.grids.(values.optimization.alg);
+                values.optimization.L_vec = grid.L_vec;
+                if ~isempty(grid.mu_vec), values.optimization.mu_vec = grid.mu_vec; end
+                if ~isempty(grid.beta_vec), values.optimization.beta_vec = grid.beta_vec; end
                 app.Parameters = parameters(values, true);
                 if nargin > 3
                     message.Text = 'Selected mode applied. Other edits are not applied.';
