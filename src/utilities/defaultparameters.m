@@ -9,8 +9,8 @@ for section = {'simulation', 'noise'}
     if strcmp(mode, 'noise'), source = 'noise_reduction'; end
     v = cfg.(source);
     for k = 1:numel(methods)
-        name = methods{k}; label = name;
-        if strcmp(name, 'W'), label = 'Wiener'; end
+        name = methods{k}; label = lower(name);
+        if strcmp(name, 'W'), label = 'wiener'; end
         p.(mode).lengths.(name) = v.([label '_filter_length']);
         if endsWith(name, 'LMS')
             p.(mode).filters.(name) = v.([label '_step_size']);
@@ -26,8 +26,8 @@ if strcmp(p.optimization.alg, 'Wiener'), p.optimization.alg = 'W'; end
 p.optimization.T = cfg.optimization.iterations;
 p.optimization.N = cfg.optimization.experiments;
 for k = 1:numel(methods)
-    name = methods{k}; label = name;
-    if strcmp(name,'W'), label = 'Wiener'; end
+    name = methods{k}; label = lower(name);
+    if strcmp(name,'W'), label = 'wiener'; end
     grid = struct('L_vec', cfg.optimization.([label '_filter_lengths']), 'mu_vec', [], 'beta_vec', []);
     if endsWith(name, 'LMS'), grid.mu_vec = cfg.optimization.([label '_step_sizes']); end
     if endsWith(name, 'RLS'), grid.beta_vec = cfg.optimization.([label '_forgetting_factors']); end

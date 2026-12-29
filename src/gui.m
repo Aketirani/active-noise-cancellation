@@ -299,10 +299,10 @@ classdef gui < matlab.apps.AppBase
                 elseif numel(parts) == 3 && strcmp(parts{1}, 'noise')
                     if endsWith(parts{end}, 'RLS')
                         limits = [n.min_forgetting_factor n.max_forgetting_factor];
-                        if strcmp(parts{end}, 'FxRLS'), limits(1) = n.FxRLS_min_forgetting_factor; end
+                        if strcmp(parts{end}, 'FxRLS'), limits(1) = n.fxrls_min_forgetting_factor; end
                     else
                         limits = [n.min_step_size n.max_step_size];
-                        if strcmp(parts{end}, 'FxLMS'), limits(2) = n.FxLMS_max_step_size; end
+                        if strcmp(parts{end}, 'FxLMS'), limits(2) = n.fxlms_max_step_size; end
                     end
                 elseif numel(parts) == 3 && strcmp(parts{1}, 'simulation')
                     limits = [0 Inf];

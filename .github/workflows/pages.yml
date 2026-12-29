@@ -30,9 +30,9 @@ jobs:
           node --input-type=module -e '
             import { PATHS } from "./web/config.js";
             import { cpSync, mkdirSync } from "node:fs";
-            mkdirSync("_site/" + PATHS.data_path, {recursive:true});
-            for (const key of ["data1","data2","data3","data5"]) {
-              const file = PATHS.data_path + PATHS[key];
+            mkdirSync("_site/" + PATHS.data.path, {recursive:true});
+            for (const key of ["speech","noise","primary_path","example_recording"]) {
+              const file = PATHS.data.path + PATHS.data[key];
               cpSync(file, "_site/" + file);
             }'
           printf '%s\n' '<meta http-equiv="refresh" content="0; url=web/">' > _site/index.html

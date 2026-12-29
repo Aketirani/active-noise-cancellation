@@ -5,7 +5,7 @@ import { simulation, optimization } from './analysis.js?v=17';
 const data = {};
 async function load(name) {
   if (!data[name]) {
-    const response = await fetch(new URL('../' + PATHS.data_path + PATHS[{speech:'data1',noise:'data2',bpir:'data3',rec:'data5'}[name]], import.meta.url));
+    const response = await fetch(new URL('../' + PATHS.data.path + PATHS.data[{speech:'speech',noise:'noise',bpir:'primary_path',rec:'example_recording'}[name]], import.meta.url));
     if (!response.ok) throw Error('Could not load ' + name + '.mat (' + response.status + ').');
     data[name] = await readMat(await response.arrayBuffer());
   }

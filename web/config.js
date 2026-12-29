@@ -1,24 +1,29 @@
-// Both runtimes read the same repository configuration.
+// Both runtimes use the same section-based configuration format.
+const numeric = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 export function parseConfig(text) {
   const result = {};
-  let section = result;
+  let section = null;
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
-    if (!line || line.startsWith('%')) continue;
-    const heading = /^\[([a-z_]+)\]$/.exec(line);
+    if (!line || line.startsWith('#')) continue;
+    const heading = /^\[([a-z][a-z0-9_]*)\]$/.exec(line);
     if (heading) {
       if (Object.hasOwn(result, heading[1])) throw Error('Duplicate configuration section: ' + heading[1]);
       section = result[heading[1]] = {};
       continue;
     }
-    const match = /^(\w+)\s*:\s*(.+)$/.exec(line);
-    if (!match || Object.hasOwn(section, match[1])) throw Error('Invalid configuration line: ' + line);
+    const match = /^([a-z][a-z0-9_]*)\s*=\s*(.+)$/.exec(line);
+    if (!section || !match || Object.hasOwn(section, match[1])) throw Error('Invalid configuration line: ' + line);
     const value = match[2].trim();
-    if (/^'[^']*'$/.test(value)) section[match[1]] = value.slice(1, -1);
-    else {
+    if (/^'[^']*'$|^"[^"]*"$/.test(value)) {
+      section[match[1]] = value.slice(1, -1);
+    } else if (numeric.test(value) || value.includes(',')) {
       const values = value.split(',').map(s => s.trim());
-      if (values.some(s => !s || !Number.isFinite(Number(s)))) throw Error('Invalid configuration value: ' + line);
+      if (values.some(s => !numeric.test(s) || !Number.isFinite(Number(s)))) throw Error('Invalid configuration value: ' + line);
       section[match[1]] = values.length === 1 ? Number(values[0]) : values.map(Number);
+    } else {
+      if (!value || value.startsWith("'") || value.startsWith('"')) throw Error('Invalid configuration value: ' + line);
+      section[match[1]] = value;
     }
   }
   return result;

@@ -3,15 +3,15 @@ export const GENERAL = CONFIG.general, SIMULATION = CONFIG.simulation,
   OPTIMIZATION = CONFIG.optimization, NOISE = CONFIG.noise_reduction;
 const methods = ['Wiener','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS'];
 const adaptation = section => Object.freeze(Object.fromEntries(methods.slice(1).map(name =>
-  [name, section[name + (name.endsWith('RLS') ? '_forgetting_factor' : '_step_size')]])));
-const lengths = section => Object.freeze(Object.fromEntries(methods.map(name => [name, section[name + '_filter_length']])));
+  [name, section[name.toLowerCase() + (name.endsWith('RLS') ? '_forgetting_factor' : '_step_size')]])));
+const lengths = section => Object.freeze(Object.fromEntries(methods.map(name => [name, section[name.toLowerCase() + '_filter_length']])));
 const list = value => Array.isArray(value) ? value : [value];
 export const SIM_DEFAULTS = adaptation(SIMULATION), NOISE_DEFAULTS = adaptation(NOISE);
 export const SIM_LENGTHS = lengths(SIMULATION), NOISE_LENGTHS = lengths(NOISE);
 export const OPT_GRIDS = Object.fromEntries(methods.map(name => [name, {
-  lengths: list(OPTIMIZATION[name + '_filter_lengths']),
-  steps: name.endsWith('LMS') ? list(OPTIMIZATION[name + '_step_sizes']) : [],
-  factors: name.endsWith('RLS') ? list(OPTIMIZATION[name + '_forgetting_factors']) : []
+  lengths: list(OPTIMIZATION[name.toLowerCase() + '_filter_lengths']),
+  steps: name.endsWith('LMS') ? list(OPTIMIZATION[name.toLowerCase() + '_step_sizes']) : [],
+  factors: name.endsWith('RLS') ? list(OPTIMIZATION[name.toLowerCase() + '_forgetting_factors']) : []
 }]));
 export const MIN_DEMO_LENGTH = GENERAL.min_filter_length, MAX_DEMO_LENGTH = GENERAL.max_filter_length;
 export const MAX_EXPERIMENTS = GENERAL.max_experiments;
@@ -31,8 +31,8 @@ export const parameterLabel = name => name.endsWith('RLS') ? 'Forgetting Factor'
 // algorithms and Simulation retain their wider mathematical bounds.
 export function noiseParameterRange(name) {
   return name.endsWith('RLS')
-    ? {min: name === 'FxRLS' ? NOISE.FxRLS_min_forgetting_factor : NOISE.min_forgetting_factor, max: NOISE.max_forgetting_factor, step: GENERAL.forgetting_factor_increment, digits: 3}
-    : {min: NOISE.min_step_size, max: name === 'FxLMS' ? NOISE.FxLMS_max_step_size : NOISE.max_step_size, step: GENERAL.step_size_increment, digits: 2};
+    ? {min: name === 'FxRLS' ? NOISE.fxrls_min_forgetting_factor : NOISE.min_forgetting_factor, max: NOISE.max_forgetting_factor, step: GENERAL.forgetting_factor_increment, digits: 3}
+    : {min: NOISE.min_step_size, max: name === 'FxLMS' ? NOISE.fxlms_max_step_size : NOISE.max_step_size, step: GENERAL.step_size_increment, digits: 2};
 }
 export function noiseParameterValue(name, value) {
   const {min, max, digits} = noiseParameterRange(name);

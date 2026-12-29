@@ -205,9 +205,24 @@ test('web defaults come from the shared MATLAB parameter file', async () => {
   assert.deepEqual(parseConfig(text), CONFIG);
   for (const [mode, defaults] of [['simulation',SIM_DEFAULTS],['noise_reduction',DEFAULTS]]) {
     for (const [name,value] of Object.entries(defaults))
-      assert.equal(value, CONFIG[mode][name + (name.endsWith('RLS') ? '_forgetting_factor' : '_step_size')]);
+      assert.equal(value, CONFIG[mode][name.toLowerCase() + (name.endsWith('RLS') ? '_forgetting_factor' : '_step_size')]);
   }
-  assert.throws(()=>parseConfig('[general]\na: 1\na: 2'), /Invalid configuration/);
+  assert.throws(()=>parseConfig('[general]\na = 1\na = 2'), /Invalid configuration/);
+});
+test('both configuration files share section syntax and descriptive path keys', async () => {
+  const {CONFIG, PATHS, parseConfig} = await import('../web/config.js');
+  const text = await readFile(new URL('../config/config.txt',import.meta.url),'utf8');
+  assert.deepEqual(parseConfig(text), PATHS);
+  assert.deepEqual(Object.keys(PATHS), ['logs','results','plots','data','images']);
+  assert.deepEqual(Object.keys(CONFIG), ['general','simulation','optimization','noise_reduction']);
+  assert.deepEqual(parseConfig('# Comment\n[example]\npath = data/\ntext = Europe/Copenhagen\nvalue = 1e-3\nlist = 10, 12, 14\n'), {
+    example: {path:'data/', text:'Europe/Copenhagen', value:.001, list:[10,12,14]}
+  });
+  assert.equal(PATHS.data.speech,'speech.mat');
+  assert.equal(PATHS.data.example_recording,'rec.mat');
+  assert.throws(()=>parseConfig('[general]\na = 1, invalid'), /Invalid configuration/);
+  assert.throws(()=>parseConfig('[general]\na: 1'), /Invalid configuration/);
+  assert.throws(()=>parseConfig('a = 1'), /Invalid configuration/);
 });
 test('noise filter lengths affect only their own algorithm and exports', () => {
   const base = experiment(speech,noise,bpir);

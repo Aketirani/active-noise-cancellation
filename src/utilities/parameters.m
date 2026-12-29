@@ -140,10 +140,10 @@ if interfaceLimits
         value = p.noise.filters.(key);
         if endsWith(key, 'RLS')
             lo = nc.min_forgetting_factor; hi = nc.max_forgetting_factor; increment = g.forgetting_factor_increment;
-            if strcmp(key, 'FxRLS'), lo = nc.FxRLS_min_forgetting_factor; end
+            if strcmp(key, 'FxRLS'), lo = nc.fxrls_min_forgetting_factor; end
         else
             lo = nc.min_step_size; hi = nc.max_step_size; increment = g.step_size_increment;
-            if strcmp(key, 'FxLMS'), hi = nc.FxLMS_max_step_size; end
+            if strcmp(key, 'FxLMS'), hi = nc.fxlms_max_step_size; end
         end
         ticks = (value-lo)/increment;
         assert(value >= lo && value <= hi && abs(ticks-round(ticks)) < 1e-8, ...

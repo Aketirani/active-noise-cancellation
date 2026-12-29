@@ -192,7 +192,13 @@ check(a.MSE([1 3 4 5 7]), b.MSE([1 3 4 5 7]), 'Independent noise lengths');
 defaults = parameters();
 cfg = loadparameterconfig();
 assert(defaults.general.sample_rate == cfg.general.sample_rate);
-assert(isequal(defaults.optimization.grids.FxRLS.beta_vec, cfg.optimization.FxRLS_forgetting_factors));
+assert(isequal(defaults.optimization.grids.FxRLS.beta_vec, cfg.optimization.fxrls_forgetting_factors));
+paths = loadconfig();
+assert(strcmp(paths.data1, 'speech.mat') && strcmp(paths.data5, 'rec.mat'));
+assert(strcmp(paths.fig1, 'SimulationPerformance.png'));
+assert(strcmp(paths.res3, 'NoisySpeechErrors.csv'));
+assert(strcmp(paths.time_zone, cfg.general.time_zone));
+disp('Shared configuration format and path mapping: passed');
 
 for method = {'RLS', 'FxRLS'}
     rng(12, 'twister');
