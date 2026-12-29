@@ -236,6 +236,28 @@ noiseAfter = readtable(fullfile(folder,c.res3),'VariableNamingRule','preserve');
 check(optBefore.MSE, optAfter.MSE, 'Optimization mode independence');
 check(noiseBefore.MSE, noiseAfter.MSE, 'Noise reduction mode independence');
 
+% Exercise the Results GUI formatter against each generated CSV and
+% both missing parameters and unstable errors.
+for file = {c.res1, c.res2, c.res3}
+    original = readtable(fullfile(folder,file{1}), 'VariableNamingRule','preserve');
+    formatted = formatresulttable(original);
+    assert(height(formatted) == height(original));
+    assert(iscellstr(formatted.MSE));
+    assert(iscellstr(formatted.('Step Size')));
+    assert(iscellstr(formatted.('Forgetting Factor')));
+    assert(isnumeric(original.MSE));
+end
+fixture = table([1e-4; NaN], [0.05; NaN], [NaN; 0.997], {'', 'Unstable'}', ...
+    'VariableNames', {'MSE', 'Step Size', 'Forgetting Factor', 'Error'});
+formatted = formatresulttable(fixture);
+assert(strcmp(formatted.MSE{2}, 'Unstable'));
+assert(strcmp(formatted{2,'Step Size'}, {'—'}));
+assert(strcmp(formatted{1,'Forgetting Factor'}, {'—'}));
+assert(ismember('Error', formatted.Properties.VariableNames));
+legacy = formatresulttable(table([1e-4; Inf], 'VariableNames', {'Error'}));
+assert(strcmp(legacy.Error{2}, 'Unstable'));
+disp('Results table formatting: passed');
+
 disp('Independent filter validation passed.');
 end
 
