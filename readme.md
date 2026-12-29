@@ -81,11 +81,6 @@ active-noise-cancellation/
 │   ├── analysis/            # Simulations, optimization and noise reduction
 │   ├── filters/             # Adaptive filters and Wiener filter
 │   ├── utilities/           # Shared functions
-│   │   ├── applyfilter.m    # Run a selected filter
-│   │   ├── loadconfig.m     # Read configuration files
-│   │   ├── plotstyle.m      # Plot appearance
-│   │   ├── recorder.m       # Record audio
-│   │   └── resulttable.m    # Format and sort results
 │   ├── anc.m                # ANC pipeline
 │   └── gui.m                # Graphical user interface
 ├── tests/                   # Quick MATLAB and web validation
