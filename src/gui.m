@@ -414,13 +414,61 @@ classdef gui < matlab.apps.AppBase
                 end
                 try
                     info = dir(file);
-                    uilabel(content, 'Text', ['File Updated: ', filetimestamp(info, app.Config.time_zone)], 'FontColor', app.MutedColor);
-                    data = formatresulttable(readtable(file, 'VariableNamingRule', 'preserve'));
-                    uitable(content, 'Data', data, 'ColumnName', data.Properties.VariableNames, ...
-                        'ColumnWidth', 'auto');
+                    raw = readtable(file, 'VariableNamingRule', 'preserve');
+                    header = uigridlayout(content, [1 3], 'ColumnWidth', {'1x', 64, 86}, ...
+                        'Padding', [0 0 0 0], 'ColumnSpacing', 6, 'BackgroundColor', [1 1 1]);
+                    uilabel(header, 'Text', ['File Updated: ', filetimestamp(info, app.Config.time_zone)], ...
+                        'FontColor', app.MutedColor);
+                    reset = uibutton(header, 'Text', 'Reset', 'FontColor', app.AccentColor, ...
+                        'BackgroundColor', [0.96 0.97 0.98], 'Tooltip', 'Reset result order');
+                    order = uibutton(header, 'Text', 'Order ↕', 'FontColor', app.AccentColor, ...
+                        'BackgroundColor', [0.96 0.97 0.98], 'UserData', 'default');
+                    [data, ~, canOrder] = resulttableview(raw, 'default');
+                    tbl = uitable(content, 'Data', data, 'ColumnName', data.Properties.VariableNames, ...
+                        'ColumnWidth', 'auto', 'ColumnSortable', false);
+                    app.updateResultOrder(tbl, raw, order, true);
+                    if canOrder
+                        order.ButtonPushedFcn = @(~, ~) app.updateResultOrder(tbl, raw, order, false);
+                        reset.ButtonPushedFcn = @(~, ~) app.updateResultOrder(tbl, raw, order, true);
+                    else
+                        order.Enable = 'off';
+                        reset.Enable = 'off';
+                    end
                 catch ME
+                    delete(content.Children);
                     uilabel(content, 'Text', ['Unable to read results: ', ME.message], 'WordWrap', 'on');
                 end
+            end
+        end
+
+        % Sort using raw MSE values and reapply the optimization highlight.
+        function updateResultOrder(app, tbl, raw, button, reset)
+            if reset
+                direction = 'default';
+            elseif strcmp(button.UserData, 'ascend')
+                direction = 'descend';
+            else
+                direction = 'ascend';
+            end
+            [data, bestRows] = resulttableview(raw, direction);
+            removeStyle(tbl);
+            tbl.Data = data;
+            if ~isempty(bestRows)
+                style = uistyle('BackgroundColor', [0.898 0.957 0.929], ...
+                    'FontColor', [0.16 0.45 0.27], 'FontWeight', 'bold');
+                addStyle(tbl, style, 'row', bestRows(:).');
+            end
+            button.UserData = direction;
+            switch direction
+                case 'ascend'
+                    button.Text = 'Order ↑';
+                    button.Tooltip = 'Sort MSE High to Low';
+                case 'descend'
+                    button.Text = 'Order ↓';
+                    button.Tooltip = 'Sort MSE Low to High';
+                otherwise
+                    button.Text = 'Order ↕';
+                    button.Tooltip = 'Sort MSE Low to High';
             end
         end
 

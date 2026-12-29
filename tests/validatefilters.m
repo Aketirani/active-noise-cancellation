@@ -258,6 +258,36 @@ legacy = formatresulttable(table([1e-4; Inf], 'VariableNames', {'Error'}));
 assert(strcmp(legacy.Error{2}, 'Unstable'));
 disp('Results table formatting: passed');
 
+% Results ordering uses the original doubles (not formatted strings).
+% Ties preserve CSV order, and unstable candidates remain last in both directions.
+raw = table({'Wiener'; 'LMS'; 'NLMS'; 'RLS'; 'FxLMS'; 'FxNLMS'; 'FxRLS'}, ...
+    [1e-3; NaN; 1e-5; 1e-4; 1e-5; Inf; 2e-6], ...
+    'VariableNames', {'Method', 'MSE'});
+[ascending, ~, canOrder] = resulttableview(raw, 'ascend');
+assert(canOrder && isequal(ascending.Method, raw.Method([7 3 5 4 1 2 6])));
+descending = resulttableview(raw, 'descend');
+assert(isequal(descending.Method, raw.Method([1 4 3 5 7 2 6])));
+assert(isequaln(resulttableview(raw, 'default'), formatresulttable(raw)));
+assert(isnumeric(raw.MSE));
+disp('Results ordering and reset: passed');
+
+% The optimum follows its source row through sorting, including ties,
+% and cannot accidentally highlight an unstable candidate.
+fixture = table([10; 12; 14; 16], [1e-4; 1e-5; 1e-5; NaN], [0; 0; 1; 0], ...
+    'VariableNames', {'Filter Length', 'MSE', 'Best'});
+[ordered, best] = resulttableview(fixture, 'ascend');
+assert(isscalar(best) && ordered.('Filter Length')(best) == 14);
+[ordered, best] = resulttableview(fixture, 'descend');
+assert(isscalar(best) && ordered.('Filter Length')(best) == 14);
+[ordered, best] = resulttableview(fixture, 'default');
+assert(best == 3 && ordered.('Filter Length')(best) == 14);
+fixture.Best = [0; 0; 0; 1];
+[~, best] = resulttableview(fixture, 'ascend');
+assert(isempty(best));
+[~, ~, canOrder] = resulttableview(table(10, 'VariableNames', {'Filter Length'}), 'default');
+assert(~canOrder);
+disp('Optimization result highlighting: passed');
+
 disp('Independent filter validation passed.');
 end
 
