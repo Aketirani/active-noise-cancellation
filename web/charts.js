@@ -1,5 +1,5 @@
-import { NOISE } from './parameters.js?v=21';
-import { FS, METHODS } from './filters.js?v=21';
+import { NOISE } from './parameters.js?v=22';
+import { FS, METHODS } from './filters.js?v=22';
 export const COLORS = ['#536579', '#cf6d39', '#7b9b45', '#996cc5', '#407bc1', '#07998b', '#c34f79'];
 const color = name => COLORS[Math.max(0, METHODS.indexOf(name))];
 export function surface(el) {

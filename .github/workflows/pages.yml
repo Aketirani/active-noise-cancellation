@@ -30,7 +30,7 @@ jobs:
             import { PATHS } from "./web/config.js";
             import { cpSync, mkdirSync } from "node:fs";
             mkdirSync("_site/" + PATHS.data.path, {recursive:true});
-            for (const key of ["speech","noise","primary_path","example_recording"]) {
+            for (const key of ["speech","noise","primary_path"]) {
               const file = PATHS.data.path + PATHS.data[key];
               cpSync(file, "_site/" + file);
             }'

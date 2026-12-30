@@ -7,10 +7,6 @@
 
 # Audio
 sample_rate = 8000
-recording_duration = 4
-play_recording = 0
-recording_bits = 16
-recording_channels = 1
 
 # Execution
 matlab_seed = 0
@@ -114,7 +110,6 @@ fxrls_forgetting_factors = 0.99, 0.995, 0.997, 0.998, 0.999
 # ============================================================
 
 # Experiment
-speech_sample = speech
 noise_intensity = 100
 audio_playback = none
 selected_algorithm = Wiener

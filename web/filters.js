@@ -1,4 +1,4 @@
-import { METHODS, NOISE_DEFAULTS, filterParameters, GENERAL, NOISE, NOISE_LENGTHS, validateDemoLengths, validNoiseIntensity, validNoiseParameter } from './parameters.js?v=21';
+import { METHODS, NOISE_DEFAULTS, filterParameters, GENERAL, NOISE, NOISE_LENGTHS, validateDemoLengths, validNoiseIntensity, validNoiseParameter } from './parameters.js?v=22';
 export const FS = GENERAL.sample_rate;
 export { METHODS };
 export const DEFAULTS = NOISE_DEFAULTS;
