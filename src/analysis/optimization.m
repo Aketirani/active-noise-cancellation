@@ -105,14 +105,12 @@ step = nan(count,1); factor = nan(count,1);
 if usesMu, step = gridP(:); end
 if usesBeta, factor = gridP(:); end
 values = mse_mat(:);
-status = repmat({''},count,1);
-status(~isfinite(values)) = {'Unstable'};
 values(~isfinite(values)) = NaN;
 best = false(count,1); best(idx) = true;
 label = alg;
 Te = table(repmat({label},count,1), gridL(:), step, factor, values, best, ...
-    repmat(T,count,1), repmat(Nexp,count,1), status, ...
-    'VariableNames', {'Algorithm', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE', 'Best', 'Iterations', 'Experiments', 'Error'});
+    repmat(T,count,1), repmat(Nexp,count,1), ...
+    'VariableNames', {'Algorithm', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE', 'Best', 'Iterations', 'Experiments'});
 order = reshape(reshape(1:count, size(mse_mat)).', [], 1);
 writetable(Te(order,:), fullfile(c.results.path, c.results.optimization));
 

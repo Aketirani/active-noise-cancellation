@@ -27,21 +27,28 @@ Active Noise Cancellation (ANC) reduces unwanted noise by generating an opposing
 - **Filtered adaptive:** FxLMS, FxNLMS and FxRLS.
 - **Benchmark:** Wiener filter.
 
-## 📦 Installation
+## 🚀 Execution
 
-For the MATLAB GUI, install [MATLAB](https://www.mathworks.com/help/install/eg/install-mathworks-software.html) and Git. Tested with MATLAB R2025b and Signal Processing Toolbox.
+### Interactive Demo
 
-### Clone Repository
+Open the [Interactive Demo](https://aketirani.github.io/active-noise-cancellation/web/) to simulate filters, optimize parameters and explore noise reduction.
 
-In MATLAB, navigate to the desired parent folder and run:
+### MATLAB GUI
+
+Tested with MATLAB R2025b and Signal Processing Toolbox. Git is required to clone and update the repository.
+
+**Clone Repository**
+
+Run in the MATLAB Command Window:
 
 ```matlab
 !git clone https://github.com/Aketirani/active-noise-cancellation.git
 cd active-noise-cancellation
-!git switch main
 ```
 
-### Update Repository
+Open the project in MATLAB Desktop or [MATLAB Online](https://matlab.mathworks.com/open/github/v1?repo=Aketirani/active-noise-cancellation&amp;file=run.m) and execute [run.m](run.m) to launch the GUI.
+
+**Update Repository**
 
 Close the GUI and run from the project directory:
 
@@ -51,27 +58,13 @@ Close the GUI and run from the project directory:
 clear classes
 ```
 
-The `!` prefix executes Git commands in MATLAB.
-
-## 🚀 Execution
-
-The project can be run directly in a web browser or through the MATLAB GUI.
-
-### Interactive Demo
-
-Launch the [Interactive Demo](https://aketirani.github.io/active-noise-cancellation/web/) to simulate filters, optimize parameters and explore noise reduction.
-
-### MATLAB GUI
-
-Open the project in MATLAB Desktop or [MATLAB Online](https://matlab.mathworks.com/open/github/v1?repo=Aketirani/active-noise-cancellation&amp;file=run.m) and execute [run.m](run.m) to launch the GUI.
-
 ## 📂 Structure
 
 ```text
 active-noise-cancellation/
 ├── .github/                 # GitHub Actions workflows
 ├── assets/                  # Images, icons, diagrams and flowchart source
-├── config/                  # Configuration
+├── config/                  # File paths and default parameters
 ├── data/                    # MATLAB signal data
 ├── docs/                    # Mathematical documentation
 ├── logs/                    # Execution logs (generated at runtime)
@@ -91,35 +84,19 @@ active-noise-cancellation/
 └── run.m                    # Main MATLAB script
 ```
 
-## ⚙️ Configuration
-
-- [config/config.txt](config/config.txt) — file paths and output filenames.
-- [config/parameters.txt](config/parameters.txt) — default parameters shared by MATLAB and the interactive demo, organized into General, Simulate Filters, Optimize Parameters and Noise Reduction.
-
-Both files use the same section-based format: lowercase names, `name = value`, comma-separated numeric lists and `#` comments. Each algorithm has independent filter settings and optimization candidates. The GUI and web controls can override these defaults for an experiment; Reset restores the configured defaults. The web demo starts with the configured defaults on each page load. The bundled audio uses 8 kHz, so only change the sampling rate when using matching audio data.
-
 ## 📊 Dataset
 
-<table>
-  <thead>
-    <tr><th align="left">File</th><th align="left">Description</th></tr>
-  </thead>
-  <tbody>
-    <tr><td><a href="data/speech.mat"><code>data/speech.mat</code></a></td><td>Generated clean speech signal</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td><a href="data/noise.mat"><code>data/noise.mat</code></a></td><td>Seeded Gaussian noise</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td><a href="data/bpir.mat"><code>data/bpir.mat</code></a></td><td>Designed FIR primary path impulse response</td></tr>
-  </tbody>
-</table>
+| File | Description |
+| --- | --- |
+| [data/speech.mat](data/speech.mat) | Generated clean speech signal |
+| [data/noise.mat](data/noise.mat) | Seeded Gaussian noise |
+| [data/bpir.mat](data/bpir.mat) | Designed FIR primary path impulse response |
 
 See [Dataset Details](docs/dataset.md) for generation parameters.
 
 ## 🧠 Methodology
 
-See [Mathematical Formulation](docs/algorithms.md) for equations, experimental assumptions and filter validation.
+See [Mathematical Formulation](docs/algorithms.md) for equations and algorithm details.
 
 ### Adaptive Algorithms
 
@@ -127,15 +104,11 @@ See [Mathematical Formulation](docs/algorithms.md) for equations, experimental a
   <img src="assets/AdaptiveSystem.svg" alt="Adaptive noise cancellation system diagram" width="600" height="350" />
 </p>
 
-The filter adapts its coefficients to minimize the error between the desired signal and its estimated noise output.
-
 ### Filtered Adaptive Algorithms
 
 <p align="center">
   <img src="assets/FilteredSystem.svg" alt="Filtered adaptive noise cancellation system diagram" width="600" height="350" />
 </p>
-
-Filtered-X algorithms account for the secondary path during adaptation. In this project, the simulated secondary path is estimated using LMS.
 
 ## 🔁 Flowchart
 
@@ -145,22 +118,11 @@ Filtered-X algorithms account for the secondary path during adaptation. In this 
 
 ## 📈 Results
 
-The included results and plots were generated using the default MATLAB parameters. Each CSV includes the filter parameters used and the corresponding mean squared error (MSE).
+Results and plots generated using the default MATLAB parameters.
 
-<table>
-  <thead>
-    <tr><th align="left">CSV Results</th><th align="left">Description</th></tr>
-  </thead>
-  <tbody>
-    <tr><td><a href="results/SimulationErrors.csv"><code>results/SimulationErrors.csv</code></a></td><td>Simulation errors and filter parameters</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td><a href="results/OptimalParameters.csv"><code>results/OptimalParameters.csv</code></a></td><td>Parameter combinations and optimal result</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td><a href="results/NoisySpeechErrors.csv"><code>results/NoisySpeechErrors.csv</code></a></td><td>Speech errors, filter parameters and SNR</td></tr>
-  </tbody>
-</table>
+- [results/SimulationErrors.csv](results/SimulationErrors.csv)
+- [results/OptimalParameters.csv](results/OptimalParameters.csv)
+- [results/NoisySpeechErrors.csv](results/NoisySpeechErrors.csv)
 
 <table>
   <tbody>
@@ -203,8 +165,4 @@ The included results and plots were generated using the default MATLAB parameter
 
 ## 💡 Conclusion
 
-The choice of adaptive algorithm depends on the desired outcome and parameter selection. In the included experiments, filtered adaptive algorithms generally achieve lower residual errors; performance depends on the signal, paths and filter parameters.
-
-## 💬 Discussions
-
-Visit [GitHub Discussions](https://github.com/Aketirani/active-noise-cancellation/discussions) to ask questions, share results or suggest improvements.
+Filtered adaptive algorithms generally achieve lower residual errors, while conventional adaptive algorithms tend to converge faster. The choice of algorithm depends on the desired balance between convergence speed and residual error, as well as the selected filter parameters.

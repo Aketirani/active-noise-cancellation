@@ -48,6 +48,8 @@ test('simulation: seven filters, independent parameters and lengths', () => {
     if (name === 'NLMS') assert.notEqual(changed.results[name].mse,base.results[name].mse);
     else assert.equal(changed.results[name].mse,base.results[name].mse);
   }
+  assert.deepEqual(resultRows('simulation',changed)[0], ['Method','Filter Length','Step Size','Forgetting Factor','MSE','Iterations','Experiments']);
+  assert.ok(resultRows('simulation',changed).every(row=>row.length===7));
   assert.equal(resultRows('simulation',changed).find(r=>r[0]==='NLMS')[1],14);
   const {max_filter_length, filtered_analysis_min_length} = CONFIG.general;
   assert.throws(()=>simulation(path,{...settings,length:max_filter_length+1}), /filter lengths/);
@@ -67,6 +69,8 @@ test('optimization: all seven algorithms and one winning candidate', () => {
     const result = optimization(path,{...settings,algorithm,lengths:[10,12],steps:[.03,.05],factors:[.997,.999]});
     assert.ok(Number.isFinite(result.best.mse),algorithm);
     assert.equal(result.candidates.length,algorithm==='Wiener'?2:4);
+    assert.deepEqual(resultRows('optimization',result)[0], ['Algorithm','Filter Length','Step Size','Forgetting Factor','MSE','Best','Iterations','Experiments']);
+    assert.ok(resultRows('optimization',result).every(row=>row.length===8));
     assert.equal(resultRows('optimization',result).slice(1).filter(row=>row[5]===true).length,1);
   }
 });
@@ -78,7 +82,8 @@ test('noise reduction: seven filters, independent lengths and CSV parameters', (
   assert.notEqual(base.results.LMS.mse,changed.results.LMS.mse);
   for(const name of METHODS.filter(n=>n!=='LMS')) assert.equal(base.results[name].mse,changed.results[name].mse);
   const rows = resultRows('noise',changed,{noise:1});
-  assert.deepEqual(rows[0].slice(0,5),['Method','Filter Length','Step Size','Forgetting Factor','MSE']);
+  assert.deepEqual(rows[0],['Method','Filter Length','Step Size','Forgetting Factor','MSE','Noise Intensity (%)','Input SNR (dB)','Output SNR (dB)','Noise Reduction (dB)']);
+  assert.ok(rows.every(row=>row.length===9));
   assert.equal(rows.find(row=>row[0]==='LMS')[1],14);
   assert.equal(rows[0][5], 'Noise Intensity (%)');
   for (const [s,n] of [[shortSpeech,shortNoise.slice(0,512)],[shortSpeech.slice(0,512),shortNoise]]) {
