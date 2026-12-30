@@ -24,9 +24,8 @@ jobs:
         run: node --test tests/validatebrowser.mjs
       - name: Prepare website
         run: |
-          mkdir -p _site/data
-          cp -r web _site/web
-          cp -r config _site/config
+          mkdir -p _site
+          cp -r web config _site/
           node --input-type=module -e '
             import { PATHS } from "./web/config.js";
             import { cpSync, mkdirSync } from "node:fs";
@@ -36,8 +35,6 @@ jobs:
               cpSync(file, "_site/" + file);
             }'
           printf '%s\n' '<meta http-equiv="refresh" content="0; url=web/">' > _site/index.html
-          mkdir -p _site/docs/demo
-          printf '%s\n' '<meta http-equiv="refresh" content="0; url=../../web/">' > _site/docs/demo/index.html
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:

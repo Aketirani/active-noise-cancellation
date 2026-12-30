@@ -1,6 +1,24 @@
 function [y, e] = applyfilter(method, x, d, L, adaptation, mode, general, Sw, Shw, checkpoint)
-% Evaluate one of the seven filters using the selected mode's settings.
-% The secondary path estimate is supplied by the experiment, not the filter.
+% Evaluates the selected adaptive or Wiener filter.
+%
+% Inputs:
+%   method     : [char] filter name (Wiener, LMS, NLMS, RLS or Fx variants)
+%   x          : [Nx1] reference signal x(n)
+%   d          : [Nx1] desired signal d(n)
+%   L          : [1x1] filter length (positive integer)
+%   adaptation : [1x1] step size or forgetting factor (NaN for Wiener)
+%   mode       : [struct] parameters for the selected experiment
+%   general    : [struct] general parameters
+%   Sw         : [Px1] secondary path coefficients
+%   Shw        : [Lx1] estimated secondary path (unused by ordinary filters)
+%   checkpoint : [function handle] cancellation callback
+%
+% Outputs:
+%   y : [Nx1] filter output y(n) or secondary path output y'(n)
+%   e : [Nx1] squared error e(n)^2
+%
+% The secondary path estimate is supplied by the experiment.
+
 if startsWith(method, 'Fx') && any(~isfinite(Shw))
     y = nan(size(d));
     e = y;

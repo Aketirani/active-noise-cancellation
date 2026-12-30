@@ -1,5 +1,14 @@
 classdef gui < matlab.apps.AppBase
-% Graphical User Interface
+% Graphical user interface for the active noise cancellation experiments.
+%
+% Usage:
+%   app = gui
+%
+% Outputs:
+%   app : [gui object] application instance
+%
+% Loads the configuration, manages independent experiment settings, runs
+% selected modes and displays execution logs, results and plots.
 
     properties (Access = private)
         UIFigure          matlab.ui.Figure
@@ -10,11 +19,8 @@ classdef gui < matlab.apps.AppBase
         CloseAppButton    matlab.ui.control.Button
         ClearLogButton    matlab.ui.control.Button
         NavigationButtons matlab.ui.control.Button
-        AboutMenu         matlab.ui.container.Menu
         StatusLabel       matlab.ui.control.Label
-        StatusIndicator   matlab.ui.control.Lamp
         ElapsedLabel      matlab.ui.control.Label
-        StageLabel        matlab.ui.control.Label
         ProgressBar       matlab.ui.container.GridLayout
         AudioAvailable    logical = true
         RunStarted        uint64 = uint64(0)
@@ -39,8 +45,16 @@ classdef gui < matlab.apps.AppBase
     end
 
     methods (Access = private)
-        % display a resource page without replacing the main screen
         function content = createPage(app, title)
+            % Creates a resource page and hides the main screen.
+            %
+            % Inputs:
+            %   app   : [gui object] application instance
+            %   title : [char] page title
+            %
+            % Outputs:
+            %   content : [panel handle] container for the page contents
+
             delete(app.PagePanel.Children);
             app.MainPanel.Visible = 'off';
             root = app.MainPanel.Parent;
@@ -67,41 +81,6 @@ classdef gui < matlab.apps.AppBase
             delete(app.PagePanel.Children);
         end
 
-        % display structured information
-        function showInfo(app, title, content)
-            if app.Running
-                return
-            end
-            page = app.createPage(title);
-            info = uigridlayout(page, [size(content, 1)+1 2], ...
-                'RowHeight', [repmat({56}, 1, size(content, 1)), {'1x'}], ...
-                'ColumnWidth', {105, '1x'}, 'Padding', [12 8 12 8], ...
-                'BackgroundColor', [1 1 1]);
-            for i = 1:size(content, 1)
-                uilabel(info, 'Text', content{i,1}, 'FontWeight', 'bold', ...
-                    'FontColor', app.AccentColor, 'WordWrap', 'on');
-                uilabel(info, 'Text', content{i,2}, 'WordWrap', 'on');
-            end
-        end
-
-        % show data descriptions
-        function showDataDescriptions(app)
-            content = {'Filter',    'Primary path impulse response.'; ...
-                       'Noise',     'Reference noise used to evaluate noise reduction.'; ...
-                       'Recording', 'Audio captured from the microphone.'; ...
-                       'Speech',    'Clean speech used for noisy speech processing.'};
-            app.showInfo('Data', content);
-        end
-
-        % show about information
-        function showAbout(app)
-            content = {'Project',     'Active Noise Cancellation'; ...
-                       'Author',      'Aria Forsing Ketirani'; ...
-                       'Description', 'Compare adaptive filters through simulation, parameter optimization and speech noise reduction.'; ...
-                       'Copyright',   '© 2024'};
-            app.showInfo('About', content);
-        end
-
         % Display independent settings in the same three tabs as the Results page.
         function showParameters(app)
             page = app.createPage('Parameters');
@@ -120,19 +99,22 @@ classdef gui < matlab.apps.AppBase
                     panel = uigridlayout(tab, [5 1], 'RowHeight', {64, 236, 28, 32, '1x'}, ...
                         'Padding', [12 10 12 10], 'RowSpacing', 4, 'BackgroundColor', app.SectionColor);
                     general = uigridlayout(panel, [2 4], 'RowHeight', {30, 30}, ...
-                        'Padding', [0 0 0 0], 'RowSpacing', 4, 'BackgroundColor', app.SectionColor);
+                        'Padding', [0 0 0 0], 'RowSpacing', 4, 'ColumnSpacing', 8, ...
+                        'BackgroundColor', app.SectionColor);
                     fields = app.addParameter(fields, general, 'noise_reduction__speech_sample', 'Speech Sample', 1, 1, message);
                     fields = app.addParameter(fields, general, 'noise_reduction__noise_intensity', 'Noise Intensity (%)', 1, 3, message);
                     fields = app.addParameter(fields, general, 'noise_reduction__audio_playback', 'Playback Signal', 2, 1, message);
                     fields = app.filterGrid(fields, panel, mode, message);
-                    header = uigridlayout(panel, [1 3], 'ColumnWidth', {'1x', 90, 90}, ...
-                        'Padding', [0 0 0 0], 'ColumnSpacing', 4, 'BackgroundColor', app.SectionColor);
+                    header = uigridlayout(panel, [1 4], 'ColumnWidth', {'1x', '1x', '1x', '1x'}, ...
+                        'Padding', [0 0 0 0], 'ColumnSpacing', 8, 'BackgroundColor', app.SectionColor);
                     app.parameterLabel(header, 'Record Audio', 1, 1, true);
-                    recordReset = uibutton(header, 'Text', 'Reset', 'FontColor', app.AccentColor);
-                    recordReset.Layout.Column = 2;
-                    recordApply = uibutton(header, 'Text', 'Apply', 'FontColor', app.AccentColor);
-                    recordApply.Layout.Column = 3;
-                    recording = uigridlayout(panel, [1 4], 'Padding', [0 0 0 0], 'BackgroundColor', app.SectionColor);
+                    recordButtons = uigridlayout(header, [1 2], 'ColumnWidth', {'1x', '1x'}, ...
+                        'Padding', [0 0 0 0], 'ColumnSpacing', 4, 'BackgroundColor', app.SectionColor);
+                    recordButtons.Layout.Column = 4;
+                    recordReset = uibutton(recordButtons, 'Text', 'Reset', 'FontColor', app.AccentColor);
+                    recordApply = uibutton(recordButtons, 'Text', 'Apply', 'FontColor', app.AccentColor);
+                    recording = uigridlayout(panel, [1 4], 'Padding', [0 0 0 0], ...
+                        'ColumnSpacing', 8, 'BackgroundColor', app.SectionColor);
                     fields = app.addParameter(fields, recording, 'general__recording_duration', 'Recording Duration (s)', 1, 1, message);
                     fields = app.addParameter(fields, recording, 'general__play_recording', 'Play Recording', 1, 3, message);
                 else
@@ -152,7 +134,7 @@ classdef gui < matlab.apps.AppBase
             end
             recordReset.ButtonPushedFcn = @(~, ~) app.restoreParameters(fields, message, 'general');
             recordApply.ButtonPushedFcn = @(~, ~) app.applyParameters(fields, message, 'general');
-            buttons = uigridlayout(layout, [1 3], 'ColumnWidth', {'1x', '1x', '1x'}, ...
+            buttons = uigridlayout(layout, [1 2], 'ColumnWidth', {'1x', '1x'}, ...
                 'Padding', [0 0 0 0], 'BackgroundColor', [1 1 1]);
             uibutton(buttons, 'Text', 'Reset', 'FontColor', app.AccentColor, ...
                 'BackgroundColor', [0.96 0.97 0.98], ...
@@ -160,13 +142,21 @@ classdef gui < matlab.apps.AppBase
             uibutton(buttons, 'Text', 'Apply', 'FontColor', app.AccentColor, ...
                 'BackgroundColor', [0.96 0.97 0.98], ...
                 'ButtonPushedFcn', @(~, ~) app.applyParameters(fields, message, tabs.SelectedTab.Tag));
-            uibutton(buttons, 'Text', 'Apply All', 'BackgroundColor', [0.16 0.45 0.27], ...
-                'FontColor', [1 1 1], 'FontWeight', 'bold', ...
-                'ButtonPushedFcn', @(~, ~) app.applyParameters(fields, message));
         end
 
-        % All three tabs use one algorithm grid, with candidate lists for optimization.
         function fields = filterGrid(app, fields, panel, mode, message)
+            % Creates the filter parameter controls for the selected mode.
+            %
+            % Inputs:
+            %   app     : [gui object] application instance
+            %   fields  : [struct] existing parameter control handles
+            %   panel   : [container handle] parent layout
+            %   mode    : [char] experiment section name
+            %   message : [label handle] parameter status message
+            %
+            % Outputs:
+            %   fields : [struct] updated parameter control handles
+
             optimizing = strcmp(mode, 'optimization');
             rowHeight = 30;
             headers = {'Algorithm', 'Filter Length', 'Step Size', 'Forgetting Factor'};
@@ -212,6 +202,21 @@ classdef gui < matlab.apps.AppBase
         end
 
         function fields = addParameter(app, fields, form, key, label, row, column, message)
+            % Adds a parameter control using its configuration value and limits.
+            %
+            % Inputs:
+            %   app     : [gui object] application instance
+            %   fields  : [struct] existing parameter control handles
+            %   form    : [grid layout handle] parent layout
+            %   key     : [char] section and parameter key
+            %   label   : [char] field label
+            %   row     : [1x1] layout row
+            %   column  : [1x1] layout column
+            %   message : [label handle] parameter status message
+            %
+            % Outputs:
+            %   fields : [struct] updated parameter control handles
+
             if ~isempty(label)
                 app.parameterLabel(form, label, row, column, true);
                 column = column + 1;
@@ -253,8 +258,19 @@ classdef gui < matlab.apps.AppBase
             fields.(key) = field;
         end
 
-        % Reuse the same constraints for controls, Apply and startup configuration.
         function [limits, integral, increment] = parameterLimits(~, p, mode, name)
+            % Returns the configured limits and increments for a parameter.
+            %
+            % Inputs:
+            %   p    : [struct] application parameters
+            %   mode : [char] parameter section name
+            %   name : [char] parameter name
+            %
+            % Outputs:
+            %   limits    : [1x2] minimum and maximum permitted values
+            %   integral  : [1x1 logical] whether the parameter must be an integer
+            %   increment : [1x1] configured increment (0 if unrestricted)
+
             g = p.general;
             n = p.noise_reduction;
             integral = false;
@@ -266,7 +282,7 @@ classdef gui < matlab.apps.AppBase
                 limits = [1 g.max_experiments]; integral = true;
             elseif contains(name, '_filter_length')
                 minimum = g.min_filter_length;
-                if strcmp(mode, 'simulation') || (strcmp(mode, 'optimization') && startsWith(name,'fx'))
+                if ~strcmp(mode, 'noise_reduction') && startsWith(name, 'fx')
                     minimum = g.filtered_analysis_min_length;
                 end
                 limits = [minimum g.max_filter_length]; integral = true;
@@ -317,21 +333,19 @@ classdef gui < matlab.apps.AppBase
                 values = app.Parameters;
                 for key = fieldnames(fields)'
                     parts = strsplit(key{1}, '__');
-                    if nargin > 3 && ~strcmp(parts{1}, mode), continue; end
+                    if ~strcmp(parts{1}, mode), continue; end
                     field = fields.(key{1});
                     value = field.Value;
                     if isa(field, 'matlab.ui.control.EditField')
-                        value = str2double(regexp(strtrim(erase(value, {'[', ']'})), '[,\s]+', 'split'));
+                        list = regexprep(strtrim(value), '^\[(.*)\]$', '$1');
+                        tokens = regexp(strtrim(list), '\s*,\s*|\s+', 'split');
+                        value = str2double(tokens);
                     end
                     values.(parts{1}).(parts{2}) = value;
                 end
                 app.validateSettings(values);
                 app.Parameters = values;
-                if nargin > 3
-                    message.Text = 'Selected mode applied. Other edits are not applied.';
-                else
-                    message.Text = 'All parameters applied.';
-                end
+                message.Text = 'Selected mode applied.';
             catch ME
                 message.Text = 'Parameters not applied.';
                 uialert(app.UIFigure, ME.message, 'Invalid Parameters', 'Icon', 'error');
@@ -342,6 +356,13 @@ classdef gui < matlab.apps.AppBase
             assert(any(strcmp(p.optimization.algorithm, {'Wiener','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS'})), 'Invalid optimization algorithm.');
             assert(any(strcmp(p.noise_reduction.speech_sample, {'speech','rec'})), 'Invalid speech sample.');
             assert(any(strcmp(p.noise_reduction.audio_playback, {'none','s','fx','d','dfx','wiener','lms','nlms','rls','fxlms','fxnlms','fxrls'})), 'Invalid playback signal.');
+            validateattributes(p.general.sample_rate, {'numeric'}, {'scalar','integer','positive'});
+            validateattributes(p.general.secondary_path_scale, {'numeric'}, {'scalar','real','finite','nonzero'});
+            validateattributes(p.general.secondary_path_step_size, {'numeric'}, {'scalar','positive','finite'});
+            validateattributes(p.general.rls_regularization, {'numeric'}, {'scalar','positive','finite'});
+            for mode = {'simulation','optimization','noise_reduction'}
+                validateattributes(p.(mode{1}).nlms_regularization, {'numeric'}, {'scalar','positive','finite'});
+            end
             assert(isscalar(p.general.play_recording) && ismember(p.general.play_recording, [0 1]), 'Play recording must be 0 or 1.');
             for mode = {'simulation','optimization','noise_reduction','general'}
                 section = p.(mode{1});
@@ -409,7 +430,6 @@ classdef gui < matlab.apps.AppBase
             info = dir(file);
             timestamp = datetime(info.datenum, 'ConvertFrom', 'datenum', ...
                 'TimeZone', 'local', 'Format', 'dd-MMM-yyyy HH:mm:ss');
-            timestamp.TimeZone = app.Parameters.general.time_zone;
             text = char(timestamp);
         end
 
@@ -579,7 +599,6 @@ classdef gui < matlab.apps.AppBase
             app.StageCount = nnz(modes);
             app.StageIndex = 0;
             app.setProgress(0);
-            app.StageLabel.Text = sprintf('0/%d Stages Completed', app.StageCount);
             app.setStatus('Running', app.AccentColor);
             app.RunStarted = tic;
             app.LastUpdate = -Inf;
@@ -591,7 +610,6 @@ classdef gui < matlab.apps.AppBase
                     @(message) app.reportProgress(message), @() app.checkStop());
                 app.StopAppButton.Enable = 'off';
                 app.setProgress(app.StageCount);
-                app.StageLabel.Text = sprintf('%d/%d Stages Completed', app.StageCount, app.StageCount);
                 app.setStatus('Completed', [0.16 0.45 0.27]);
                 app.updateElapsed();
             catch ME
@@ -623,7 +641,6 @@ classdef gui < matlab.apps.AppBase
             end
             set(app.ModeButtons, 'Enable', state);
             set([app.CloseAppButton, app.ClearLogButton, app.NavigationButtons], 'Enable', state);
-            app.AboutMenu.Enable = state;
             app.updateSelection();
             if wasRunning && ~running && ~any(strcmp(app.StatusLabel.Text, {'Completed', 'Stopped', 'Failed'}))
                 app.updateElapsed();
@@ -662,7 +679,6 @@ classdef gui < matlab.apps.AppBase
                 app.StageIndex = app.StageIndex + 1;
                 completed = app.StageIndex - 1;
                 app.setProgress(completed);
-                app.StageLabel.Text = sprintf('%d/%d Stages Completed', completed, app.StageCount);
                 app.StatusLabel.Text = ['Running: ', section{1}];
             elseif startsWith(message, 'Progress:')
                 app.StatusLabel.Text = message;
@@ -672,11 +688,10 @@ classdef gui < matlab.apps.AppBase
             app.logMessage(message);
         end
 
-        % update the status text and its indicator together
+        % update execution status
         function setStatus(app, message, color)
             app.StatusLabel.Text = message;
             app.StatusLabel.FontColor = color;
-            app.StatusIndicator.Color = color;
         end
 
         % display completed stages as a proportional progress bar
@@ -758,8 +773,6 @@ classdef gui < matlab.apps.AppBase
             app.validateSettings(app.Parameters);
             app.IconPath = fullfile(app.Config.images.path, 'icons');
             minimum = min([740 640], app.UIFigure.Position(3:4));
-            app.AboutMenu = uimenu(app.UIFigure, 'Text', 'About', ...
-                'MenuSelectedFcn', @(~, ~) app.showAbout());
 
             root = uigridlayout(app.UIFigure, [2 1], 'RowHeight', {'1x', 1}, ...
                 'Padding', [0 0 0 0], 'RowSpacing', 0, 'BackgroundColor', [1 1 1]);
@@ -812,11 +825,11 @@ classdef gui < matlab.apps.AppBase
 
             % navigation for project resources
             section = app.createSection(layout, 'Project Resources');
-            navigation = uigridlayout(section, [1 4], 'Padding', [0 0 0 0], ...
-                'ColumnWidth', {'1x', '1x', '1x', '1x'}, 'BackgroundColor', section.BackgroundColor);
-            names = {'Data', 'Parameters', 'Results', 'Plots'};
-            menuIcons = {'data.svg', 'parameters.svg', 'results.svg', 'plots.svg'};
-            callbacks = {@(~, ~) app.showDataDescriptions(), @(~, ~) app.showParameters(), ...
+            navigation = uigridlayout(section, [1 3], 'Padding', [0 0 0 0], ...
+                'ColumnWidth', {'1x', '1x', '1x'}, 'BackgroundColor', section.BackgroundColor);
+            names = {'Parameters', 'Results', 'Plots'};
+            menuIcons = {'parameters.svg', 'results.svg', 'plots.svg'};
+            callbacks = {@(~, ~) app.showParameters(), ...
                 @(~, ~) app.showResults(), @(~, ~) app.showVisuals()};
             for i = 1:numel(names)
                 app.NavigationButtons(i) = uibutton(navigation, 'Text', names{i}, ...
@@ -841,13 +854,10 @@ classdef gui < matlab.apps.AppBase
                 'FontName', 'Courier', 'FontSize', 12);
 
             % execution status and completed stages
-            status = uigridlayout(layout, [1 3], 'Padding', [0 0 0 0], ...
-                'ColumnWidth', {14, '1x', 160}, 'BackgroundColor', [1 1 1], 'ColumnSpacing', 6);
-            app.StatusIndicator = uilamp(status, 'Color', [0.16 0.45 0.27]);
+            status = uigridlayout(layout, [1 1], 'Padding', [0 0 0 0], ...
+                'BackgroundColor', [1 1 1]);
             app.StatusLabel = uilabel(status, 'Text', 'Ready', 'FontWeight', 'bold', ...
                 'FontColor', [0.16 0.45 0.27]);
-            app.StageLabel = uilabel(status, 'Text', 'No Stages Started', ...
-                'HorizontalAlignment', 'right', 'FontColor', app.MutedColor);
             app.ProgressBar = uigridlayout(layout, [1 2], 'ColumnWidth', {1, '1x'}, ...
                 'Padding', [0 5 0 5], 'ColumnSpacing', 0, 'BackgroundColor', [1 1 1]);
             uilabel(app.ProgressBar, 'Text', '', 'BackgroundColor', app.AccentColor);
@@ -879,8 +889,12 @@ classdef gui < matlab.apps.AppBase
     end
 
     methods (Access = public)
-        % constructor for the gui class
         function app = gui
+            % Constructs the application and loads the shared configuration.
+            %
+            % Outputs:
+            %   app : [gui object] initialized application instance
+
             try
                 createComponents(app);
                 app.UIFigure.Visible = 'on';

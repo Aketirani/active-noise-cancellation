@@ -1,6 +1,19 @@
 function anc(modes, params, c, progress, checkpoint)
-% Run the selected modes in order; record before processing new speech.
-% modes = [simulation, optimization, noise reduction, record audio].
+% Runs the active noise cancellation experiments and records execution logs.
+%
+% Inputs:
+%   modes      : [1x4 logical] selected execution modes
+%                [simulation, optimization, noise reduction, record audio]
+%   params     : [struct] general and independent experiment parameters
+%   c          : [struct] file paths and output filenames
+%   progress   : [function handle] callback accepting a status message
+%   checkpoint : [function handle] cancellation callback
+%
+% Outputs:
+%   None. Results, plots, recordings and logs are saved to configured paths.
+%
+% A requested recording is made before noise reduction.
+
 g = params.general;
 previousRng = rng;
 rngCleanup = onCleanup(@() rng(previousRng));
@@ -8,16 +21,24 @@ for folder = {c.logs.path, c.results.path, c.plots.path}
     if ~isfolder(folder{1}), mkdir(folder{1}); end
 end
 
-started = datetime('now', 'TimeZone', g.time_zone, 'Format', 'dd-MMM-yyyy HH:mm:ss');
+% Save each experiment in a temporary folder until it completes.
+temporary = tempname;
+mkdir(temporary);
+outputCleanup = onCleanup(@() rmdir(temporary, 's'));
+staged = c;
+staged.results.path = fullfile(temporary, 'results');
+staged.plots.path = fullfile(temporary, 'plots');
+mkdir(staged.results.path);
+mkdir(staged.plots.path);
+
+started = datetime('now', 'TimeZone', 'local', 'Format', 'dd-MMM-yyyy HH:mm:ss');
 logDate = started;
 logDate.Format = c.logs.date_format;
 logFile = fopen(fullfile(c.logs.path, [c.logs.filename_prefix char(logDate) c.logs.file_extension]), 'a');
 assert(logFile ~= -1, 'Unable to open execution log.');
 logCleanup = onCleanup(@() fclose(logFile));
 runTimer = tic;
-names = {};
-times = [];
-active = '';
+section = 0;
 sectionTimer = [];
 methods = {'Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
 
@@ -59,7 +80,9 @@ try
         field('Iterations', num2str(s.iterations));
         field('Experiments', num2str(s.experiments));
         reportFilters(s);
-        reportResults(simulation(path, c, params, checkpoint, @report));
+        results = simulation(path, staged, params, checkpoint, @report);
+        publishResults();
+        reportResults(results);
         endSection();
     end
     if modes(2)
@@ -81,7 +104,8 @@ try
             field('Forgetting factors', mat2str(candidates));
         end
         field('Parameter combinations', num2str(numel(lengths)*numel(candidates)));
-        [L, mu, beta] = optpara(path, c, params, checkpoint, @report);
+        [L, mu, beta] = optimization(path, staged, params, checkpoint, @report);
+        publishResults();
         field('Optimal filter length', num2str(L));
         if isfinite(mu), field('Optimal step size', num2str(mu)); end
         if isfinite(beta), field('Optimal forgetting factor', num2str(beta)); end
@@ -106,7 +130,9 @@ try
         field('Noise intensity', sprintf('%g%%', n.noise_intensity));
         field('Audio playback', n.audio_playback);
         reportFilters(n);
-        reportResults(noisyspeech(speech, noise, path, c, params, sampleName, checkpoint, @report));
+        results = noisereduction(speech, noise, path, staged, params, sampleName, checkpoint, @report);
+        publishResults();
+        reportResults(results);
         endSection();
     end
     checkpoint();
@@ -122,6 +148,18 @@ catch ME
     rethrow(ME);
 end
 
+    % Only publish outputs after the experiment and all exports finish.
+    function publishResults()
+        checkpoint();
+        for folder = {'results', 'plots'}
+            key = folder{1};
+            files = dir(fullfile(staged.(key).path, '*'));
+            for i = find(~[files.isdir])
+                movefile(fullfile(files(i).folder, files(i).name), c.(key).path, 'f');
+            end
+        end
+    end
+
     function reportFilters(mode)
         for k = 1:numel(methods)
             key = lower(methods{k});
@@ -135,19 +173,15 @@ end
     end
 
     function beginSection(name)
-        active = name;
+        section = section + 1;
         sectionTimer = tic;
         report('');
-        report(sprintf('[%02d] %s', numel(names)+1, upper(name)));
+        report(sprintf('[%02d] %s', section, upper(name)));
         report(repmat('-',1,60));
     end
 
     function endSection()
-        elapsed = toc(sectionTimer);
-        names{end+1} = active;
-        times(end+1) = elapsed;
-        active = '';
-        field('Duration', durationText(elapsed));
+        field('Duration', durationText(toc(sectionTimer)));
     end
 
     function reportResults(results)
@@ -170,18 +204,11 @@ end
     end
 
     function summary(status)
-        if ~isempty(active)
-            names{end+1} = active;
-            times(end+1) = toc(sectionTimer);
-        end
         emit('');
         banner('EXECUTION SUMMARY');
-        for i = 1:numel(names)
-            emit(sprintf('%-24s: %s', names{i}, durationText(times(i))));
-        end
         emit(repmat('-',1,60));
         emit(sprintf('%-24s: %s', 'Total execution time', durationText(toc(runTimer))));
-        emit(sprintf('%-24s: %s', 'Finished', char(datetime('now', 'TimeZone', g.time_zone, 'Format', 'dd-MMM-yyyy HH:mm:ss'))));
+        emit(sprintf('%-24s: %s', 'Finished', char(datetime('now', 'TimeZone', 'local', 'Format', 'dd-MMM-yyyy HH:mm:ss'))));
         emit(sprintf('%-24s: %s', 'Status', status));
         emit(repmat('=',1,60));
     end

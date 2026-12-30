@@ -1,5 +1,12 @@
 function fig = plotstyle(number, dimensions)
-% Creates an invisible figure with a consistent light plotting style
+% Creates an invisible figure with a consistent light plotting style.
+%
+% Inputs:
+%   number     : [1x1] figure number used to select the name and color order
+%   dimensions : [1x2] figure width and height in pixels
+%
+% Outputs:
+%   fig : [figure handle] configured MATLAB figure
 
 colors = [0 0 0; 0 0 255; 230 25 25; 21 159 39; ...
     0 169 192; 208 0 208; 212 173 0]/255;

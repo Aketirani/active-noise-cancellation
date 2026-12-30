@@ -13,7 +13,6 @@ recording_bits = 16
 recording_channels = 1
 
 # Execution
-time_zone = Europe/Copenhagen
 matlab_seed = 0
 web_seed = 20261227
 

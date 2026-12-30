@@ -6,8 +6,8 @@
 %   Ensure the required data files are available before running the script
 
 % initialize settings
-clear, clc
-addpath(genpath(fullfile(pwd, 'src')));
+clc
+addpath(genpath(fullfile(fileparts(mfilename('fullpath')), 'src')));
 
 % run application
 app = gui;
