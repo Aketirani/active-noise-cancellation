@@ -1,6 +1,6 @@
-import { NOISE_DEFAULTS, filterParameters, GENERAL, NOISE, NOISE_LENGTHS, validateDemoLengths, validNoiseIntensity, validNoiseParameter } from './parameters.js?v=20';
+import { METHODS, NOISE_DEFAULTS, filterParameters, GENERAL, NOISE, NOISE_LENGTHS, validateDemoLengths, validNoiseIntensity, validNoiseParameter } from './parameters.js?v=21';
 export const FS = GENERAL.sample_rate;
-export const METHODS = ['Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'];
+export { METHODS };
 export const DEFAULTS = NOISE_DEFAULTS;
 const zeros = n => new Float64Array(n);
 const push = (v, x) => {
@@ -86,12 +86,13 @@ export function estimateSecondaryPath(sw, wn, length) {
 }
 
 function solve(matrix, vector) {
-  const n = vector.length, a = matrix.map((row, i) => [...row, vector[i]]);
+  const n = vector.length, scale = Math.max(...matrix.map(row => Math.abs(row[0])));
+  const a = matrix.map((row, i) => [...row, vector[i]]);
   for (let i = 0; i < n; i++) {
     let p = i;
     for (let j = i + 1; j < n; j++) if (Math.abs(a[j][i]) > Math.abs(a[p][i])) p = j;
     [a[i], a[p]] = [a[p], a[i]];
-    if (Math.abs(a[i][i]) < 1e-15) throw Error('Wiener correlation matrix is singular.');
+    if (Math.abs(a[i][i]) < Number.EPSILON * scale) throw Error('Wiener correlation matrix is singular.');
     for (let j = i + 1; j < n; j++) {
       const f = a[j][i] / a[i][i];
       for (let k = i; k <= n; k++)a[j][k] -= f * a[i][k];
@@ -115,6 +116,7 @@ export function wiener(x, d, L) {
     rxx[k] /= x.length;
     rdx[k] /= x.length;
   }
+  if (rxx[0] === 0) return zeros(x.length);
   return fir(solve(Array.from({length: L}, (_, i) => Array.from({length: L}, (_, j) => rxx[Math.abs(j - i)])), rdx), x);
 }
 export function movingMse(x, window = NOISE.moving_average_samples) {
@@ -142,7 +144,8 @@ export function experiment(s, reference, pw, {length, lengths = {}, noise = NOIS
   validateDemoLengths(Object.values(lengths), 'noise');
   if (Object.values(lengths).some(v => v > T) || T < 2) throw Error('Signals must contain at least as many samples as filter taps.');
   const estimates = new Map();
-  const noisePower = power(fx), speechPower = power(s), results = {};
+  const noisePower = Math.max(power(fx), 1e-20);
+  const speechPower = Math.max(power(s), 1e-20), results = {};
   for (const name of METHODS) {
     try {
       const length = lengths[name];
@@ -157,8 +160,8 @@ export function experiment(s, reference, pw, {length, lengths = {}, noise = NOIS
         filtered,
         residual,
         mse,
-        snr: db(speechPower / mse),
-        reduction: db(noisePower / mse),
+        snr: db(speechPower / Math.max(mse, 1e-20)),
+        reduction: db(noisePower / Math.max(mse, 1e-20)),
         convergence: movingMse(residual)
       };
     } catch (e) {

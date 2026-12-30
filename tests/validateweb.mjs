@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { readMat, experiment, fir, adaptive, METHODS, DEFAULTS } from '../web/filters.js';
+import { readMat, experiment, fir, adaptive, wiener, METHODS, DEFAULTS } from '../web/filters.js';
 import { simulation, optimization } from '../web/analysis.js';
 import { CONFIG, PATHS, parseConfig } from '../web/config.js';
 import { SIM_DEFAULTS, validateDemoLengths, validNoiseIntensity, validNoiseParameter, noiseParameterValue } from '../web/parameters.js';
-import { defaultSettings, loadSettings, rankOrder, saveSettings } from '../web/ui-state.js';
+import { defaultSettings, rankOrder, parseList } from '../web/ui-state.js';
 import { resultRows, wav } from '../web/exports.js';
 import { spectrogram } from '../web/charts.js';
 
@@ -33,6 +33,7 @@ test('shared configuration and bundled signals', () => {
 test('known FIR and LMS values, and identity secondary path', () => {
   assert.deepEqual([...fir([1,2],[1,2,3])], [1,4,7]);
   assert.deepEqual([...adaptive('LMS',[1,1,1],[1,1,1],1,.5).out], [0,.5,.75]);
+  assert.deepEqual([...wiener([0,0,0], [1,2,3], 2)], [0,0,0]);
   const x = [.2,-.3,.5,1,-.2,.3], d = [1,.5,-.4,.8,.2,-.1];
   for (const [name, parameter] of [['LMS',.05],['NLMS',.05],['RLS',.997]]) {
     assert.deepEqual([...adaptive('Fx'+name,x,d,2,parameter,[1],[1,0]).out],
@@ -51,7 +52,8 @@ test('simulation: seven filters, independent parameters and lengths', () => {
   assert.equal(resultRows('simulation',changed).find(r=>r[0]==='NLMS')[1],14);
   const {max_filter_length, filtered_analysis_min_length} = CONFIG.general;
   assert.throws(()=>simulation(path,{...settings,length:max_filter_length+1}), /filter lengths/);
-  assert.throws(()=>simulation(path,{...settings,length:filtered_analysis_min_length-1}), /filter lengths/);
+  assert.throws(()=>simulation(path,{...settings,lengths:{FxLMS:filtered_analysis_min_length-1}}), /filter lengths/);
+  finite(simulation(path,{...settings,lengths:{Wiener:4}}));
   const unstable = simulation(path,{...settings,parameters:{LMS:10}});
   assert.ok(unstable.results.LMS.error);
   assert.equal(unstable.results.LMS.mse,null);
@@ -94,26 +96,16 @@ test('noise reduction: seven filters, independent lengths and CSV parameters', (
   assert.throws(()=>experiment(shortSpeech,shortNoise,path,{noise:.26}), /increments/);
 });
 
-test('settings persist independently and invalid values fall back', () => {
-  const saved = defaultSettings();
-  saved.simulation.lengths.NLMS=14;
-  saved.optimization.grids.RLS.factors='0.997, 0.999';
-  saved.noise.lengths.LMS=16;
-  const store = new Map(), storage = {getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
-  saveSettings(storage,saved);
-  assert.deepEqual(loadSettings(storage),saved);
-  saved.noise.lengths.LMS=5;
-  saved.noise.noise=26;
-  saved.noise.parameters.RLS=.9984;
-  assert.equal(validNoiseIntensity(26),false);
-  assert.equal(validNoiseParameter('RLS',.9984),false);
-  assert.equal(noiseParameterValue('RLS',.9984),DEFAULTS.RLS);
-  saveSettings(storage,saved);
-  const restored = loadSettings(storage).noise;
-  assert.equal(restored.lengths.LMS,defaultSettings().noise.lengths.LMS);
-  assert.equal(restored.noise,defaultSettings().noise.noise);
-  assert.equal(restored.parameters.RLS,DEFAULTS.RLS);
-  assert.deepEqual(loadSettings({getItem:()=>'{broken'}),defaultSettings());
+test('configuration defaults and candidate lists', () => {
+  const settings = defaultSettings();
+  settings.simulation.lengths.NLMS = 14;
+  assert.equal(defaultSettings().simulation.lengths.NLMS, CONFIG.simulation.nlms_filter_length);
+  assert.deepEqual(parseList('10, 12, 14'), [10, 12, 14]);
+  assert.deepEqual(parseList('10,,12'), []);
+  assert.deepEqual(parseList('0xA,12'), []);
+  assert.equal(validNoiseIntensity(26), false);
+  assert.equal(validNoiseParameter('RLS', .9984), false);
+  assert.equal(noiseParameterValue('RLS', .9984), DEFAULTS.RLS);
 });
 
 test('sorting and reset preserve order and put unstable results last', () => {

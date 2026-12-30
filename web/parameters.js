@@ -1,14 +1,14 @@
-import { CONFIG } from './config.js?v=20';
+import { CONFIG } from './config.js?v=21';
 export const GENERAL = CONFIG.general, SIMULATION = CONFIG.simulation,
   OPTIMIZATION = CONFIG.optimization, NOISE = CONFIG.noise_reduction;
-const methods = ['Wiener','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS'];
-const adaptation = section => Object.freeze(Object.fromEntries(methods.slice(1).map(name =>
+export const METHODS = ['Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'];
+const adaptation = section => Object.freeze(Object.fromEntries(METHODS.slice(1).map(name =>
   [name, section[name.toLowerCase() + (name.endsWith('RLS') ? '_forgetting_factor' : '_step_size')]])));
-const lengths = section => Object.freeze(Object.fromEntries(methods.map(name => [name, section[name.toLowerCase() + '_filter_length']])));
+const lengths = section => Object.freeze(Object.fromEntries(METHODS.map(name => [name, section[name.toLowerCase() + '_filter_length']])));
 const list = value => Array.isArray(value) ? value : [value];
 export const SIM_DEFAULTS = adaptation(SIMULATION), NOISE_DEFAULTS = adaptation(NOISE);
 export const SIM_LENGTHS = lengths(SIMULATION), NOISE_LENGTHS = lengths(NOISE);
-export const OPT_GRIDS = Object.fromEntries(methods.map(name => [name, {
+export const OPT_GRIDS = Object.fromEntries(METHODS.map(name => [name, {
   lengths: list(OPTIMIZATION[name.toLowerCase() + '_filter_lengths']),
   steps: name.endsWith('LMS') ? list(OPTIMIZATION[name.toLowerCase() + '_step_sizes']) : [],
   factors: name.endsWith('RLS') ? list(OPTIMIZATION[name.toLowerCase() + '_forgetting_factors']) : []
@@ -16,7 +16,7 @@ export const OPT_GRIDS = Object.fromEntries(methods.map(name => [name, {
 export const MIN_DEMO_LENGTH = GENERAL.min_filter_length, MAX_DEMO_LENGTH = GENERAL.max_filter_length;
 export const MAX_EXPERIMENTS = GENERAL.max_experiments;
 export const demoMinLength = (mode, algorithm = '') =>
-  mode === 'simulation' || (mode === 'optimization' && algorithm.startsWith('Fx')) ? GENERAL.filtered_analysis_min_length : MIN_DEMO_LENGTH;
+  mode !== 'noise' && algorithm.startsWith('Fx') ? GENERAL.filtered_analysis_min_length : MIN_DEMO_LENGTH;
 // Match the MATLAB GUI's inclusive bounds and tolerance for slider increments.
 function onGrid(value, min, max, step) {
   const ticks = (value - min) / step;
@@ -75,17 +75,23 @@ export function filterParameters(defaults, values = {}) {
 }
 
 // Fail clearly rather than running with invalid configuration values.
+if (!Number.isInteger(GENERAL.sample_rate) || GENERAL.sample_rate <= 0 ||
+    !Number.isFinite(GENERAL.secondary_path_scale) || GENERAL.secondary_path_scale === 0)
+  throw Error('Use a positive integer sample rate and a finite nonzero secondary path scale.');
+for (const value of [GENERAL.secondary_path_step_size, GENERAL.rls_regularization,
+  SIMULATION.nlms_regularization, OPTIMIZATION.nlms_regularization, NOISE.nlms_regularization])
+  if (!Number.isFinite(value) || value <= 0) throw Error('Regularization and secondary path step size must be positive.');
 for (const [mode, defaults, values] of [
   ['simulation', SIM_DEFAULTS, SIM_LENGTHS],
   ['noise', NOISE_DEFAULTS, NOISE_LENGTHS]
 ]) {
-  validateDemoLengths(Object.values(values), mode);
+  for (const name of METHODS) validateDemoLengths([values[name]], mode, name);
   filterParameters(defaults);
 }
 if (!validNoiseIntensity(NOISE.noise_intensity) ||
     Object.entries(NOISE_DEFAULTS).some(([name, value]) => !validNoiseParameter(name, value)))
   throw Error('Configured noise intensity and adaptation values must match their slider limits and increments.');
-for (const name of methods) {
+for (const name of METHODS) {
   const grid = OPT_GRIDS[name];
   validateDemoLengths(grid.lengths,'optimization',name);
   if (grid.lengths.length > GENERAL.max_length_candidates || new Set(grid.lengths).size !== grid.lengths.length)

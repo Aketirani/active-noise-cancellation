@@ -1,7 +1,6 @@
-import { PATHS } from './config.js?v=20';
-import { validateDemoLengths } from './parameters.js?v=20';
-import { experiment, readMat } from './filters.js?v=20';
-import { simulation, optimization } from './analysis.js?v=20';
+import { PATHS } from './config.js?v=21';
+import { experiment, readMat } from './filters.js?v=21';
+import { simulation, optimization } from './analysis.js?v=21';
 const data = {};
 async function load(name) {
   if (!data[name]) {
@@ -13,7 +12,6 @@ async function load(name) {
 }
 self.onmessage = async ({data: {id, sample, settings, mode = 'noise'}}) => {
   try {
-    validateDemoLengths(mode === 'optimization' ? settings.lengths : Object.values(settings.lengths), mode, settings.algorithm);
     const path = await load('bpir');
     if (mode === 'noise') {
       const [speech, noise] = await Promise.all([load(sample), load('noise')]);

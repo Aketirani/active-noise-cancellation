@@ -472,12 +472,6 @@ input[type=range] {
   width:100%;
   border:1px solid transparent;
   background:transparent;
-  display:grid;
-  grid-template-columns:62px minmax(0,1fr) 63px;
-  gap:8px;
-  align-items:center;
-  text-align:left;
-  padding:7px 8px;
   border-radius:8px;
   color:var(--ink);
   font-size:11px;
@@ -494,23 +488,6 @@ input[type=range] {
 
 .rank-name {
   font-weight:700;
-}
-
-.rank-track {
-  height:7px;
-  background:#e8edf4;
-  border-radius:4px;
-  overflow:hidden;
-}
-
-.rank-bar {
-  height:100%;
-  background:#a2b9dc;
-  border-radius:4px;
-}
-
-.rank-row.selected .rank-bar {
-  background:var(--blue);
 }
 
 .rank-mse {
@@ -950,14 +927,6 @@ progress {
 .sort-column:not([data-order=default]) {color:var(--blue);}
 .rank-header .sort-column:first-child {text-align:left;}
 .rank-header .sort-column:last-child {text-align:right;}
-.noise-rank-header {
-  display:grid;
-  grid-template-columns:62px minmax(0,1fr) 63px;
-  align-items:center;
-  gap:8px;
-  padding:0 8px;
-  font-size:11px;
-}
 @media (max-width:720px) {
   .noise-rank-header {grid-template-columns:52px minmax(0,1fr) 63px;}
   .sort-column, .reset-order {min-height:44px;}
@@ -977,9 +946,6 @@ progress {
     white-space:normal;
     line-height:1.3;
   }
-  .rank-row {
-    grid-template-columns:52px minmax(0,1fr) 63px;
-  }
   .card-head>div {
     min-width:0;
   }
@@ -991,7 +957,9 @@ progress {
   }
 }
 
-/* Export controls and keyboard/pointer chart inspection. */ .export-actions {
+/* Export controls and keyboard/pointer chart inspection. */
+.export-actions {
+  flex-wrap: wrap;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
@@ -1101,10 +1069,6 @@ progress {
   }
 }
 
-.export-actions {
-  flex-wrap: wrap;
-}
-
 .heat-frame {
   position: relative;
 }
@@ -1120,7 +1084,7 @@ progress {
 .filter-parameters {
   grid-column: 1 / -1;
   min-width: 0;
-  margin: 0;
+  margin: 0 0 18px;
   padding: 10px;
   border: 1px solid #dce4ee;
   border-radius: 8px;
@@ -1139,7 +1103,6 @@ progress {
 
 #simulation-panel .controls {position: static;}
 
-.filter-parameters {margin-bottom: 18px;}
 @media (max-width: 720px) { .filter-parameters {margin-bottom: 0;} }
 
 /* Simulation comparison uses the parameters from the completed run. */

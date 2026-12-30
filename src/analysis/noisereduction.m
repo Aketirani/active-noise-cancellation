@@ -1,4 +1,4 @@
-function Te = noisyspeech(s, x, Pw, c, params, sampleName, checkpoint, progress)
+function Te = noisereduction(s, x, Pw, c, params, sampleName, checkpoint, progress)
 % Compare noise reduction on speech using independent filter parameters.
 mode = params.noise_reduction;
 general = params.general;

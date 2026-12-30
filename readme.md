@@ -96,7 +96,7 @@ active-noise-cancellation/
 - [config/config.txt](config/config.txt) — file paths and output filenames.
 - [config/parameters.txt](config/parameters.txt) — default parameters shared by MATLAB and the interactive demo, organized into General, Simulate Filters, Optimize Parameters and Noise Reduction.
 
-Both files use the same section-based format: lowercase names, `name = value`, comma-separated numeric lists and `#` comments. Each algorithm has independent filter settings and optimization candidates. The GUI and web controls can override these defaults for an experiment; Reset restores the configured defaults. The bundled audio uses 8 kHz, so only change the sampling rate when using matching audio data.
+Both files use the same section-based format: lowercase names, `name = value`, comma-separated numeric lists and `#` comments. Each algorithm has independent filter settings and optimization candidates. The GUI and web controls can override these defaults for an experiment; Reset restores the configured defaults. The web demo starts with the configured defaults on each page load. The bundled audio uses 8 kHz, so only change the sampling rate when using matching audio data.
 
 ## 📊 Dataset
 
@@ -209,7 +209,7 @@ The included results and plots were generated using the default MATLAB parameter
 
 ## 💡 Conclusion
 
-The choice of adaptive algorithm depends on the desired outcome and parameter selection. Filtered adaptive algorithms achieve lower error floors but converge more slowly than non-filtered adaptive algorithms.
+The choice of adaptive algorithm depends on the desired outcome and parameter selection. In the included experiments, filtered adaptive algorithms generally achieve lower residual errors; performance depends on the signal, paths and filter parameters.
 
 ## 💬 Discussions
 

@@ -1,4 +1,4 @@
-function [opt_L, opt_mu, opt_beta] = optpara(Pw, c, params, checkpoint, progress)
+function [opt_L, opt_mu, opt_beta] = optimization(Pw, c, params, checkpoint, progress)
 % Find the best candidate using the same trial signals for each combination.
 mode = params.optimization;
 general = params.general;

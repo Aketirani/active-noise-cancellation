@@ -5,7 +5,6 @@ import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defaultSettings, STORAGE_KEY } from '../web/ui-state.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -20,7 +19,14 @@ test('interactive demo: quick mobile smoke test', { timeout: 45000 }, async () =
       if (path.endsWith('/')) path += 'index.html';
       const file = resolve(root,'.'+path);
       if (!file.startsWith(resolve(root)+sep)) throw Error('Invalid path');
-      const bytes=await readFile(file);
+      let bytes = await readFile(file);
+      if (path === '/config/parameters.txt') {
+        bytes = bytes.toString().replace(/^iterations = .*$/gm, 'iterations = 200')
+          .replace(/^experiments = .*$/gm, 'experiments = 2')
+          .replace(/^algorithm = .*$/m, 'algorithm = RLS')
+          .replace(/^rls_filter_lengths = .*$/m, 'rls_filter_lengths = 10, 12')
+          .replace(/^rls_forgetting_factors = .*$/m, 'rls_forgetting_factors = 0.997, 0.999');
+      }
       res.writeHead(200,{'Content-Type':types[extname(file)] || 'application/octet-stream'});
       res.end(bytes);
     } catch { res.writeHead(404);res.end(); }
@@ -43,18 +49,6 @@ test('interactive demo: quick mobile smoke test', { timeout: 45000 }, async () =
       }
     };
     const ready = () => status('Experiment Ready');
-    // Small experiments exercise the real worker without rerunning the full grid.
-    const settings = defaultSettings();
-    for (const mode of ['simulation','optimization']) {
-      settings[mode].iterations = '200';
-      settings[mode].experiments = '2';
-    }
-    settings.optimization.algorithm = 'RLS';
-    settings.optimization.grids.RLS.lengths = '10, 12';
-    settings.optimization.grids.RLS.factors = '0.997, 0.999';
-    await page.addInitScript(({key, settings}) => {
-      if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(settings));
-    },{key:STORAGE_KEY,settings});
     await page.goto('http://127.0.0.1:'+server.address().port+'/web/');
     assert.deepEqual(await page.locator('[data-mode]').evaluateAll(nodes=>nodes.map(el=>el.dataset.mode)),['simulation','optimization','noise']);
     await ready();
@@ -77,7 +71,7 @@ test('interactive demo: quick mobile smoke test', { timeout: 45000 }, async () =
     await page.locator('[data-mode=noise]').click();
     await ready();
     assert.equal(await page.locator('#ranking .rank-row').count(),7);
-    assert.equal(await page.locator('#algorithm').inputValue(),settings.noise.algorithm);
+    assert.equal(await page.locator('#algorithm').inputValue(),'Wiener');
     assert.equal(await page.locator('#play').isEnabled(),true);
     const [download] = await Promise.all([page.waitForEvent('download'),page.locator('#noise-csv').click()]);
     assert.equal(download.suggestedFilename(),'anc-noise.csv');

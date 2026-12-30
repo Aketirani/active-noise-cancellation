@@ -1,9 +1,6 @@
-import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=20';
+import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=21';
 
-import { SIM_DEFAULTS, filterParameters, validParameter, validateDemoLengths, MAX_EXPERIMENTS, GENERAL, SIMULATION, OPTIMIZATION, SIM_LENGTHS, OPT_GRIDS } from './parameters.js?v=20';
-export { SIM_DEFAULTS };
-export const LENGTHS = OPT_GRIDS[OPTIMIZATION.algorithm].lengths, STEPS = OPT_GRIDS.LMS.steps;
-export const FACTORS = OPT_GRIDS.RLS.factors;
+import { SIM_DEFAULTS, filterParameters, validParameter, validateDemoLengths, MAX_EXPERIMENTS, GENERAL, SIMULATION, OPTIMIZATION, SIM_LENGTHS, OPT_GRIDS } from './parameters.js?v=21';
 export const USES_STEP = name => name.endsWith('LMS');
 export const USES_FACTOR = name => name.endsWith('RLS');
 const zeros = n => new Float64Array(n);
@@ -28,7 +25,7 @@ function residual(d, y) {
 export function simulation(path, {iterations: T = SIMULATION.iterations, experiments: N = SIMULATION.experiments, length: L, lengths = {}, parameters = SIM_DEFAULTS} = {}, progress = () => {}) {
   if (Object.keys(lengths).some(name => !METHODS.includes(name))) throw Error("Unknown simulation algorithm.");
   lengths = Object.fromEntries(METHODS.map(name => [name, lengths[name] ?? L ?? SIM_LENGTHS[name]]));
-  for (const length of Object.values(lengths)) validate(T, N, length, 'simulation');
+  for (const name of METHODS) validate(T, N, lengths[name], 'simulation', name);
   parameters = filterParameters(SIM_DEFAULTS, parameters);
   const sw = Float64Array.from(path, v => v * GENERAL.secondary_path_scale), results = Object.fromEntries(METHODS.map(m => [m, {curve: zeros(T), residual: zeros(T), mse: null}]));
   for (let i = 0; i < N; i++) {
