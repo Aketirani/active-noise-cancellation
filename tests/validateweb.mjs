@@ -63,11 +63,6 @@ test('simulation: seven filters, independent parameters and lengths', () => {
 });
 
 test('optimization: all seven algorithms and one winning candidate', () => {
-  assert.equal(defaultSettings().optimization.algorithm, 'Wiener');
-  const defaults = optimization(path, settings);
-  assert.equal(defaults.algorithm, 'Wiener');
-  assert.equal(defaults.candidates.length, CONFIG.optimization.wiener_filter_lengths.length);
-  assert.ok(defaults.candidates.every(c => c.step === null && c.factor === null));
   assert.throws(()=>optimization(path,{...settings,algorithm:'LMS',lengths:[CONFIG.general.max_filter_length+1]}), /filter lengths/);
   assert.throws(()=>optimization(path,{...settings,algorithm:'LMS',lengths:[10],steps:Array.from({length:CONFIG.general.max_parameter_candidates+1},(_,i)=>(i+1)/100)}), new RegExp('1–'+CONFIG.general.max_parameter_candidates));
   for (const algorithm of METHODS) {
@@ -108,6 +103,7 @@ test('noise reduction: seven filters, independent lengths and CSV parameters', (
 
 test('configuration defaults and candidate lists', () => {
   const settings = defaultSettings();
+  assert.equal(settings.optimization.algorithm, 'LMS');
   settings.simulation.lengths.NLMS = 14;
   assert.equal(defaultSettings().simulation.lengths.NLMS, CONFIG.simulation.nlms_filter_length);
   assert.deepEqual(parseList('10, 12, 14'), [10, 12, 14]);
