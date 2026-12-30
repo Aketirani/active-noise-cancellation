@@ -381,13 +381,9 @@ classdef gui < matlab.apps.AppBase
             plots = app.Config.plots;
             files = {plots.simulation_performance, plots.simulation_convergence, ...
                 plots.optimization, plots.noise_performance, plots.noise_convergence, plots.noise_comparison};
-            names = {'Simulation Performance', 'Simulation Convergence', 'Optimal Parameters', ...
-                'Noisy Speech Performance', 'Noisy Speech Convergence', 'Noisy Speech Comparisons'};
             page = app.createPage('Plots');
-            layout = uigridlayout(page, [4 1], 'RowHeight', {28, '1x', 24, 34}, ...
+            layout = uigridlayout(page, [3 1], 'RowHeight', {'1x', 24, 34}, ...
                 'Padding', [15 15 15 15], 'BackgroundColor', [1 1 1]);
-            heading = uilabel(layout, 'FontSize', 18, 'FontWeight', 'bold', ...
-                'HorizontalAlignment', 'center', 'FontColor', app.TextColor);
             image = uiimage(layout, 'ScaleMethod', 'fit');
             counter = uilabel(layout, 'HorizontalAlignment', 'center', 'FontColor', app.MutedColor);
             nav = uigridlayout(layout, [1 2], 'Padding', [0 0 0 0], 'BackgroundColor', [1 1 1]);
@@ -400,7 +396,6 @@ classdef gui < matlab.apps.AppBase
 
             function showImage(direction)
                 index = mod(index-1+direction, numel(files))+1;
-                heading.Text = names{index};
                 file = fullfile(plots.path, files{index});
                 if isfile(file)
                     image.ImageSource = file;

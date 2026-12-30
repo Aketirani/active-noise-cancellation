@@ -136,10 +136,9 @@ else
     labels = {'MSE', 'Optimal'};
 end
 hold(ax, 'off')
-ylabel(ax, 'MSE (dB)')
+title(ax, ['Optimal Parameters – ', alg]); ylabel(ax, 'MSE (dB)')
 ylim(ax, 'padded');
-lgd = legend(ax, labels, 'Location', 'southoutside', 'Orientation', 'horizontal', 'NumColumns', min(numel(labels), 7));
-lgd.Title.String = alg;
+legend(ax, labels, 'Location', 'southoutside', 'Orientation', 'horizontal', 'NumColumns', min(numel(labels), 7));
 
 % save figure
 exportgraphics(fig3, fullfile(c.plots.path, c.plots.optimization), 'Resolution', 150, 'Padding', 'figure');

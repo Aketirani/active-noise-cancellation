@@ -133,11 +133,9 @@ Plots generated using the default MATLAB parameters.
   <tbody>
     <tr>
       <td align="center" valign="top">
-        <strong>Simulation Performance</strong><br />
         <a href="plots/SimulationPerformance.png"><img src="plots/SimulationPerformance.png" alt="Simulation Performance" width="350" /></a>
       </td>
       <td align="center" valign="top">
-        <strong>Simulation Convergence</strong><br />
         <a href="plots/SimulationConvergence.png"><img src="plots/SimulationConvergence.png" alt="Simulation Convergence" width="350" /></a>
       </td>
     </tr>
@@ -145,11 +143,9 @@ Plots generated using the default MATLAB parameters.
   <tbody>
     <tr>
       <td align="center" valign="top">
-        <strong>Optimal Parameters</strong><br />
         <a href="plots/OptimalParameters.png"><img src="plots/OptimalParameters.png" alt="Optimal Parameters" width="350" /></a>
       </td>
       <td align="center" valign="top">
-        <strong>Noisy Speech Performance</strong><br />
         <a href="plots/NoisySpeechPerformance.png"><img src="plots/NoisySpeechPerformance.png" alt="Noisy Speech Performance" width="350" /></a>
       </td>
     </tr>
@@ -157,11 +153,9 @@ Plots generated using the default MATLAB parameters.
   <tbody>
     <tr>
       <td align="center" valign="top">
-        <strong>Noisy Speech Convergence</strong><br />
         <a href="plots/NoisySpeechConvergence.png"><img src="plots/NoisySpeechConvergence.png" alt="Noisy Speech Convergence" width="350" /></a>
       </td>
       <td align="center" valign="top">
-        <strong>Noisy Speech Comparisons</strong><br />
         <a href="plots/NoisySpeechComparisons.png"><img src="plots/NoisySpeechComparisons.png" alt="Noisy Speech Comparisons" width="350" /></a>
       </td>
     </tr>

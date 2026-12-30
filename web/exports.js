@@ -74,7 +74,7 @@ export function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-// Export rendered plots without repeating the card heading.
+// Export rendered plots with their title, legend and subplot labels.
 export function plotImage(card) {
   const plots = [...card.querySelectorAll('canvas')];
   const columns = plots.length === 4 ? 2 : 1;
@@ -84,7 +84,7 @@ export function plotImage(card) {
   const heights = plots.map(p => Math.max(100, Math.round(p.height * Math.min(1, cellWidth / p.width))));
   const labels = plots.map(p => p.closest('.heat-frame')?.parentElement.querySelector('h3')?.textContent || '');
   const context = card.querySelector('#opt-method')?.textContent || card.querySelector('[data-signal].active')?.textContent || '';
-  const header = context ? 40 : 0;
+  const header = context ? 76 : 42;
   const rows = [];
   for (let i = 0; i < plots.length; i += columns) {
     rows.push(Math.max(...heights.slice(i, i + columns)) + (labels[i] ? 28 : 0) + pad);
@@ -102,9 +102,11 @@ export function plotImage(card) {
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = '#17243a';
+  ctx.font = 'bold 25px system-ui';
+  ctx.fillText(card.querySelector('h2').textContent, pad, pad + 24);
   if (context) {
-    ctx.font = 'bold 18px system-ui';
-    ctx.fillText(context, pad, pad + 18);
+    ctx.font = '18px system-ui';
+    ctx.fillText(context, pad, pad + 54);
   }
   for (const [i, item] of legend.entries()) {
     const x = pad + (i % 5 ) * (width - 2 * pad) / 5, y = pad + header + 16 + Math.floor(i / 5) * 32;

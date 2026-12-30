@@ -110,13 +110,13 @@ fig1 = plotstyle(1, [1000, 600]);
 fig1_cleanup = onCleanup(@() delete(fig1));
 ax = axes(fig1);
 plot(ax, 1:T, performance)
-xlabel(ax, 'Iterations'); ylabel(ax, 'MSE (dB)')
+title(ax, 'Simulation Performance'); xlabel(ax, 'Iterations'); ylabel(ax, 'MSE (dB)')
 legend(ax, methods, 'Location', 'southoutside', 'Orientation', 'horizontal', 'NumColumns', 7);
 fig2 = plotstyle(2, [1000, 600]);
 fig2_cleanup = onCleanup(@() delete(fig2));
 ax = axes(fig2);
 plot(ax, 1:T, residual)
-xlabel(ax, 'Iterations'); ylabel(ax, 'Error')
+title(ax, 'Simulation Convergence'); xlabel(ax, 'Iterations'); ylabel(ax, 'Error')
 legend(ax, methods, 'Location', 'southoutside', 'Orientation', 'horizontal', 'NumColumns', 7);
 
 % save figures
