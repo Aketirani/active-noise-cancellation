@@ -62,6 +62,7 @@ assert(best == 1 && strcmp(ordered.MSE{3},'Unstable'));
 assert(isequal(ordered.('Filter Length'),raw.('Filter Length')) && best == 2);
 for file = {c.results.simulation,c.results.optimization,c.results.noise_reduction}
     original = readtable(fullfile(c.results.path,file{1}),'VariableNamingRule','preserve');
+    assert(~ismember('Error', original.Properties.VariableNames));
     formatted = resulttable(original);
     assert(height(formatted) == height(original) && iscellstr(formatted.MSE));
 end

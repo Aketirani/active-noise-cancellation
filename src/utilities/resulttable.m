@@ -41,13 +41,7 @@ if ismember('Best', raw.Properties.VariableNames)
     bestRows = find(flags(indices) & isfinite(raw.MSE(indices)));
 end
 data = raw(indices,:);
-if ismember('Error', data.Properties.VariableNames)
-    messages = string(data.Error);
-    if all(ismissing(messages) | strlength(strtrim(messages)) == 0) || ...
-            (isnumeric(data.Error) && all(isnan(data.Error)))
-        data.Error = [];
-    end
-end
+if ismember('Error', data.Properties.VariableNames), data.Error = []; end
 for key = {'MSE', 'Step Size', 'Forgetting Factor'}
     name = key{1};
     if ~ismember(name, data.Properties.VariableNames), continue; end

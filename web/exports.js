@@ -12,28 +12,28 @@ export function resultRows(mode, output, settings = {}) {
   ];
   if (mode === 'optimization') {
     return [
-    ['Algorithm', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE', 'Best', 'Iterations', 'Experiments', 'Error'],
+    ['Algorithm', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE', 'Best', 'Iterations', 'Experiments'],
     ...output.candidates.map(c => [
     output.algorithm, c.length, c.step, c.factor, c.mse,
     c.length === output.best.length && c.step === output.best.step && c.factor === output.best.factor,
-    output.iterations, output.experiments, c.error
+    output.iterations, output.experiments
     ])
     ];
   }
   if (mode === 'simulation') {
     return [
-    ['Method', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE', 'Iterations', 'Experiments', 'Error'],
+    ['Method', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE', 'Iterations', 'Experiments'],
     ...METHODS.map(m => [m, output.lengths?.[m] ?? output.length, ...adaptation(m, output.parameters),
-    output.results[m].error ? null : output.results[m].mse, output.iterations, output.experiments, output.results[m].error])
+    output.results[m].error ? null : output.results[m].mse, output.iterations, output.experiments])
     ];
   }
   return [
   ['Method', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE', 'Noise Intensity (%)',
-  'Input SNR (dB)', 'Output SNR (dB)', 'Noise Reduction (dB)', 'Error'],
+  'Input SNR (dB)', 'Output SNR (dB)', 'Noise Reduction (dB)'],
   ...METHODS.map(m => {
     const r = output.results[m];
     return [m, output.lengths?.[m] ?? settings.lengths?.[m] ?? settings.length, ...adaptation(m, output.parameters ?? settings.parameters), r.mse, settings.noise * 100,
-    output.inputSNR, r.snr, r.reduction, r.error];
+    output.inputSNR, r.snr, r.reduction];
   })
   ];
 }

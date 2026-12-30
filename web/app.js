@@ -3,7 +3,7 @@ import { FS, METHODS, DEFAULTS } from './filters.js?v=22';
 import { USES_STEP, USES_FACTOR } from './analysis.js?v=22';
 import { COLORS, surface, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=22';
 import { defaultSettings, rankOrder, sortResultRows, createLatestTask, parseList } from './ui-state.js?v=22';
-import { csv, resultRows, wav, download, plotImage } from './exports.js?v=22';
+import { csv, resultRows, wav, download, plotImage } from './exports.js?v=23';
 const $ = id => document.getElementById(id);
 const ui = Object.fromEntries(['algorithm', 'noise', 'length', 'parameter', 'parameter-label', 'parameter-value', 'parameter-min', 'parameter-max', 'parameter-control', 'noise-value', 'length-value', 'reset', 'status', 'error', 'input-snr', 'output-snr', 'metric-method', 'reduction', 'mse', 'chart-method', 'ranking', 'wave', 'chart', 'playback-state', 'play', 'seek', 'elapsed', 'duration', 'audio'].map(id => [id, $(id)]));
 const initial = defaultSettings();

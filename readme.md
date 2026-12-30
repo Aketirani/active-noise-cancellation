@@ -162,3 +162,7 @@ Results and plots generated using the default MATLAB parameters.
     </tr>
   </tbody>
 </table>
+
+## 💡 Conclusion
+
+The choice of adaptive algorithm depends on the desired outcome and parameter selection. In the included experiments, filtered adaptive algorithms generally achieve lower residual errors; performance depends on the signal, paths and filter parameters.

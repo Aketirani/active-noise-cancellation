@@ -94,13 +94,11 @@ mse = errors/N;
 idx = max(1,T-mode.mse_tail_samples+1):T; % final 100 iterations
 mse_final = mean(mse(idx,:),1)';
 mse_final(~isfinite(mse_final)) = NaN;
-status = repmat({''},7,1);
-status(~isfinite(mse_final)) = {'Unstable'};
 
 % write table
 progress('Saving Simulation Results and Plots...');
-Te = table(methods', L(:), step, factor, mse_final, repmat(T,7,1), repmat(N,7,1), status, ...
-    'VariableNames', {'Method', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE', 'Iterations', 'Experiments', 'Error'});
+Te = table(methods', L(:), step, factor, mse_final, repmat(T,7,1), repmat(N,7,1), ...
+    'VariableNames', {'Method', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE', 'Iterations', 'Experiments'});
 writetable(Te, fullfile(c.results.path, c.results.simulation));
 
 % plot

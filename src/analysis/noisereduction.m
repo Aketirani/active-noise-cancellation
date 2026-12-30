@@ -69,8 +69,6 @@ e = residual.^2;
 mse = mean(e,1)';
 mse(~isfinite(mse)) = NaN;
 labels = methods;
-status = repmat({''},7,1);
-status(~isfinite(mse)) = {'Unstable'};
 inputMSE = max(mean(fx.^2),1e-20);
 speechPower = max(mean(s.^2),1e-20);
 inputSNR = 10*log10(speechPower/inputMSE);
@@ -81,9 +79,9 @@ reduction(~isfinite(mse)) = NaN;
 progress('Saving Noisy Speech Results and Plots...');
 Te = table(labels', L(:), step, factor, mse, ...
     repmat(mode.noise_intensity,7,1), ...
-    repmat(inputSNR,7,1), outputSNR, reduction, status, ...
+    repmat(inputSNR,7,1), outputSNR, reduction, ...
     'VariableNames', {'Method', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE', ...
-    'Noise Intensity (%)', 'Input SNR (dB)', 'Output SNR (dB)', 'Noise Reduction (dB)', 'Error'});
+    'Noise Intensity (%)', 'Input SNR (dB)', 'Output SNR (dB)', 'Noise Reduction (dB)'});
 writetable(Te, fullfile(c.results.path, c.results.noise_reduction));
 
 % apply moving average filter
