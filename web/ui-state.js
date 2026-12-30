@@ -1,5 +1,5 @@
-import { SIM_DEFAULTS, NOISE_DEFAULTS, validParameter, noiseParameterValue, validDemoLength, MAX_EXPERIMENTS, GENERAL, SIMULATION, OPTIMIZATION, NOISE, SIM_LENGTHS, NOISE_LENGTHS, OPT_GRIDS } from './parameters.js?v=19';
-import { METHODS } from './filters.js?v=19';
+import { SIM_DEFAULTS, NOISE_DEFAULTS, validParameter, noiseParameterValue, validDemoLength, validNoiseIntensity, MAX_EXPERIMENTS, GENERAL, SIMULATION, OPTIMIZATION, NOISE, SIM_LENGTHS, NOISE_LENGTHS, OPT_GRIDS } from './parameters.js?v=20';
+import { METHODS } from './filters.js?v=20';
 
 export const STORAGE_KEY = 'anc-lab-settings-v1';
 export const defaultSettings = () => ({
@@ -60,7 +60,7 @@ export function loadSettings(storage) {
     if (mode !== 'optimization') {
       for (const method of METHODS) {
         const length = source.lengths?.[method];
-        if (validDemoLength(length, mode) && (mode !== 'noise' || (length-GENERAL.min_filter_length)%NOISE.filter_length_increment === 0))
+        if (validDemoLength(length, mode))
           current.lengths[method] = length;
         if (method === 'Wiener') continue;
         const value = source.parameters?.[method];
@@ -74,8 +74,7 @@ export function loadSettings(storage) {
   if (['speech','rec'].includes(n.sample)) noise.sample = n.sample;
   if (METHODS.includes(n.algorithm)) noise.algorithm = n.algorithm;
   if (['clean','noise','noisy','filtered'].includes(n.signal)) noise.signal = n.signal;
-  if (Number.isFinite(n.noise) && n.noise >= NOISE.min_noise_intensity && n.noise <= NOISE.max_noise_intensity &&
-      (n.noise-NOISE.min_noise_intensity)%NOISE.noise_intensity_increment === 0) noise.noise = n.noise;
+  if (validNoiseIntensity(n.noise)) noise.noise = n.noise;
 
   const opt = settings.optimization, o = saved.optimization || {};
   if (METHODS.includes(o.algorithm)) opt.algorithm = o.algorithm;

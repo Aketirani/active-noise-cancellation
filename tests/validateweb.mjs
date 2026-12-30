@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { readMat, experiment, fir, adaptive, METHODS, DEFAULTS } from '../web/filters.js';
 import { simulation, optimization } from '../web/analysis.js';
 import { CONFIG, PATHS, parseConfig } from '../web/config.js';
-import { SIM_DEFAULTS, validateDemoLengths } from '../web/parameters.js';
+import { SIM_DEFAULTS, validateDemoLengths, validNoiseIntensity, validNoiseParameter, noiseParameterValue } from '../web/parameters.js';
 import { defaultSettings, loadSettings, rankOrder, saveSettings } from '../web/ui-state.js';
 import { resultRows, wav } from '../web/exports.js';
 import { spectrogram } from '../web/charts.js';
@@ -16,7 +16,9 @@ const load = async name => {
 const [speech, noise, path, rec] = await Promise.all(['speech','noise','primary_path','example_recording'].map(load));
 const shortSpeech = speech.slice(4000, 5024), shortNoise = noise.slice(4000, 5024);
 const settings = {iterations:200, experiments:2};
-const finite = result => METHODS.forEach(name => assert.ok(Number.isFinite(result.results[name].mse), name));
+const finite = result => METHODS.forEach(name => {
+  assert.ok(!result.results[name].error && Number.isFinite(result.results[name].mse), name);
+});
 
 test('shared configuration and bundled signals', () => {
   assert.deepEqual(Object.keys(CONFIG), ['general','simulation','optimization','noise_reduction']);
@@ -47,10 +49,19 @@ test('simulation: seven filters, independent parameters and lengths', () => {
     else assert.equal(changed.results[name].mse,base.results[name].mse);
   }
   assert.equal(resultRows('simulation',changed).find(r=>r[0]==='NLMS')[1],14);
-  assert.throws(()=>validateDemoLengths([24],'simulation'), /10 to 16/);
+  const {max_filter_length, filtered_analysis_min_length} = CONFIG.general;
+  assert.throws(()=>simulation(path,{...settings,length:max_filter_length+1}), /filter lengths/);
+  assert.throws(()=>simulation(path,{...settings,length:filtered_analysis_min_length-1}), /filter lengths/);
+  const unstable = simulation(path,{...settings,parameters:{LMS:10}});
+  assert.ok(unstable.results.LMS.error);
+  assert.equal(unstable.results.LMS.mse,null);
+  for(const name of METHODS.filter(n=>n!=='LMS')) assert.equal(unstable.results[name].mse,base.results[name].mse);
+  assert.equal(resultRows('simulation',unstable).find(r=>r[0]==='LMS')[4],null);
 });
 
 test('optimization: all seven algorithms and one winning candidate', () => {
+  assert.throws(()=>optimization(path,{...settings,algorithm:'LMS',lengths:[CONFIG.general.max_filter_length+1]}), /filter lengths/);
+  assert.throws(()=>optimization(path,{...settings,algorithm:'LMS',lengths:[10],steps:Array.from({length:CONFIG.general.max_parameter_candidates+1},(_,i)=>(i+1)/100)}), new RegExp('1–'+CONFIG.general.max_parameter_candidates));
   for (const algorithm of METHODS) {
     const result = optimization(path,{...settings,algorithm,lengths:[10,12],steps:[.03,.05],factors:[.997,.999]});
     assert.ok(Number.isFinite(result.best.mse),algorithm);
@@ -68,6 +79,19 @@ test('noise reduction: seven filters, independent lengths and CSV parameters', (
   const rows = resultRows('noise',changed,{sample:'speech',noise:1});
   assert.deepEqual(rows[0].slice(0,5),['Method','Filter Length','Step Size','Forgetting Factor','MSE']);
   assert.equal(rows.find(row=>row[0]==='LMS')[1],14);
+  for (const [s,n] of [[shortSpeech,shortNoise.slice(0,512)],[shortSpeech.slice(0,512),shortNoise]]) {
+    const trimmed = experiment(s,n,path);
+    const expected = experiment(s.slice(0,512),n.slice(0,512),path);
+    finite(trimmed);
+    assert.equal(trimmed.clean.length,512);
+    assert.equal(trimmed.noisy.length,512);
+    assert.equal(trimmed.results.Wiener.filtered.length,512);
+    assert.equal(trimmed.gain,expected.gain);
+    for(const name of METHODS) assert.equal(trimmed.results[name].mse,expected.results[name].mse);
+  }
+  assert.throws(()=>experiment(shortSpeech,shortNoise,path,{lengths:{LMS:5}}), /increments/);
+  assert.throws(()=>experiment(shortSpeech,shortNoise,path,{parameters:{RLS:.9984}}), /increments/);
+  assert.throws(()=>experiment(shortSpeech,shortNoise,path,{noise:.26}), /increments/);
 });
 
 test('settings persist independently and invalid values fall back', () => {
@@ -78,9 +102,17 @@ test('settings persist independently and invalid values fall back', () => {
   const store = new Map(), storage = {getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
   saveSettings(storage,saved);
   assert.deepEqual(loadSettings(storage),saved);
-  saved.noise.lengths.LMS=99;
+  saved.noise.lengths.LMS=5;
+  saved.noise.noise=26;
+  saved.noise.parameters.RLS=.9984;
+  assert.equal(validNoiseIntensity(26),false);
+  assert.equal(validNoiseParameter('RLS',.9984),false);
+  assert.equal(noiseParameterValue('RLS',.9984),DEFAULTS.RLS);
   saveSettings(storage,saved);
-  assert.equal(loadSettings(storage).noise.lengths.LMS,defaultSettings().noise.lengths.LMS);
+  const restored = loadSettings(storage).noise;
+  assert.equal(restored.lengths.LMS,defaultSettings().noise.lengths.LMS);
+  assert.equal(restored.noise,defaultSettings().noise.noise);
+  assert.equal(restored.parameters.RLS,DEFAULTS.RLS);
   assert.deepEqual(loadSettings({getItem:()=>'{broken'}),defaultSettings());
 });
 

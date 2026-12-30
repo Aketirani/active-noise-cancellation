@@ -1,4 +1,4 @@
-import { CONFIG } from './config.js?v=19';
+import { CONFIG } from './config.js?v=20';
 export const GENERAL = CONFIG.general, SIMULATION = CONFIG.simulation,
   OPTIMIZATION = CONFIG.optimization, NOISE = CONFIG.noise_reduction;
 const methods = ['Wiener','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS'];
@@ -17,12 +17,22 @@ export const MIN_DEMO_LENGTH = GENERAL.min_filter_length, MAX_DEMO_LENGTH = GENE
 export const MAX_EXPERIMENTS = GENERAL.max_experiments;
 export const demoMinLength = (mode, algorithm = '') =>
   mode === 'simulation' || (mode === 'optimization' && algorithm.startsWith('Fx')) ? GENERAL.filtered_analysis_min_length : MIN_DEMO_LENGTH;
+// Match the MATLAB GUI's inclusive bounds and tolerance for slider increments.
+function onGrid(value, min, max, step) {
+  const ticks = (value - min) / step;
+  return Number.isFinite(value) && value >= min && value <= max &&
+    step > 0 && Math.abs(ticks - Math.round(ticks)) < 1e-8;
+}
 export function validDemoLength(value, mode, algorithm) {
-  return Number.isInteger(value) && value >= demoMinLength(mode, algorithm) && value <= MAX_DEMO_LENGTH;
+  return Number.isInteger(value) && value >= demoMinLength(mode, algorithm) && value <= MAX_DEMO_LENGTH &&
+    (mode !== 'noise' || onGrid(value, MIN_DEMO_LENGTH, MAX_DEMO_LENGTH, NOISE.filter_length_increment));
+}
+export function validNoiseIntensity(value) {
+  return Number.isInteger(value) && onGrid(value, NOISE.min_noise_intensity, NOISE.max_noise_intensity, NOISE.noise_intensity_increment);
 }
 export function validateDemoLengths(values, mode, algorithm) {
   if (!values.length || values.some(value => !validDemoLength(value, mode, algorithm))) {
-    throw Error('Use filter lengths from ' + demoMinLength(mode, algorithm) + ' to ' + MAX_DEMO_LENGTH + ' taps.');
+    throw Error('Use filter lengths from ' + demoMinLength(mode, algorithm) + ' to ' + MAX_DEMO_LENGTH + ' taps' + (mode === 'noise' ? ' in increments of ' + NOISE.filter_length_increment : '') + '.');
   }
 }
 export const PARAMETER_NAMES = Object.keys(SIM_DEFAULTS);
@@ -30,14 +40,22 @@ export const parameterLabel = name => name.endsWith('RLS') ? 'Forgetting Factor'
 // Noise Reduction sliders use fixed, practical ranges. The underlying
 // algorithms and Simulation retain their wider mathematical bounds.
 export function noiseParameterRange(name) {
-  return name.endsWith('RLS')
-    ? {min: name === 'FxRLS' ? NOISE.fxrls_min_forgetting_factor : NOISE.min_forgetting_factor, max: NOISE.max_forgetting_factor, step: GENERAL.forgetting_factor_increment, digits: 3}
-    : {min: NOISE.min_step_size, max: name === 'FxLMS' ? NOISE.fxlms_max_step_size : NOISE.max_step_size, step: GENERAL.step_size_increment, digits: 2};
+  const range = name.endsWith('RLS')
+    ? {min: name === 'FxRLS' ? NOISE.fxrls_min_forgetting_factor : NOISE.min_forgetting_factor, max: NOISE.max_forgetting_factor, step: GENERAL.forgetting_factor_increment}
+    : {min: NOISE.min_step_size, max: name === 'FxLMS' ? NOISE.fxlms_max_step_size : NOISE.max_step_size, step: GENERAL.step_size_increment};
+  // Derive display precision from the configured grid, not fixed decimals.
+  const digits = Math.max(...Object.values(range).map(v => {
+    const [mantissa, exponent = '0'] = String(v).split('e');
+    return Math.max(0, (mantissa.split('.')[1]?.length ?? 0) - Number(exponent));
+  }));
+  return {...range, digits};
+}
+export function validNoiseParameter(name, value) {
+  const {min, max, step} = noiseParameterRange(name);
+  return validParameter(name, value) && onGrid(value, min, max, step);
 }
 export function noiseParameterValue(name, value) {
-  const {min, max, digits} = noiseParameterRange(name);
-  if (!Number.isFinite(value) || value < min || value > max) return NOISE_DEFAULTS[name];
-  return Number(value.toFixed(digits));
+  return validNoiseParameter(name, value) ? value : NOISE_DEFAULTS[name];
 }
 export function validParameter(name, value) {
   return Number.isFinite(value) && value > 0 &&
@@ -57,13 +75,16 @@ export function filterParameters(defaults, values = {}) {
 }
 
 // Fail clearly rather than running with invalid configuration values.
-for (const [mode, section, defaults, values] of [
-  ['simulation', SIMULATION, SIM_DEFAULTS, SIM_LENGTHS],
-  ['noise', NOISE, NOISE_DEFAULTS, NOISE_LENGTHS]
+for (const [mode, defaults, values] of [
+  ['simulation', SIM_DEFAULTS, SIM_LENGTHS],
+  ['noise', NOISE_DEFAULTS, NOISE_LENGTHS]
 ]) {
   validateDemoLengths(Object.values(values), mode);
   filterParameters(defaults);
 }
+if (!validNoiseIntensity(NOISE.noise_intensity) ||
+    Object.entries(NOISE_DEFAULTS).some(([name, value]) => !validNoiseParameter(name, value)))
+  throw Error('Configured noise intensity and adaptation values must match their slider limits and increments.');
 for (const name of methods) {
   const grid = OPT_GRIDS[name];
   validateDemoLengths(grid.lengths,'optimization',name);

@@ -1,4 +1,4 @@
-import { NOISE_DEFAULTS, filterParameters, GENERAL, NOISE, NOISE_LENGTHS } from './parameters.js?v=19';
+import { NOISE_DEFAULTS, filterParameters, GENERAL, NOISE, NOISE_LENGTHS, validateDemoLengths, validNoiseIntensity, validNoiseParameter } from './parameters.js?v=20';
 export const FS = GENERAL.sample_rate;
 export const METHODS = ['Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'];
 export const DEFAULTS = NOISE_DEFAULTS;
@@ -128,11 +128,19 @@ export function movingMse(x, window = NOISE.moving_average_samples) {
 }
 export function experiment(s, reference, pw, {length, lengths = {}, noise = NOISE.noise_intensity / 100, parameters = DEFAULTS} = {}) {
   parameters = filterParameters(DEFAULTS, parameters);
+  // MATLAB uses the common length when the two input signals differ.
+  const T = Math.min(s.length, reference.length);
+  s = s.slice(0, T);
+  reference = reference.slice(0, T);
+  if (!validNoiseIntensity(Math.round(noise * 100)) || Math.abs(noise * 100 - Math.round(noise * 100)) > 1e-8 ||
+      Object.entries(parameters).some(([name, value]) => !validNoiseParameter(name, value)))
+    throw Error('Noise settings must match the configured limits and increments.');
   const x = Float64Array.from(reference, v => v * noise), fx = fir(pw, x), d = Float64Array.from(s, (v, i) => v + fx[i]);
   const sw = Float64Array.from(pw, v => v * GENERAL.secondary_path_scale), wn = gaussian(s.length);
   if (Object.keys(lengths).some(name => !METHODS.includes(name))) throw Error("Unknown noise algorithm.");
   lengths = Object.fromEntries(METHODS.map(name => [name, lengths[name] ?? length ?? NOISE_LENGTHS[name]]));
-  if (Object.values(lengths).some(v => !Number.isInteger(v) || v < 1 || v > s.length)) throw Error("Invalid noise filter length.");
+  validateDemoLengths(Object.values(lengths), 'noise');
+  if (Object.values(lengths).some(v => v > T) || T < 2) throw Error('Signals must contain at least as many samples as filter taps.');
   const estimates = new Map();
   const noisePower = power(fx), speechPower = power(s), results = {};
   for (const name of METHODS) {
