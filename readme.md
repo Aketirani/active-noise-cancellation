@@ -140,7 +140,7 @@ Filtered-X algorithms account for the secondary path during adaptation. In this 
 ## 🔁 Flowchart
 
 <p align="center">
-  <img src="assets/Flowchart.svg" alt="ANC application flowchart" width="600" height="650" />
+  <img src="assets/Flowchart.svg" alt="ANC application flowchart" width="600" height="588" />
 </p>
 
 ## 📈 Results
