@@ -1,6 +1,6 @@
-import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=24';
+import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=26';
 
-import { SIM_DEFAULTS, filterParameters, validParameter, validateDemoLengths, MAX_EXPERIMENTS, GENERAL, SIMULATION, OPTIMIZATION, SIM_LENGTHS, OPT_GRIDS } from './parameters.js?v=24';
+import { SIM_DEFAULTS, filterParameters, validParameter, validateDemoLengths, MAX_EXPERIMENTS, GENERAL, SIMULATION, OPTIMIZATION, SIM_LENGTHS, OPT_GRIDS } from './parameters.js?v=26';
 export const USES_STEP = name => name.endsWith('LMS');
 export const USES_FACTOR = name => name.endsWith('RLS');
 const zeros = n => new Float64Array(n);

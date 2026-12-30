@@ -1,4 +1,4 @@
-import { FS, METHODS } from './filters.js?v=24';
+import { FS, METHODS } from './filters.js?v=26';
 
 export function csv(rows) {
   const escape = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
@@ -74,12 +74,21 @@ export function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-// Export a card's rendered plots on white, including the title, legend and subplot labels.
+// Export rendered plots without repeating the card heading.
 export function plotImage(card) {
   const plots = [...card.querySelectorAll('canvas')];
-  const width = Math.max(800, ...plots.map(p => p.width));
-  const pad = 32, header = 100;
-  const heights = plots.map(p => Math.max(100, Math.round(p.height * Math.min(1, (width - 2 * pad ) / p.width))));
+  const columns = plots.length === 4 ? 2 : 1;
+  const pad = 32;
+  const width = Math.max(800, columns * Math.max(...plots.map(p => p.width)) + (columns + 1) * pad);
+  const cellWidth = (width - (columns + 1) * pad) / columns;
+  const heights = plots.map(p => Math.max(100, Math.round(p.height * Math.min(1, cellWidth / p.width))));
+  const labels = plots.map(p => p.closest('.heat-frame')?.parentElement.querySelector('h3')?.textContent || '');
+  const context = card.querySelector('#opt-method')?.textContent || card.querySelector('[data-signal].active')?.textContent || '';
+  const header = context ? 40 : 0;
+  const rows = [];
+  for (let i = 0; i < plots.length; i += columns) {
+    rows.push(Math.max(...heights.slice(i, i + columns)) + (labels[i] ? 28 : 0) + pad);
+  }
   const legendRow = card.querySelector('.chart-legend');
   const legend = legendRow ? [...legendRow.querySelectorAll('button, span')].filter(el => el.getAttribute('aria-pressed') !== 'false').map(el => ({
     name: el.textContent.trim(), color: el.querySelector('i')?.style.backgroundColor
@@ -88,36 +97,35 @@ export function plotImage(card) {
   const footer = card.querySelector('.heat-legend');
   const canvas = document.createElement('canvas');
   canvas.width = width;
-  canvas.height = header + legendHeight + heights.reduce((a, b) => a + b + 48, 0) + (footer ? 54 : 0);
+  canvas.height = pad + header + legendHeight + rows.reduce((a, b) => a + b, 0) + (footer ? 54 : 0) + pad;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = '#17243a';
-  ctx.font = 'bold 25px system-ui';
-  ctx.fillText(card.querySelector('h2').textContent, pad, 40);
-  ctx.font = '17px system-ui';
-  const subtitle = card.querySelector('[data-signal].active')?.textContent || card.querySelector('.card-head p')?.textContent || '';
-  const method = card.querySelector('.card-head .pill')?.textContent;
-  ctx.fillText(subtitle + (method && card.classList.contains('plot-card')?' · ' + method: ''), pad, 72);
+  if (context) {
+    ctx.font = 'bold 18px system-ui';
+    ctx.fillText(context, pad, pad + 18);
+  }
   for (const [i, item] of legend.entries()) {
-    const x = pad + (i % 5 ) * (width - 2 * pad) / 5, y = header + Math.floor(i / 5) * 32;
+    const x = pad + (i % 5 ) * (width - 2 * pad) / 5, y = pad + header + 16 + Math.floor(i / 5) * 32;
     ctx.fillStyle = item.color || '#536579';
     ctx.fillRect(x, y - 10, 16, 5);
     ctx.fillStyle = '#17243a';
     ctx.font = '16px system-ui';
     ctx.fillText(item.name, x + 22, y);
   }
-  let y = header + legendHeight + 10;
+  let y = pad + header + legendHeight;
   for (const [i, plot] of plots.entries()) {
-    const label = plot.closest('.heat-frame')?.parentElement.querySelector('h3')?.textContent;
+    const x = pad + (i % columns) * (cellWidth + pad);
+    const label = labels[i];
     if (label) {
       ctx.font = 'bold 18px system-ui';
-      ctx.fillText(label, pad, y + 18);
-      y += 28;
+      ctx.fillStyle = '#17243a';
+      ctx.fillText(label, x, y + 18);
     }
-    const h = heights[i], w = Math.min(width - 2 * pad, plot.width);
-    ctx.drawImage(plot, pad, y, w, h);
-    y += h + (label ? 20 : 48);
+    const w = Math.min(cellWidth, plot.width);
+    ctx.drawImage(plot, x, y + (label ? 28 : 0), w, heights[i]);
+    if ((i + 1) % columns === 0 || i === plots.length - 1) y += rows[Math.floor(i / columns)];
   }
   if (footer) {
     const gradient = ctx.createLinearGradient(pad, y, width - pad, y);

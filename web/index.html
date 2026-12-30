@@ -6,9 +6,9 @@
     <meta name="description" content="Experiment with seven active noise cancellation algorithms, hear filtered speech, and compare live performance.">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <title>Active Noise Cancellation | Interactive Demo</title>
-    <link rel="stylesheet" href="style.css?v=24">
+    <link rel="stylesheet" href="style.css?v=26">
     <script type="module">
-      import('./app.js?v=24').catch(error => {
+      import('./app.js?v=26').catch(error => {
         const status = document.getElementById('status');
         status.textContent = 'Experiment Unavailable';
         status.parentElement.classList.add('failed');
@@ -82,7 +82,7 @@
           </aside>
           <section class="workspace" aria-label="Simulation Results">
             <div class="metrics">
-              <div class="card metric"><span>Best Algorithm</span><strong id="sim-best">—</strong><small><span class="sim-tail-label"></span></small>
+              <div class="card metric"><span>Best Method</span><strong id="sim-best">—</strong><small><span class="sim-tail-label"></span></small>
               </div>
               <div class="card metric"><span>Best MSE</span><strong id="sim-mse">—</strong><small>Final Iterations · Across Experiments</small>
               </div>
@@ -325,7 +325,6 @@
                   <h2>Noisy Speech Comparisons</h2>
                   <p>Time–Frequency Magnitude · Shared 80 dB Scale</p>
                 </div>
-                <span class="pill" id="spec-method">Wiener</span>
               </div>
               <div class="spectrogram-grid">
                 <div>
@@ -350,7 +349,7 @@
                   </div>
                 </div>
                 <div>
-                  <h3>Filtered Speech</h3>
+                  <h3>Filtered Speech – <span id="spec-method">Wiener</span></h3>
                   <div class="heat-frame">
                     <canvas id="spec-filtered" role="img" aria-label="Filtered speech spectrogram">
                     </canvas>

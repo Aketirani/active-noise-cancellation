@@ -98,15 +98,15 @@ ax = axes(fig4);
 performance = 10*log10(max(e,realmin));
 performance(:,~isfinite(mse)) = NaN;
 plot(ax, tv,performance)
-title(ax, 'Noisy Speech Performance'); xlabel(ax, 'Time (s)'); ylabel(ax, 'MSE (dB)')
+xlabel(ax, 'Time (s)'); ylabel(ax, 'MSE (dB)')
 legend(ax, methods, 'Location', 'southoutside', 'Orientation', 'horizontal', 'NumColumns', 7);
 fig5 = plotstyle(5, [1000, 600]);
 fig5_cleanup = onCleanup(@() delete(fig5));
 ax = axes(fig5);
 plot(ax, tv,residual)
-title(ax, 'Noisy Speech Convergence'); xlabel(ax, 'Time (s)'); ylabel(ax, 'Error')
+xlabel(ax, 'Time (s)'); ylabel(ax, 'Error')
 legend(ax, methods, 'Location', 'southoutside', 'Orientation', 'horizontal', 'NumColumns', 7);
-fig6 = plotstyle(6, [1000, 800]);
+fig6 = plotstyle(6, [1000, 600]);
 fig6_cleanup = onCleanup(@() delete(fig6));
 selected = find(strcmpi(play, methods),1);
 if isempty(selected), selected = find(strcmpi(mode.selected_algorithm, methods),1); end
@@ -116,10 +116,10 @@ filtered = nan(size(d));
 label = 'Unavailable';
 if ~isempty(selected), filtered = d-outputs(:,selected); label = labels{selected}; end
 signals = {s, fx, d, filtered};
-titles = {'Speech', 'Noise', 'Noisy Speech', ['Filtered Output – ', label]};
+titles = {'Clean Speech', 'Noise Only', 'Noisy Speech', ['Filtered Speech – ', label]};
 hw = min(mode.spectrogram_window,T);   % hamming window size
 np = min(mode.spectrogram_overlap,hw-1); % amount of overlap
-layout = tiledlayout(fig6, 4, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
+layout = tiledlayout(fig6, 2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 ax = gobjects(length(signals), 1);
 peak = -Inf;
 for i = 1:length(signals)
@@ -134,8 +134,8 @@ for i = 1:length(signals)
     imagesc(ax(i), ts, F, magnitude);
     set(ax(i), 'YDir', 'normal');
     grid(ax(i), 'off')
-    title(ax(i), titles(i));
-    if i < length(signals)
+    title(ax(i), titles{i});
+    if i <= 2
         set(ax(i), 'XTickLabel', []);
     end
 end
