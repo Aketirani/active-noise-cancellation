@@ -64,7 +64,7 @@ clear classes
 active-noise-cancellation/
 ├── .github/                 # GitHub Actions workflows
 ├── assets/                  # Images, icons, diagrams and flowchart source
-├── config/                  # Configuration
+├── config/                  # File paths, output filenames and default parameters
 ├── data/                    # MATLAB signal data
 ├── docs/                    # Mathematical documentation
 ├── logs/                    # Execution logs (generated at runtime)
@@ -83,11 +83,6 @@ active-noise-cancellation/
 ├── readme.md                # Project documentation
 └── run.m                    # Main MATLAB script
 ```
-
-## ⚙️ Configuration
-
-- [config/config.txt](config/config.txt) — file paths and output filenames.
-- [config/parameters.txt](config/parameters.txt) — default parameters.
 
 ## 📊 Dataset
 
