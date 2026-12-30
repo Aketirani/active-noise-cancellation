@@ -73,7 +73,7 @@ fxrls_forgetting_factor = 0.997
 # ============================================================
 
 # Experiment
-algorithm = LMS
+algorithm = Wiener
 iterations = 2000
 experiments = 200
 nlms_regularization = 0.01
