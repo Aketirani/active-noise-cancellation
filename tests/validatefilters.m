@@ -12,6 +12,8 @@ c = loadconfig('config.txt');
 assert(isfile(fullfile(c.data.path, c.data.speech)));
 assert(isfile(fullfile(c.data.path, c.data.primary_path)));
 assert(isfield(p.simulation,'nlms_step_size') && isfield(p.noise_reduction,'nlms_step_size'));
+assert(strcmp(p.optimization.algorithm,'LMS'));
+assert(strcmp(p.noise_reduction.selected_algorithm,'LMS'));
 disp('Configuration: passed');
 
 x = randn(600,1);

@@ -103,6 +103,7 @@ test('noise reduction: seven filters, independent lengths and CSV parameters', (
 
 test('configuration defaults and candidate lists', () => {
   const settings = defaultSettings();
+  assert.equal(settings.optimization.algorithm, 'LMS');
   settings.simulation.lengths.NLMS = 14;
   assert.equal(defaultSettings().simulation.lengths.NLMS, CONFIG.simulation.nlms_filter_length);
   assert.deepEqual(parseList('10, 12, 14'), [10, 12, 14]);
