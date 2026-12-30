@@ -1,6 +1,6 @@
-import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=22';
+import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=24';
 
-import { SIM_DEFAULTS, filterParameters, validParameter, validateDemoLengths, MAX_EXPERIMENTS, GENERAL, SIMULATION, OPTIMIZATION, SIM_LENGTHS, OPT_GRIDS } from './parameters.js?v=22';
+import { SIM_DEFAULTS, filterParameters, validParameter, validateDemoLengths, MAX_EXPERIMENTS, GENERAL, SIMULATION, OPTIMIZATION, SIM_LENGTHS, OPT_GRIDS } from './parameters.js?v=24';
 export const USES_STEP = name => name.endsWith('LMS');
 export const USES_FACTOR = name => name.endsWith('RLS');
 const zeros = n => new Float64Array(n);
@@ -67,29 +67,35 @@ export function optimization(path, {iterations: T = OPTIMIZATION.iterations, exp
   const usesStep = USES_STEP(algorithm), usesFactor = USES_FACTOR(algorithm);
   if (usesStep && (!steps.length || steps.length > GENERAL.max_parameter_candidates || new Set(steps).size !== steps.length || steps.some(v => !validParameter(algorithm, v))))throw Error('Use 1–' + GENERAL.max_parameter_candidates + ' distinct positive step sizes (less than 2 for normalized LMS).');
   if (usesFactor && (!factors.length || factors.length > GENERAL.max_parameter_candidates || new Set(factors).size !== factors.length || factors.some(v => !validParameter(algorithm, v))))throw Error('Use 1–' + GENERAL.max_parameter_candidates + ' distinct forgetting factors between 0 and 1 (exclusive).');
-  const candidates = [], sw = Float64Array.from(path, v => v * GENERAL.secondary_path_scale), grid = usesStep ? steps : usesFactor ? factors : [null], total = lengths.length * grid.length;
+  const candidates = [], sw = Float64Array.from(path, v => v * GENERAL.secondary_path_scale);
+  const grid = usesStep ? steps : usesFactor ? factors : [null], total = lengths.length * N;
   let completed = 0, best = null;
   for (const L of lengths) {
-    for (const mu of grid) {
-      let mse = 0, error = null;
-      for (let i = 0; i < N; i++) {
-        try{
-          const {x, d, wn} = trialSignals(path, T, i);
-          const secondary = algorithm.startsWith('Fx')?estimateSecondaryPath(sw, wn, L): {};
+    // All candidates share the same trial signals and secondary path.
+    const rows = grid.map(value => ({
+      length: L, step: usesStep ? value : null, factor: usesFactor ? value : null, mse: 0, error: null
+    }));
+    for (let i = 0; i < N; i++) {
+      const {x, d, wn} = trialSignals(path, T, i);
+      const secondary = algorithm.startsWith('Fx') ? estimateSecondaryPath(sw, wn, L) : {};
+      for (const row of rows) {
+        if (row.error) continue;
+        try {
           if (secondary.error) throw Error(secondary.error);
-          const e = residual(d, output(algorithm, x, d, L, usesStep || usesFactor ? mu : null, sw, secondary.weights, OPTIMIZATION.nlms_regularization));
-          mse += power(e) / N;
-          if (!Number.isFinite(mse))throw Error('Non-finite error.');
-        }catch (err) {
-          error = err.message;
-          break;
+          const e = residual(d, output(algorithm, x, d, L, row.step ?? row.factor, sw, secondary.weights, OPTIMIZATION.nlms_regularization));
+          row.mse += power(e) / N;
+          if (!Number.isFinite(row.mse)) throw Error('Non-finite error.');
+        } catch (err) {
+          row.error = err.message;
+          row.mse = null;
         }
       }
-      const candidate = {length: L, step: usesStep ? mu : null, factor: usesFactor ? mu : null, mse: error?null: mse, error};
-      candidates.push(candidate);
-      if (!error && (!best || mse < best.mse))best = candidate;
       completed++;
-      progress(completed, total);
+      if (Math.floor(100 * completed / total) > Math.floor(100 * (completed - 1) / total)) progress(completed, total);
+    }
+    for (const row of rows) {
+      candidates.push(row);
+      if (!row.error && (!best || row.mse < best.mse)) best = row;
     }
   }
   if (!best)throw Error(usesStep ? 'All parameter combinations were unstable. Try shorter filter lengths or lower step sizes.' : usesFactor ? 'All parameter combinations were unstable. Try forgetting factors closer to 1 or different filter lengths.' : 'All parameter combinations were unstable. Try different filter lengths.');

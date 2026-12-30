@@ -12,18 +12,19 @@ c = loadconfig('config.txt');
 assert(isfile(fullfile(c.data.path, c.data.speech)));
 assert(isfile(fullfile(c.data.path, c.data.primary_path)));
 assert(isfield(p.simulation,'nlms_step_size') && isfield(p.noise_reduction,'nlms_step_size'));
-assert(strcmp(p.optimization.algorithm,'LMS'));
-assert(strcmp(p.noise_reduction.selected_algorithm,'LMS'));
+methods = {'Wiener','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS'};
+assert(any(strcmp(p.optimization.algorithm,methods)));
+assert(any(strcmp(p.noise_reduction.selected_algorithm,methods)));
 disp('Configuration: passed');
 
 x = randn(600,1);
 d = filter([0.3 -0.2 0.1],1,x);
 L = 4;
 I = [1; zeros(L-1,1)];
-methods = {'Wiener','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS'};
 outputs = cell(1,7);
 mode.nlms_regularization = 0.01;
 general.rls_regularization = 0.1;
+general.max_filter_output = p.general.max_filter_output;
 for k = 1:7
     name = methods{k};
     parameter = NaN;
@@ -52,6 +53,9 @@ for k = 5:7
     assert(all(isfinite(e)) && mean(e(end-99:end)) < 0.1*mean(delayed(end-99:end).^2), ...
         '%s: delayed path did not converge.',methods{k});
 end
+% Unstable outputs are rejected without changing the filter equations.
+[unstable, ~] = applyfilter('LMS',x,d,L,100,mode,general,I,I,@() []);
+assert(all(isnan(unstable)));
 disp('Seven filters: passed');
 
 % Check sorting, formatting and the optimized row without regenerating plots.

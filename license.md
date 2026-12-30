@@ -29,7 +29,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 License Scope
 
-The BSD 3-Clause License applies to the original MATLAB source code. Data,
-audio previews, images and other non-code assets are not covered by this
+The BSD 3-Clause License applies to the original MATLAB and browser application source code.
+Data, images and other non-code assets are not covered by this
 license unless explicitly stated; third-party material remains subject to
 its own terms.

@@ -6,8 +6,17 @@
     <meta name="description" content="Experiment with seven active noise cancellation algorithms, hear filtered speech, and compare live performance.">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <title>Active Noise Cancellation | Interactive Demo</title>
-    <link rel="stylesheet" href="style.css?v=22">
-    <script type="module" src="app.js?v=23"></script>
+    <link rel="stylesheet" href="style.css?v=24">
+    <script type="module">
+      import('./app.js?v=24').catch(error => {
+        const status = document.getElementById('status');
+        status.textContent = 'Experiment Unavailable';
+        status.parentElement.classList.add('failed');
+        const message = document.getElementById('startup-error');
+        message.textContent = error.message;
+        message.hidden = false;
+      });
+    </script>
   </head>
   <body>
     <header class="topbar">
@@ -32,6 +41,7 @@
         <div class="sample-info"><span class="status-dot"></span><span id="status" role="status" aria-live="polite">Loading Signals…</span>
         </div>
       </section>
+      <p class="error" id="startup-error" role="alert" hidden></p>
       <nav class="mode-tabs" aria-label="Experiment Modes">
         <button type="button" class="active" data-mode="simulation" aria-pressed="true">Simulate Filters</button>
         <button type="button" data-mode="optimization" aria-pressed="false">Optimize Parameters</button>

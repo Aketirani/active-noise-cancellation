@@ -1,4 +1,4 @@
-import { METHODS, NOISE_DEFAULTS, filterParameters, GENERAL, NOISE, NOISE_LENGTHS, validateDemoLengths, validNoiseIntensity, validNoiseParameter } from './parameters.js?v=22';
+import { METHODS, NOISE_DEFAULTS, filterParameters, GENERAL, NOISE, NOISE_LENGTHS, validateDemoLengths, validNoiseIntensity, validNoiseParameter } from './parameters.js?v=24';
 export const FS = GENERAL.sample_rate;
 export { METHODS };
 export const DEFAULTS = NOISE_DEFAULTS;
@@ -70,7 +70,7 @@ export function adaptive(method, x, d, length, parameter, sw, shw, delta = NOISE
       const rate = normalized ? parameter / (delta + dot(v, v)) : parameter;
       for (let i = 0; i < L; i++) w[i] += rate * e * v[i];
     }
-    if (!Number.isFinite(out[n]) || Math.abs(out[n]) > 1e6) throw Error(method + ' became unstable. Reduce its step size or noise level.');
+    if (!Number.isFinite(out[n]) || Math.abs(out[n]) > GENERAL.max_filter_output) throw Error(method + ' became unstable for the selected parameters.');
   }
   return {out, w};
 }
@@ -79,7 +79,9 @@ export function adaptive(method, x, d, length, parameter, sw, shw, delta = NOISE
 // the four algorithms that do not use the secondary path from running.
 export function estimateSecondaryPath(sw, wn, length) {
   try {
-    return { weights: adaptive('LMS', wn, fir(sw, wn), length, GENERAL.secondary_path_step_size).w };
+    const {w} = adaptive('LMS', wn, fir(sw, wn), length, GENERAL.secondary_path_step_size);
+    if (!w.every(Number.isFinite)) throw Error('Non-finite secondary path.');
+    return {weights: w};
   } catch {
     return { error: 'Secondary-path identification became unstable. Try a shorter filter length.' };
   }
@@ -117,7 +119,10 @@ export function wiener(x, d, L) {
     rdx[k] /= x.length;
   }
   if (rxx[0] === 0) return zeros(x.length);
-  return fir(solve(Array.from({length: L}, (_, i) => Array.from({length: L}, (_, j) => rxx[Math.abs(j - i)])), rdx), x);
+  const out = fir(solve(Array.from({length: L}, (_, i) => Array.from({length: L}, (_, j) => rxx[Math.abs(j - i)])), rdx), x);
+  if (out.some(v => !Number.isFinite(v) || Math.abs(v) > GENERAL.max_filter_output))
+    throw Error('Wiener became unstable for the selected parameters.');
+  return out;
 }
 export function movingMse(x, window = NOISE.moving_average_samples) {
   const out = zeros(x.length), half = Math.floor(window / 2), prefix = zeros(x.length + 1);

@@ -41,6 +41,12 @@ classdef gui < matlab.apps.AppBase
         TextColor = [0.12 0.16 0.23]
         MutedColor = [0.25 0.30 0.35]
         SectionColor = [0.94 0.96 0.98]
+        ButtonColor = [0.96 0.97 0.98]
+        SelectedColor = [0.84 0.90 0.96]
+        SuccessColor = [0.16 0.45 0.27]
+        FilterNames = {'Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'}
+        ModeNames = {'simulation', 'optimization', 'noise_reduction'}
+        ModeTitles = {'Simulate Filters', 'Optimize Parameters', 'Noise Reduction'}
     end
 
     methods (Access = private)
@@ -64,7 +70,7 @@ classdef gui < matlab.apps.AppBase
             header = uigridlayout(layout, [1 3], 'ColumnWidth', {90, '1x', 90}, ...
                 'Padding', [0 0 0 0], 'BackgroundColor', [1 1 1]);
             uibutton(header, 'Text', 'Back', 'Icon', fullfile(app.IconPath, 'previous.svg'), ...
-                'BackgroundColor', [0.96 0.97 0.98], 'FontColor', app.AccentColor, ...
+                'BackgroundColor', app.ButtonColor, 'FontColor', app.AccentColor, ...
                 'ButtonPushedFcn', @(~, ~) app.showMain());
             uilabel(header, 'Text', title, 'FontSize', 20, 'FontWeight', 'bold', ...
                 'HorizontalAlignment', 'center', 'FontColor', app.TextColor);
@@ -89,8 +95,8 @@ classdef gui < matlab.apps.AppBase
             message = uilabel(layout, 'Text', 'Changes take effect when you click Apply.', ...
                 'FontColor', app.MutedColor, 'HorizontalAlignment', 'center');
             fields = struct();
-            modes = {'simulation', 'optimization', 'noise_reduction'};
-            titles = {'Simulate Filters', 'Optimize Parameters', 'Noise Reduction'};
+            modes = app.ModeNames;
+            titles = app.ModeTitles;
             for i = 1:3
                 mode = modes{i};
                 tab = uitab(tabs, 'Title', titles{i}, 'Tag', mode);
@@ -117,10 +123,10 @@ classdef gui < matlab.apps.AppBase
             buttons = uigridlayout(layout, [1 2], 'ColumnWidth', {'1x', '1x'}, ...
                 'Padding', [0 0 0 0], 'BackgroundColor', [1 1 1]);
             uibutton(buttons, 'Text', 'Reset', 'FontColor', app.AccentColor, ...
-                'BackgroundColor', [0.96 0.97 0.98], ...
+                'BackgroundColor', app.ButtonColor, ...
                 'ButtonPushedFcn', @(~, ~) app.restoreParameters(fields, message, tabs.SelectedTab.Tag));
             uibutton(buttons, 'Text', 'Apply', 'FontColor', app.AccentColor, ...
-                'BackgroundColor', [0.96 0.97 0.98], ...
+                'BackgroundColor', app.ButtonColor, ...
                 'ButtonPushedFcn', @(~, ~) app.applyParameters(fields, message, tabs.SelectedTab.Tag));
         end
 
@@ -151,7 +157,7 @@ classdef gui < matlab.apps.AppBase
                 'ColumnWidth', widths, 'Padding', [0 0 0 0], ...
                 'RowSpacing', 4, 'ColumnSpacing', 8, 'BackgroundColor', app.SectionColor);
             for j = 1:numel(headers), app.parameterLabel(grid, headers{j}, 1, j, true); end
-            methods = {'Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'};
+            methods = app.FilterNames;
             for i = 1:numel(methods)
                 method = methods{i};
                 key = [mode '__' lower(method)];
@@ -205,11 +211,10 @@ classdef gui < matlab.apps.AppBase
             value = app.Parameters.(mode).(name);
             switch name
                 case 'algorithm'
-                    field = uidropdown(form, 'Items', {'Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'});
+                    field = uidropdown(form, 'Items', app.FilterNames);
                 case 'audio_playback'
-                    field = uidropdown(form, 'Items', {'None', 'Speech', 'Noise', 'Noisy Speech', ...
-                        'Ideal Noise-Free', 'Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'}, ...
-                        'ItemsData', {'none', 's', 'fx', 'd', 'dfx', 'wiener', 'lms', 'nlms', 'rls', 'fxlms', 'fxnlms', 'fxrls'});
+                    field = uidropdown(form, 'Items', [{'None', 'Speech', 'Noise', 'Noisy Speech'}, app.FilterNames], ...
+                        'ItemsData', [{'none', 's', 'fx', 'd'}, cellfun(@lower, app.FilterNames, 'UniformOutput', false)]);
                 otherwise
                     if strcmp(mode, 'optimization') && endsWith(name, {'_lengths','_sizes','_factors'})
                         field = uieditfield(form, 'text');
@@ -325,17 +330,23 @@ classdef gui < matlab.apps.AppBase
         end
 
         function validateSettings(app, p)
-            assert(any(strcmp(p.optimization.algorithm, {'Wiener','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS'})), 'Invalid optimization algorithm.');
-            assert(any(strcmp(p.noise_reduction.audio_playback, {'none','s','fx','d','dfx','wiener','lms','nlms','rls','fxlms','fxnlms','fxrls'})), 'Invalid playback signal.');
+            assert(any(strcmp(p.optimization.algorithm, app.FilterNames)), 'Invalid optimization algorithm.');
+            assert(any(strcmp(p.noise_reduction.audio_playback, [{'none','s','fx','d'}, cellfun(@lower, app.FilterNames, 'UniformOutput', false)])), 'Invalid playback signal.');
+            assert(any(strcmp(p.noise_reduction.selected_algorithm, app.FilterNames)), 'Invalid noise reduction algorithm.');
+            validateattributes(p.general.max_filter_output, {'numeric'}, {'scalar','positive','finite'});
+            validateattributes(p.simulation.mse_tail_samples, {'numeric'}, {'scalar','integer','positive'});
+            validateattributes(p.noise_reduction.moving_average_samples, {'numeric'}, {'scalar','integer','positive'});
+            window = p.noise_reduction.spectrogram_window;
+            validateattributes(window, {'numeric'}, {'scalar','integer','>=',2});
+            assert(log2(window) == fix(log2(window)), 'Use a power-of-two spectrogram window.');
+            validateattributes(p.noise_reduction.spectrogram_overlap, {'numeric'}, {'scalar','integer','nonnegative','<',window});
             validateattributes(p.general.sample_rate, {'numeric'}, {'scalar','integer','positive'});
             validateattributes(p.general.secondary_path_scale, {'numeric'}, {'scalar','real','finite','nonzero'});
             validateattributes(p.general.secondary_path_step_size, {'numeric'}, {'scalar','positive','finite'});
             validateattributes(p.general.rls_regularization, {'numeric'}, {'scalar','positive','finite'});
-            for mode = {'simulation','optimization','noise_reduction'}
-                validateattributes(p.(mode{1}).nlms_regularization, {'numeric'}, {'scalar','positive','finite'});
-            end
-            for mode = {'simulation','optimization','noise_reduction'}
+            for mode = app.ModeNames
                 section = p.(mode{1});
+                validateattributes(section.nlms_regularization, {'numeric'}, {'scalar','positive','finite'});
                 for key = fieldnames(section)'
                     name = key{1};
                     filterKey = ~isempty(regexp(name, '^(wiener|lms|nlms|rls|fxlms|fxnlms|fxrls)_(filter_lengths?|step_sizes?|forgetting_factors?)$', 'once'));
@@ -412,13 +423,12 @@ classdef gui < matlab.apps.AppBase
             layout = uigridlayout(page, [1 1], 'Padding', [0 0 0 0], ...
                 'BackgroundColor', [1 1 1]);
             tabs = uitabgroup(layout);
-            names = {'Simulate Filters', 'Optimize Parameters', 'Noise Reduction'};
+            names = app.ModeTitles;
             for i = 1:numel(names)
                 tab = uitab(tabs, 'Title', names{i}, 'BackgroundColor', [1 1 1]);
                 content = uigridlayout(tab, [2 1], 'RowHeight', {24, '1x'}, ...
                     'BackgroundColor', [1 1 1]);
-                keys = {'simulation', 'optimization', 'noise_reduction'};
-                file = fullfile(app.Config.results.path, app.Config.results.(keys{i}));
+                file = fullfile(app.Config.results.path, app.Config.results.(app.ModeNames{i}));
                 if ~isfile(file)
                     uilabel(content, 'Text', 'No results available.', 'HorizontalAlignment', 'center');
                     continue
@@ -430,7 +440,7 @@ classdef gui < matlab.apps.AppBase
                     uilabel(header, 'Text', ['File Updated: ', app.fileTimestamp(file)], ...
                         'FontColor', app.MutedColor);
                     reset = uibutton(header, 'Text', 'Reset Order', 'FontColor', app.AccentColor, ...
-                        'BackgroundColor', [0.96 0.97 0.98], 'Tooltip', 'Reset result order', ...
+                        'BackgroundColor', app.ButtonColor, 'Tooltip', 'Reset result order', ...
                         'UserData', struct('column', '', 'direction', 'default'));
                     data = resulttable(raw, 'default');
                     columns = data.Properties.VariableNames;
@@ -447,7 +457,7 @@ classdef gui < matlab.apps.AppBase
                     for j = 1:numel(columns)
                         buttons(j) = uibutton(heads, 'Text', [columns{j}, ' ↕'], ...
                             'FontWeight', 'bold', 'FontColor', app.TextColor, ...
-                            'BackgroundColor', [0.96 0.97 0.98]);
+                            'BackgroundColor', app.ButtonColor);
                     end
                     tbl = uitable(body, 'Data', data, 'ColumnName', [], 'RowName', [], ...
                         'ColumnWidth', num2cell(widths), 'ColumnSortable', false);
@@ -479,7 +489,7 @@ classdef gui < matlab.apps.AppBase
             tbl.ColumnName = [];
             if ~isempty(bestRows)
                 style = uistyle('BackgroundColor', [0.898 0.957 0.929], ...
-                    'FontColor', [0.16 0.45 0.27], 'FontWeight', 'bold');
+                    'FontColor', app.SuccessColor, 'FontWeight', 'bold');
                 addStyle(tbl, style, 'row', bestRows(:).');
             end
             reset.UserData = struct('column', column, 'direction', direction);
@@ -497,10 +507,10 @@ classdef gui < matlab.apps.AppBase
                 buttons(j).Tooltip = ['Sort ', columns{j}, ' ', next];
                 if active
                     buttons(j).FontColor = app.AccentColor;
-                    buttons(j).BackgroundColor = [0.84 0.90 0.96];
+                    buttons(j).BackgroundColor = app.SelectedColor;
                 else
                     buttons(j).FontColor = app.TextColor;
-                    buttons(j).BackgroundColor = [0.96 0.97 0.98];
+                    buttons(j).BackgroundColor = app.ButtonColor;
                 end
             end
         end
@@ -514,7 +524,7 @@ classdef gui < matlab.apps.AppBase
         function updateSelection(app)
             for i = 1:numel(app.ModeButtons)
                 if app.ModeSelected(i)
-                    app.ModeButtons(i).BackgroundColor = [0.84 0.90 0.96];
+                    app.ModeButtons(i).BackgroundColor = app.SelectedColor;
                     app.ModeButtons(i).FontWeight = 'bold';
                 else
                     app.ModeButtons(i).BackgroundColor = [1 1 1];
@@ -556,7 +566,7 @@ classdef gui < matlab.apps.AppBase
                     @(message) app.reportProgress(message), @() app.checkStop());
                 app.StopAppButton.Enable = 'off';
                 app.setProgress(app.StageCount);
-                app.setStatus('Completed', [0.16 0.45 0.27]);
+                app.setStatus('Completed', app.SuccessColor);
                 app.updateElapsed();
             catch ME
                 app.StopAppButton.Enable = 'off';
@@ -756,7 +766,7 @@ classdef gui < matlab.apps.AppBase
             modes = uigridlayout(section, [1 3], 'RowHeight', {'1x'}, ...
                 'ColumnWidth', {'1x', '1x', '1x'}, 'Padding', [0 0 0 0], ...
                 'BackgroundColor', section.BackgroundColor);
-            labels = {'Simulate Filters', 'Optimize Parameters', 'Noise Reduction'};
+            labels = app.ModeTitles;
             icons = {'simulation.svg', 'optimization.svg', 'reduction.svg'};
             tips = {'Compare adaptive filter performance on simulated signals.', ...
                 'Find optimal filter parameters.', ...
@@ -791,7 +801,7 @@ classdef gui < matlab.apps.AppBase
                 'HorizontalAlignment', 'right', 'FontColor', app.MutedColor);
             app.ClearLogButton = uibutton(logHeader, 'Text', '', ...
                 'Icon', fullfile(app.IconPath, 'clear.svg'), ...
-                'BackgroundColor', [0.96 0.97 0.98], 'Tooltip', 'Clear Log', ...
+                'BackgroundColor', app.ButtonColor, 'Tooltip', 'Clear Log', ...
                 'ButtonPushedFcn', @(~, ~) app.clearLog());
             app.OutputTextArea = uitextarea(section, 'Editable', false, ...
                 'Value', {'Select modes and run the application.'}, ...
@@ -802,7 +812,7 @@ classdef gui < matlab.apps.AppBase
             status = uigridlayout(layout, [1 1], 'Padding', [0 0 0 0], ...
                 'BackgroundColor', [1 1 1]);
             app.StatusLabel = uilabel(status, 'Text', 'Ready', 'FontWeight', 'bold', ...
-                'FontColor', [0.16 0.45 0.27]);
+                'FontColor', app.SuccessColor);
             app.ProgressBar = uigridlayout(layout, [1 2], 'ColumnWidth', {1, '1x'}, ...
                 'Padding', [0 5 0 5], 'ColumnSpacing', 0, 'BackgroundColor', [1 1 1]);
             uilabel(app.ProgressBar, 'Text', '', 'BackgroundColor', app.AccentColor);
@@ -814,7 +824,7 @@ classdef gui < matlab.apps.AppBase
             app.RunAppButton = uibutton(buttons, 'Text', 'Run', 'FontWeight', 'bold', 'Enable', 'off', ...
                 'Icon', fullfile(app.IconPath, 'run.svg'), ...
                 'Interruptible', 'on', ...
-                'BackgroundColor', [0.16 0.45 0.27], 'FontColor', [1 1 1], ...
+                'BackgroundColor', app.SuccessColor, 'FontColor', [1 1 1], ...
                 'ButtonPushedFcn', @(~, ~) app.runApplication());
             app.StopAppButton = uibutton(buttons, 'Text', 'Stop', 'FontWeight', 'bold', 'Enable', 'off', ...
                 'Icon', fullfile(app.IconPath, 'stop.svg'), ...

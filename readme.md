@@ -170,4 +170,4 @@ Plots generated using the default MATLAB parameters.
 
 ## 💡 Conclusion
 
-Filtered adaptive algorithms generally achieve lower residual errors, while conventional adaptive algorithms tend to converge faster. The choice of algorithm depends on the desired balance between convergence speed and residual error, as well as the selected filter parameters.
+In the tested configuration, filtered adaptive algorithms generally achieve lower residual errors, while conventional adaptive algorithms tend to converge faster. The choice of algorithm depends on the desired balance between convergence speed and residual error, as well as the selected filter parameters.

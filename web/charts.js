@@ -1,6 +1,7 @@
-import { NOISE } from './parameters.js?v=22';
-import { FS, METHODS } from './filters.js?v=22';
-export const COLORS = ['#536579', '#cf6d39', '#7b9b45', '#996cc5', '#407bc1', '#07998b', '#c34f79'];
+import { NOISE } from './parameters.js?v=24';
+import { FS, METHODS } from './filters.js?v=24';
+export const COLORS = ['#000000', '#0000ff', '#e61919', '#159f27', '#00a9c0', '#d000d0', '#d4ad00'];
+export const OPT_COLORS = ['#374151', '#2563eb', '#ea580c', '#16a34a', '#0891b2', '#9333ea', '#db2777'];
 const color = name => COLORS[Math.max(0, METHODS.indexOf(name))];
 export function surface(el) {
   const rect = el.getBoundingClientRect(), ratio = window.devicePixelRatio || 1, w = rect.width, h = rect.height;
@@ -28,7 +29,7 @@ export function legend(el, names = METHODS, onChange = () => {}) {
     button.type = 'button';
     button.setAttribute('aria-pressed', String(!state.hidden.has(name)));
     button.title = 'Toggle ' + name;
-    mark.style.background = METHODS.includes(name) ? color(name) : COLORS[i % COLORS.length];
+    mark.style.background = METHODS.includes(name) ? color(name) : OPT_COLORS[i % OPT_COLORS.length];
     button.append(mark, document.createTextNode(name));
     button.onclick = () => {
       if (state.hidden.has(name)) state.hidden.delete(name);
