@@ -142,6 +142,8 @@ Plots generated using the default MATLAB parameters.
         <a href="plots/OptimalParameters.png"><img src="plots/OptimalParameters.png" alt="Optimal Parameters" width="350" /></a>
       </td>
     </tr>
+  </tbody>
+  <tbody>
     <tr>
       <td align="center" valign="top">
         <a href="plots/NoisySpeechPerformance.png"><img src="plots/NoisySpeechPerformance.png" alt="Noisy Speech Performance" width="350" /></a>
