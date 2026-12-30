@@ -1,9 +1,9 @@
-import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, noiseParameterRange, noiseParameterValue, validateDemoLengths, demoMinLength, GENERAL, SIMULATION, OPTIMIZATION, NOISE, MAX_DEMO_LENGTH } from './parameters.js?v=19';
-import { FS, METHODS, DEFAULTS } from './filters.js?v=19';
-import { USES_STEP, USES_FACTOR } from './analysis.js?v=19';
-import { COLORS, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=19';
-import { defaultSettings, loadSettings, saveSettings, rankOrder, sortResultRows, createLatestTask, parseList } from './ui-state.js?v=19';
-import { csv, resultRows, wav, download, plotImage } from './exports.js?v=19';
+import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, noiseParameterRange, noiseParameterValue, validateDemoLengths, demoMinLength, GENERAL, SIMULATION, OPTIMIZATION, NOISE, MAX_DEMO_LENGTH } from './parameters.js?v=20';
+import { FS, METHODS, DEFAULTS } from './filters.js?v=20';
+import { USES_STEP, USES_FACTOR } from './analysis.js?v=20';
+import { COLORS, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=20';
+import { defaultSettings, loadSettings, saveSettings, rankOrder, sortResultRows, createLatestTask, parseList } from './ui-state.js?v=20';
+import { csv, resultRows, wav, download, plotImage } from './exports.js?v=20';
 const $ = id => document.getElementById(id);
 const ui = Object.fromEntries(['sample', 'algorithm', 'noise', 'length', 'parameter', 'parameter-label', 'parameter-value', 'parameter-min', 'parameter-max', 'parameter-control', 'noise-value', 'length-value', 'reset', 'status', 'error', 'input-snr', 'output-snr', 'metric-method', 'reduction', 'mse', 'chart-method', 'ranking', 'wave', 'chart', 'playback-state', 'play', 'seek', 'elapsed', 'duration', 'audio'].map(id => [id, $(id)]));
 let storage;
@@ -128,7 +128,7 @@ const latestNoise = createLatestTask(id => {
   setStatus('Computing Filters…', true);
   let worker;
   try {
-    worker = new Worker(new URL('./worker.js?v=19', import.meta.url), {type: 'module'});
+    worker = new Worker(new URL('./worker.js?v=20', import.meta.url), {type: 'module'});
     noiseWorker = worker;
     worker.onmessage = ({data: {ready, id: reply, output: result, error}}) => {
       if (ready && noiseWorker === worker && latestNoise.current(id)) {
@@ -523,7 +523,7 @@ function runAnalysis(name) {
   renderAnalysis(name);
   let localWorker;
   try {
-    localWorker = new Worker(new URL('./worker.js?v=19', import.meta.url), {type: 'module'});
+    localWorker = new Worker(new URL('./worker.js?v=20', import.meta.url), {type: 'module'});
   }
   catch (error) {
     showAnalysisError(name, error.message);
@@ -884,6 +884,7 @@ $('sample-rate').textContent = FS.toLocaleString('en-US') + ' Hz';
 for (const p of ['sim','opt']) {
   $(''+p+'-iterations').min = GENERAL.min_iterations;
   $(''+p+'-iterations').max = GENERAL.max_iterations;
+  $(''+p+'-experiments').min = 1;
   $(''+p+'-experiments').max = GENERAL.max_experiments;
 }
 for (const name of METHODS) {

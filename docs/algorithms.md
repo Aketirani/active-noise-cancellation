@@ -150,9 +150,9 @@ Source: [fxrls.m](../src/filters/fxrls.m)
 
 - The primary path is the impulse response from `bpir.mat`; the simulated secondary path is $0.9P(z)$. This is a deliberately related path, not an independent acoustic measurement. With exact path models the ideal controller gain is $1/0.9$, so the benchmark does not represent every acoustic environment.
 - The secondary path is estimated using separate white-noise training data and LMS. The estimated coefficients are retained, but reference delay states start at zero for each independent experiment.
-- Supply actual and estimated secondary path coefficients to the filtered algorithms. Omitted path coefficients default to zero for compatibility and cannot provide effective cancellation.
+- The filtered algorithms require explicit actual and estimated secondary-path coefficients; the experiment estimates the latter using LMS.
 - The Wiener benchmark and adaptive filters estimate noise directly; filtered algorithms model an additional secondary path. Their performance is specific to the signal, path, filter length and parameter choices, not a universal ranking.
-- Optimization averages Monte Carlo errors over all samples. The original implementation uses independent realizations for each candidate; paired realizations can reduce comparison variance. An independent paired-realization check of the default LMS grid selected the same optimum ($L=14$, $\mu=0.07$).
+- Optimization averages Monte Carlo errors over all samples and experiments, using the same seeded trial signals for each candidate to reduce comparison variance. With the default LMS grid, both implementations select $L=14$ and $\mu=0.07$.
 - In noisy speech, $d(n)=s(n)+(P*x)(n)$. Adaptation uses $d(n)-y'(n)$ for the filtered algorithms (or $d(n)-y(n)$ for ordinary filters). Evaluation uses the known noise residual rather than clean speech energy.
 
 ## Performance Metrics
@@ -164,7 +164,7 @@ $$
 \mathrm{MSE}_{dB}=10\log_{10}(\mathrm{MSE})
 $$
 
-Simulation averages squared errors over experiments and reports the final 100 iterations (or fewer when shorter). Optimization averages across samples and experiments. Noisy-speech results average the squared known-noise residual over the signal.
+Simulation averages squared errors over experiments and reports the configured final iterations (100 by default, or fewer when shorter). Optimization averages across samples and experiments. Noisy-speech results average the squared known-noise residual over the signal.
 
 | Algorithm | Main computational cost |
 | --- | --- |
