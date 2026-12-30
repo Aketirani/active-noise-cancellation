@@ -138,20 +138,14 @@ Plots generated using the default MATLAB parameters.
       <td align="center" valign="top">
         <a href="plots/SimulationConvergence.png"><img src="plots/SimulationConvergence.png" alt="Simulation Convergence" width="350" /></a>
       </td>
-    </tr>
-  </tbody>
-  <tbody>
-    <tr>
       <td align="center" valign="top">
         <a href="plots/OptimalParameters.png"><img src="plots/OptimalParameters.png" alt="Optimal Parameters" width="350" /></a>
       </td>
+    </tr>
+    <tr>
       <td align="center" valign="top">
         <a href="plots/NoisySpeechPerformance.png"><img src="plots/NoisySpeechPerformance.png" alt="Noisy Speech Performance" width="350" /></a>
       </td>
-    </tr>
-  </tbody>
-  <tbody>
-    <tr>
       <td align="center" valign="top">
         <a href="plots/NoisySpeechConvergence.png"><img src="plots/NoisySpeechConvergence.png" alt="Noisy Speech Convergence" width="350" /></a>
       </td>
