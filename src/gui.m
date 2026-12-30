@@ -82,19 +82,22 @@ classdef gui < matlab.apps.AppBase
                     panel = uigridlayout(tab, [5 1], 'RowHeight', {64, 236, 28, 32, '1x'}, ...
                         'Padding', [12 10 12 10], 'RowSpacing', 4, 'BackgroundColor', app.SectionColor);
                     general = uigridlayout(panel, [2 4], 'RowHeight', {30, 30}, ...
-                        'Padding', [0 0 0 0], 'RowSpacing', 4, 'BackgroundColor', app.SectionColor);
+                        'Padding', [0 0 0 0], 'RowSpacing', 4, 'ColumnSpacing', 8, ...
+                        'BackgroundColor', app.SectionColor);
                     fields = app.addParameter(fields, general, 'noise_reduction__speech_sample', 'Speech Sample', 1, 1, message);
                     fields = app.addParameter(fields, general, 'noise_reduction__noise_intensity', 'Noise Intensity (%)', 1, 3, message);
                     fields = app.addParameter(fields, general, 'noise_reduction__audio_playback', 'Playback Signal', 2, 1, message);
                     fields = app.filterGrid(fields, panel, mode, message);
-                    header = uigridlayout(panel, [1 3], 'ColumnWidth', {'1x', 90, 90}, ...
-                        'Padding', [0 0 0 0], 'ColumnSpacing', 4, 'BackgroundColor', app.SectionColor);
+                    header = uigridlayout(panel, [1 4], 'ColumnWidth', {'1x', '1x', '1x', '1x'}, ...
+                        'Padding', [0 0 0 0], 'ColumnSpacing', 8, 'BackgroundColor', app.SectionColor);
                     app.parameterLabel(header, 'Record Audio', 1, 1, true);
-                    recordReset = uibutton(header, 'Text', 'Reset', 'FontColor', app.AccentColor);
-                    recordReset.Layout.Column = 2;
-                    recordApply = uibutton(header, 'Text', 'Apply', 'FontColor', app.AccentColor);
-                    recordApply.Layout.Column = 3;
-                    recording = uigridlayout(panel, [1 4], 'Padding', [0 0 0 0], 'BackgroundColor', app.SectionColor);
+                    recordButtons = uigridlayout(header, [1 2], 'ColumnWidth', {'1x', '1x'}, ...
+                        'Padding', [0 0 0 0], 'ColumnSpacing', 4, 'BackgroundColor', app.SectionColor);
+                    recordButtons.Layout.Column = 4;
+                    recordReset = uibutton(recordButtons, 'Text', 'Reset', 'FontColor', app.AccentColor);
+                    recordApply = uibutton(recordButtons, 'Text', 'Apply', 'FontColor', app.AccentColor);
+                    recording = uigridlayout(panel, [1 4], 'Padding', [0 0 0 0], ...
+                        'ColumnSpacing', 8, 'BackgroundColor', app.SectionColor);
                     fields = app.addParameter(fields, recording, 'general__recording_duration', 'Recording Duration (s)', 1, 1, message);
                     fields = app.addParameter(fields, recording, 'general__play_recording', 'Play Recording', 1, 3, message);
                 else
