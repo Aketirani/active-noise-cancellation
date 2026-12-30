@@ -86,13 +86,22 @@ active-noise-cancellation/
 
 ## 📊 Dataset
 
-| File | Description |
-| --- | --- |
-| [data/speech.mat](data/speech.mat) | Generated clean speech signal |
-| [data/noise.mat](data/noise.mat) | Seeded Gaussian noise |
-| [data/bpir.mat](data/bpir.mat) | Designed FIR primary path impulse response |
-
 See [Dataset Details](docs/dataset.md) for generation parameters.
+
+<table>
+  <thead>
+    <tr><th>File</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><a href="data/speech.mat">data/speech.mat</a></td><td>Generated clean speech signal</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td><a href="data/noise.mat">data/noise.mat</a></td><td>Seeded Gaussian noise</td></tr>
+  </tbody>
+  <tbody>
+    <tr><td><a href="data/bpir.mat">data/bpir.mat</a></td><td>Designed FIR primary path impulse response</td></tr>
+  </tbody>
+</table>
 
 ## 🧠 Methodology
 
