@@ -24,10 +24,10 @@ temporary = tempname;
 mkdir(temporary);
 outputCleanup = onCleanup(@() rmdir(temporary, 's'));
 staged = c;
-staged.results.path = fullfile(temporary, 'results');
-staged.plots.path = fullfile(temporary, 'plots');
-mkdir(staged.results.path);
-mkdir(staged.plots.path);
+for outputKind = {'results', 'plots'}
+    staged.(outputKind{1}).path = fullfile(temporary, outputKind{1});
+    mkdir(staged.(outputKind{1}).path);
+end
 
 started = datetime('now', 'TimeZone', 'local', 'Format', 'dd-MMM-yyyy HH:mm:ss');
 logDate = started;

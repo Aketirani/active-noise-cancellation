@@ -50,7 +50,10 @@ estimates = cell(1,7);
 for k = 5:7
     previous = find(L(5:k-1) == L(k), 1);
     if isempty(previous)
-        [~, ~, estimates{k}] = lms(wn, yn, L(k), mu_wn, checkpoint);
+        [training, ~, estimates{k}] = lms(wn, yn, L(k), mu_wn, checkpoint);
+        if any(~isfinite(training) | abs(training) > general.max_filter_output)
+            estimates{k} = nan(L(k),1);
+        end
     else
         estimates{k} = estimates{previous+4};
     end
@@ -125,7 +128,7 @@ for i = 1:length(signals)
         title(ax(i), titles{i});
         continue
     end
-    [S, F, ts] = spectrogram(signals{i}, hw, np, [], fs);
+    [S, F, ts] = spectrogram(signals{i}, hw, np, mode.spectrogram_window, fs);
     magnitude = 20*log10(max(abs(S),realmin));
     peak = max(peak, max(magnitude(:)));
     imagesc(ax(i), ts, F, magnitude);
@@ -167,8 +170,6 @@ try
             sound(fx, fs)
         case 'd'
             sound(d, fs)
-        case 'dfx'
-            sound(d-fx, fs)
         otherwise
             selected = strcmpi(play, methods);
             if any(selected) && all(isfinite(outputs(:,selected)))

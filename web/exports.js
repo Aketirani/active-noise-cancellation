@@ -1,4 +1,4 @@
-import { FS, METHODS } from './filters.js?v=22';
+import { FS, METHODS } from './filters.js?v=24';
 
 export function csv(rows) {
   const escape = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';

@@ -1,4 +1,4 @@
-import { CONFIG } from './config.js?v=22';
+import { CONFIG } from './config.js?v=24';
 export const GENERAL = CONFIG.general, SIMULATION = CONFIG.simulation,
   OPTIMIZATION = CONFIG.optimization, NOISE = CONFIG.noise_reduction;
 export const METHODS = ['Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'];
@@ -78,9 +78,14 @@ export function filterParameters(defaults, values = {}) {
 if (!Number.isInteger(GENERAL.sample_rate) || GENERAL.sample_rate <= 0 ||
     !Number.isFinite(GENERAL.secondary_path_scale) || GENERAL.secondary_path_scale === 0)
   throw Error('Use a positive integer sample rate and a finite nonzero secondary path scale.');
-for (const value of [GENERAL.secondary_path_step_size, GENERAL.rls_regularization,
+for (const value of [GENERAL.secondary_path_step_size, GENERAL.rls_regularization, GENERAL.max_filter_output,
   SIMULATION.nlms_regularization, OPTIMIZATION.nlms_regularization, NOISE.nlms_regularization])
-  if (!Number.isFinite(value) || value <= 0) throw Error('Regularization and secondary path step size must be positive.');
+  if (!Number.isFinite(value) || value <= 0) throw Error('Filter settings must be positive.');
+if (!METHODS.includes(OPTIMIZATION.algorithm) || !METHODS.includes(NOISE.selected_algorithm) ||
+    !['clean', 'noise', 'noisy', 'filtered'].includes(NOISE.web_playback_signal))
+  throw Error('Invalid configured algorithm or playback signal.');
+for (const count of [SIMULATION.mse_tail_samples, NOISE.moving_average_samples])
+  if (!Number.isInteger(count) || count < 1) throw Error('Averaging windows must be positive integers.');
 for (const [mode, defaults, values] of [
   ['simulation', SIM_DEFAULTS, SIM_LENGTHS],
   ['noise', NOISE_DEFAULTS, NOISE_LENGTHS]

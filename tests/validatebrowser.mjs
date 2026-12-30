@@ -6,6 +6,8 @@ import { test } from 'node:test';
 import { resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { CONFIG } from '../web/config.js';
+
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -71,7 +73,7 @@ test('interactive demo: quick mobile smoke test', { timeout: 45000 }, async () =
     await page.locator('[data-mode=noise]').click();
     await ready();
     assert.equal(await page.locator('#ranking .rank-row').count(),7);
-    assert.equal(await page.locator('#algorithm').inputValue(),'LMS');
+    assert.equal(await page.locator('#algorithm').inputValue(),CONFIG.noise_reduction.selected_algorithm);
     assert.equal(await page.locator('#sample').count(),0);
     assert.equal(await page.locator('#play').isEnabled(),true);
     const [download] = await Promise.all([page.waitForEvent('download'),page.locator('#noise-csv').click()]);
@@ -79,6 +81,15 @@ test('interactive demo: quick mobile smoke test', { timeout: 45000 }, async () =
     assert.equal(await download.failure(),null);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal page overflow');
     assert.deepEqual(errors,[]);
+    // Invalid configuration should produce a useful message, not a loading screen.
+    await page.route('**/config/parameters.txt', async route => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(/^selected_algorithm = .*$/m, 'selected_algorithm = Invalid');
+      await route.fulfill({response, body});
+    });
+    await page.reload();
+    await status('Experiment Unavailable');
+    assert.match(await page.locator('#startup-error').innerText(),/Invalid configured algorithm/);
   } finally {
     await browser?.close();
     await new Promise(resolve=>server.close(resolve));

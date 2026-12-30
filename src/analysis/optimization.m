@@ -43,40 +43,40 @@ mse_mat = inf(numel(L_vec),numel(candidates));
 
 % Give every candidate the same sequence of trial signals.
 trialState = rng;
-% compute mean square error for all experiments
-for iL = 1:length(L_vec)
+% Reuse each trial and secondary path estimate across adaptation candidates.
+total = numel(L_vec)*Nexp;
+for iL = 1:numel(L_vec)
     L = L_vec(iL);
-    for iMu = 1:length(candidates)
-        mu = candidates(iMu);
-        rng(trialState);
-        errors = zeros(T,1);
-        for i = 1:Nexp
-            checkpoint();
-            % initialize parameters
-            xn = randn(T,1);     % white noise x(n)
-            d = filter(Pw,1,xn); % filtered white noise d(n)
-
-            % LMS on white noise used for filtered algorithms
-            wn = randn(T,1); % preserve the random sequence for all algorithms
-            Shw = [];
-            if usesFx
-                yn = filter(Sw,1,wn);
-                [~, ~, Shw] = lms(wn, yn, L, mu_wn, checkpoint);
+    rng(trialState);
+    errors = zeros(T,numel(candidates));
+    failed = false(1,numel(candidates));
+    for i = 1:Nexp
+        checkpoint();
+        xn = randn(T,1);
+        d = filter(Pw,1,xn);
+        wn = randn(T,1); % preserve the same random sequence
+        Shw = [];
+        if usesFx
+            yn = filter(Sw,1,wn);
+            [training, ~, Shw] = lms(wn, yn, L, mu_wn, checkpoint);
+            if any(~isfinite(training) | abs(training) > general.max_filter_output)
+                Shw = nan(L,1);
             end
-            [~, e] = applyfilter(alg, xn, d, L, mu, mode, general, Sw, Shw, checkpoint);
-            errors = errors+e;
-            if any(~isfinite(errors)), break; end
         end
-        if all(isfinite(errors))
-            candidate = mean(errors/Nexp);
-            if isfinite(candidate), mse_mat(iL,iMu) = candidate; end
+        for j = find(~failed)
+            checkpoint();
+            [~, e] = applyfilter(alg, xn, d, L, candidates(j), mode, general, Sw, Shw, checkpoint);
+            errors(:,j) = errors(:,j)+e;
+            failed(j) = any(~isfinite(errors(:,j)));
         end
-        completed = (iL-1)*length(candidates)+iMu;
-        total = numel(mse_mat);
+        completed = (iL-1)*Nexp+i;
         if floor(5*completed/total) > floor(5*(completed-1)/total)
             progress(sprintf('Progress: %3d%% (%d/%d)', floor(100*completed/total), completed, total));
         end
     end
+    values = mean(errors/Nexp,1);
+    values(failed | ~isfinite(values)) = Inf;
+    mse_mat(iL,:) = values;
 end
 
 checkpoint();

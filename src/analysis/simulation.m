@@ -53,7 +53,10 @@ for i = 1:N
         if failed(k), continue; end
         previous = find(L(5:k-1) == L(k) & ~failed(5:k-1), 1);
         if isempty(previous)
-            [~, ~, estimates{k}] = lms(wn, yn, L(k), mu_wn, checkpoint);
+            [training, ~, estimates{k}] = lms(wn, yn, L(k), mu_wn, checkpoint);
+            if any(~isfinite(training) | abs(training) > general.max_filter_output)
+                estimates{k} = nan(L(k),1);
+            end
         else
             estimates{k} = estimates{previous+4};
         end
@@ -89,9 +92,8 @@ checkpoint();
 % compute average mean square error for all experiments
 mse = errors/N;
 
-
 % create table
-idx = max(1,T-mode.mse_tail_samples+1):T; % final 100 iterations
+idx = max(1,T-mode.mse_tail_samples+1):T; % configured final iterations
 mse_final = mean(mse(idx,:),1)';
 mse_final(~isfinite(mse_final)) = NaN;
 

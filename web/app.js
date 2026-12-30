@@ -1,20 +1,19 @@
-import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, noiseParameterRange, noiseParameterValue, validateDemoLengths, demoMinLength, GENERAL, SIMULATION, OPTIMIZATION, NOISE, MAX_DEMO_LENGTH } from './parameters.js?v=22';
-import { FS, METHODS, DEFAULTS } from './filters.js?v=22';
-import { USES_STEP, USES_FACTOR } from './analysis.js?v=22';
-import { COLORS, surface, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=22';
-import { defaultSettings, rankOrder, sortResultRows, createLatestTask, parseList } from './ui-state.js?v=22';
-import { csv, resultRows, wav, download, plotImage } from './exports.js?v=23';
+import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, noiseParameterRange, noiseParameterValue, validateDemoLengths, demoMinLength, GENERAL, SIMULATION, NOISE, MAX_DEMO_LENGTH } from './parameters.js?v=24';
+import { FS, METHODS } from './filters.js?v=24';
+import { USES_STEP, USES_FACTOR } from './analysis.js?v=24';
+import { OPT_COLORS, surface, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=24';
+import { defaultSettings, rankOrder, sortResultRows, createLatestTask, parseList } from './ui-state.js?v=24';
+import { csv, resultRows, wav, download, plotImage } from './exports.js?v=24';
 const $ = id => document.getElementById(id);
 const ui = Object.fromEntries(['algorithm', 'noise', 'length', 'parameter', 'parameter-label', 'parameter-value', 'parameter-min', 'parameter-max', 'parameter-control', 'noise-value', 'length-value', 'reset', 'status', 'error', 'input-snr', 'output-snr', 'metric-method', 'reduction', 'mse', 'chart-method', 'ranking', 'wave', 'chart', 'playback-state', 'play', 'seek', 'elapsed', 'duration', 'audio'].map(id => [id, $(id)]));
-const initial = defaultSettings();
-const resultSort = Object.fromEntries(['simulation', 'optimization', 'noise'].map(name =>
-  [name, {column: initial[name].sortColumn, order: initial[name].order}]));
 const defaults = defaultSettings();
-let optGrids = initial.optimization.grids, optSelected = initial.optimization.algorithm;
-const settings = {lengths: {...initial.noise.lengths}, noise: initial.noise.noise / 100, parameters: {...initial.noise.parameters}};
-let mode = initial.mode, noiseStatus = {text: 'Ready', pending: false}, stfts = null;
-let output = null, algorithm = initial.noise.algorithm, signal = initial.noise.signal, noiseInitialized = false, busy = false, url, currentSamples = null, lastTime = 0;
-let noiseWorker = null, completedNoiseSettings = null;
+const resultSort = Object.fromEntries(['simulation', 'optimization', 'noise'].map(name =>
+  [name, {column: defaults[name].sortColumn, order: defaults[name].order}]));
+let optGrids = structuredClone(defaults.optimization.grids), optSelected = defaults.optimization.algorithm;
+const settings = {lengths: {...defaults.noise.lengths}, noise: defaults.noise.noise / 100, parameters: {...defaults.noise.parameters}};
+let mode = defaults.mode, noiseStatus = {text: 'Ready', pending: false}, stfts = null;
+let output = null, algorithm = defaults.noise.algorithm, signal = defaults.noise.signal, noiseInitialized = false, busy = false, url, currentSamples = null, lastTime = 0;
+let noiseWorker = null, completedNoiseSettings = null, waveform = null;
 // Build the same two-column parameter grid for each algorithm.
 const grid = $('sim-filter-parameters');
 for (const name of METHODS) {
@@ -73,6 +72,7 @@ function choose(name) {
 function clearNoiseOutput() {
   output = null;
   currentSamples = null;
+  waveform = null;
   stfts = null;
   lastTime = 0;
   ui.audio.pause();
@@ -102,6 +102,18 @@ function noiseFailure(message) {
   setStatus('Experiment Unavailable');
   $('noise-retry').hidden = false;
 }
+function experimentWorker(request, isCurrent, onMessage, onError) {
+  const worker = new Worker(new URL('./worker.js?v=24', import.meta.url), {type: 'module'});
+  worker.onmessage = ({data}) => {
+    if (!isCurrent(worker)) return;
+    if (data.ready) worker.postMessage(request);
+    else onMessage(data);
+  };
+  worker.onerror = () => {
+    if (isCurrent(worker)) onError();
+  };
+  return worker;
+}
 const latestNoise = createLatestTask(id => {
   if (!latestNoise.current(id))return;
   settings.noise = Number(ui.noise.value) / 100;
@@ -109,32 +121,26 @@ const latestNoise = createLatestTask(id => {
   setStatus('Computing Filters…', true);
   let worker;
   try {
-    worker = new Worker(new URL('./worker.js?v=22', import.meta.url), {type: 'module'});
+    worker = experimentWorker({id, settings: snapshot}, active => noiseWorker === active && latestNoise.current(id),
+      ({id: reply, output: result, error}) => {
+        if (!latestNoise.current(reply)) return;
+        worker.terminate();
+        noiseWorker = null;
+        busy = false;
+        if (error) {
+          noiseFailure(error);
+          return;
+        }
+        output = result;
+        completedNoiseSettings = snapshot;
+        setStatus('Experiment Ready');
+        render();
+      }, () => {
+        worker.terminate();
+        noiseWorker = null;
+        noiseFailure('The filter worker could not start. Try again or open the demo over HTTPS.');
+      });
     noiseWorker = worker;
-    worker.onmessage = ({data: {ready, id: reply, output: result, error}}) => {
-      if (ready && noiseWorker === worker && latestNoise.current(id)) {
-        worker.postMessage({id, settings: snapshot});
-        return;
-      }
-      if (!latestNoise.current(reply) || noiseWorker !== worker)return;
-      worker.terminate();
-      noiseWorker = null;
-      busy = false;
-      if (error) {
-        noiseFailure(error);
-        return;
-      }
-      output = result;
-      completedNoiseSettings = snapshot;
-      setStatus('Experiment Ready');
-      render();
-    };
-    worker.onerror = () => {
-      if (noiseWorker !== worker || !latestNoise.current(id))return;
-      worker.terminate();
-      noiseWorker = null;
-      noiseFailure('The filter worker could not start. Try again or open the demo over HTTPS.');
-    };
   }catch (error) {
     worker?.terminate();
     noiseWorker = null;
@@ -181,7 +187,7 @@ ui.reset.addEventListener('click', () => {
   ui.noise.value = defaults.noise.noise;
   settings.lengths = {...defaults.noise.lengths};
   ui['noise-value'].textContent = ui.noise.value + '%';
-  settings.parameters = {...DEFAULTS};
+  settings.parameters = {...defaults.noise.parameters};
   signal = defaults.noise.signal;
   selectSignal();
   controls();
@@ -210,12 +216,16 @@ function render() {
   selectSignal();
   updateExports('noise');
 }
-function renderNoiseRanking() {
-  if (!output)return;
+function comparisonHeader(mode) {
   const heading = document.createElement('div');
   heading.className = 'rank-header';
-  for (const [key,label] of [['method','Method'],['length','Filter Length'],['step','Step Size'],['factor','Forgetting Factor'],['mse','MSE']]) heading.append(sortHeader('noise',key,label));
-  ui.ranking.replaceChildren(heading, ...ranking(output.results, algorithm, choose, resultSort.noise, output));
+  for (const [key, label] of [['method', 'Method'], ['length', 'Filter Length'], ['step', 'Step Size'], ['factor', 'Forgetting Factor'], ['mse', 'MSE']])
+    heading.append(sortHeader(mode, key, label));
+  return heading;
+}
+function renderNoiseRanking() {
+  if (!output) return;
+  ui.ranking.replaceChildren(comparisonHeader('noise'), ...ranking(output.results, algorithm, choose, resultSort.noise, output));
 }
 function selectSignal() {
   for (const button of document.querySelectorAll('[data-signal]')) {
@@ -266,13 +276,16 @@ ui.play.addEventListener('click', async() => {
     }
   }else ui.audio.pause();
 });
+let playbackFrame;
 ui.audio.addEventListener('play', () => {
   ui.play.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM14 5h4v14h-4z"/></svg>';
   ui.play.setAttribute('aria-label', 'Pause Audio');
   ui['playback-state'].textContent = 'Playing';
-  requestAnimationFrame(progress);
+  cancelAnimationFrame(playbackFrame);
+  playbackFrame = requestAnimationFrame(progress);
 });
 function stopped() {
+  cancelAnimationFrame(playbackFrame);
   ui.play.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
   ui.play.setAttribute('aria-label', 'Play Audio');
   ui['playback-state'].textContent = ui.audio.ended?'Finished': 'Ready';
@@ -297,7 +310,7 @@ function updateTime() {
 function progress() {
   if (!ui.audio.paused) {
     updateTime();
-    requestAnimationFrame(progress);
+    playbackFrame = requestAnimationFrame(progress);
   }
 }
 function drawWave() {
@@ -330,19 +343,23 @@ function drawWave() {
   if (!currentSamples)return;
   ctx.strokeStyle = signal === 'noisy'?'#d18b52': signal === 'clean'?'#4c91a6': '#3979d4';
   ctx.lineWidth = 1;
-  ctx.beginPath();
   const count = Math.max(1, Math.floor(span)), n = currentSamples.length;
-  for (let i = 0; i < count; i++) {
-    let low = 0, high = 0;
-    const start = Math.floor(i * n / count), end = Math.floor((i + 1 ) *n / count);
-    for (let j = start; j < end; j++) {
-      const v = currentSamples[j] * output.gain;
-      low = Math.min(low, v);
-      high = Math.max(high, v);
-    }const x = left + i;
-    ctx.moveTo(x, mid - high * (bottom - top) / 2);
-    ctx.lineTo(x, mid - low * (bottom - top) / 2);
-  }ctx.stroke();
+  if (waveform?.samples !== currentSamples || waveform.w !== w || waveform.h !== h || waveform.gain !== output.gain) {
+    const path = new Path2D();
+    for (let i = 0; i < count; i++) {
+      let low = 0, high = 0;
+      const start = Math.floor(i * n / count), end = Math.floor((i + 1) * n / count);
+      for (let j = start; j < end; j++) {
+        const v = currentSamples[j] * output.gain;
+        low = Math.min(low, v);
+        high = Math.max(high, v);
+      }
+      path.moveTo(left + i, mid - high * (bottom - top) / 2);
+      path.lineTo(left + i, mid - low * (bottom - top) / 2);
+    }
+    waveform = {samples: currentSamples, w, h, gain: output.gain, path};
+  }
+  ctx.stroke(waveform.path);
   const playX = left + span * Math.min(1, lastTime / (n / FS));
   ctx.strokeStyle = '#182a45';
   ctx.lineWidth = 1.5;
@@ -489,51 +506,42 @@ function runAnalysis(name) {
   renderAnalysis(name);
   let localWorker;
   try {
-    localWorker = new Worker(new URL('./worker.js?v=22', import.meta.url), {type: 'module'});
-  }
-  catch (error) {
+    localWorker = experimentWorker({id: 1, mode: name, settings}, active => s.worker === active,
+      ({progress, output, error}) => {
+        if (progress) {
+          const pct = Math.floor(100 * progress.completed / progress.total);
+          $(p + '-progress-bar').value = pct;
+          $(p + '-progress-label').textContent = pct + '% (' + progress.completed + '/' + progress.total + ')';
+          return;
+        }
+        s.worker = null;
+        localWorker.terminate();
+        $(p + '-progress').hidden = true;
+        if (error) {
+          showAnalysisError(name, error);
+          updateAnalysisStatus(name, 'Experiment Unavailable');
+          return;
+        }
+        s.output = output;
+        s.duration = elapsedText(s.started);
+        updateAnalysisStatus(name, 'Experiment Ready');
+        renderAnalysis(name);
+      }, () => {
+        localWorker.terminate();
+        s.worker = null;
+        $(p + '-progress').hidden = true;
+        updateAnalysisStatus(name, 'Experiment Unavailable');
+        showAnalysisError(name, 'Could not start the analysis worker.');
+      });
+    s.worker = localWorker;
+    updateAnalysisStatus(name, 'Running ' + (name === 'simulation' ? 'Simulation' : 'Optimization') + '…', true);
+    $(p + '-progress').hidden = false;
+    $(p + '-progress-bar').value = 0;
+    $(p + '-progress-label').textContent = '0%';
+  } catch (error) {
     showAnalysisError(name, error.message);
     updateAnalysisStatus(name, 'Experiment Unavailable');
-    return;
   }
-  s.worker = localWorker;
-  updateAnalysisStatus(name, 'Running ' + (name === 'simulation'?'Simulation': 'Optimization') + '…', true);
-  $(p + '-progress').hidden = false;
-  $(p + '-progress-bar').value = 0;
-  $(p + '-progress-label').textContent = '0%';
-  localWorker.onmessage = ({data: {ready, progress, output, error}}) => {
-    if (s.worker !== localWorker)return;
-    if (ready) {
-      localWorker.postMessage({id: 1, mode: name, settings});
-      return;
-    }
-    if (progress) {
-      const pct = Math.floor(100 * progress.completed / progress.total);
-      $(p + '-progress-bar').value = pct;
-      $(p + '-progress-label').textContent = pct + '% (' + progress.completed + '/' + progress.total + ')';
-      return;
-    }
-    s.worker = null;
-    localWorker.terminate();
-    $(p + '-progress').hidden = true;
-    if (error) {
-      showAnalysisError(name, error);
-      updateAnalysisStatus(name, 'Experiment Unavailable');
-      return;
-    }
-    s.output = output;
-    s.duration = elapsedText(s.started);
-    updateAnalysisStatus(name, 'Experiment Ready');
-    renderAnalysis(name);
-  };
-  localWorker.onerror = () => {
-    if (s.worker !== localWorker)return;
-    localWorker.terminate();
-    s.worker = null;
-    $(p + '-progress').hidden = true;
-    updateAnalysisStatus(name, 'Experiment Unavailable');
-    showAnalysisError(name, 'Could not start the analysis worker.');
-  };
 }
 function ranking(results, selected, onSelect, order, metadata) {
   return rankOrder(results, order.order, order.column, metadata).map(name => {
@@ -597,12 +605,7 @@ function renderAnalysis(name) {
 }
 function renderSimulationRanking() {
   const s = state.simulation;
-  const heading = document.createElement('div');
-  heading.className = 'rank-header';
-  for (const [key, label] of [['method', 'Method'], ['length', 'Filter Length'], ['step', 'Step Size'], ['factor', 'Forgetting Factor'], ['mse', 'MSE']]) {
-    heading.append(sortHeader('simulation', key, label));
-  }
-  $('sim-ranking').replaceChildren(heading, ...ranking(s.output.results, s.selected, name => {
+  $('sim-ranking').replaceChildren(comparisonHeader('simulation'), ...ranking(s.output.results, s.selected, name => {
     s.selected = name;
     renderSimulationRanking();
     drawAnalysis('simulation');
@@ -676,7 +679,7 @@ function drawAnalysis(name) {
     const min = axis[0], max = axis.at(-1), positions = axis.map(v => max === min?.5: (v - min ) /(max - min));
     const series = uses?o.lengths.map((L, i) => ({
       name: 'L = ' + L,
-      color: COLORS[i % COLORS.length],
+      color: OPT_COLORS[i % OPT_COLORS.length],
       values: axis.map(mu => {
         const c = o.candidates.find(x => x.length === L && optimizationValue(x) === mu);
         return c.error?NaN: 10 * Math.log10(Math.max(c.mse, 1e-20));
@@ -686,6 +689,7 @@ function drawAnalysis(name) {
       bestIndex: L === o.best.length?axis.indexOf(optimizationValue(o.best)): -1
     })): [{
       name: 'MSE',
+      color: OPT_COLORS[0],
       values: axis.map(L => {
         const c = o.candidates.find(x => x.length === L);
         return c.error?NaN: 10 * Math.log10(Math.max(c.mse, 1e-20));
@@ -735,10 +739,10 @@ for (const name of ['simulation', 'optimization']) {
     $(p + '-experiments').value = defaults[name].experiments;
     if (name === 'simulation') {
       for (const method of METHODS) $('sim-length-' + method).value = defaults.simulation.lengths[method];
-      for (const name of PARAMETER_NAMES)$('sim-' + name).value = SIM_DEFAULTS[name];
+      for (const name of PARAMETER_NAMES)$('sim-' + name).value = defaults.simulation.parameters[name];
     }
     else{
-      optGrids = defaultSettings().optimization.grids;
+      optGrids = structuredClone(defaults.optimization.grids);
       $('opt-algorithm').value = defaults.optimization.algorithm;
       loadOpt(defaults.optimization.algorithm);
       refreshOpt();
@@ -860,16 +864,16 @@ for (const [field,min,max,step,suffix] of [
 }
 // Initialize controls from the configuration.
 ui.algorithm.value = algorithm;
-ui.noise.value = initial.noise.noise;
+ui.noise.value = defaults.noise.noise;
 ui.length.value = settings.lengths[algorithm];
 ui['noise-value'].textContent = ui.noise.value + '%';
 ui['length-value'].textContent = ui.length.value;
-for (const name of ['iterations', 'experiments'])$('sim-' + name).value = initial.simulation[name];
-for (const name of METHODS) $('sim-length-' + name).value = initial.simulation.lengths[name];
-for (const name of PARAMETER_NAMES)$('sim-' + name).value = initial.simulation.parameters[name];
-for (const name of ['algorithm', 'iterations', 'experiments'])$('opt-' + name).value = initial.optimization[name];
+for (const name of ['iterations', 'experiments'])$('sim-' + name).value = defaults.simulation[name];
+for (const name of METHODS) $('sim-length-' + name).value = defaults.simulation.lengths[name];
+for (const name of PARAMETER_NAMES)$('sim-' + name).value = defaults.simulation.parameters[name];
+for (const name of ['algorithm', 'iterations', 'experiments'])$('opt-' + name).value = defaults.optimization[name];
 loadOpt(optSelected);
 refreshOpt();
 controls();
 selectSignal();
-changeMode(initial.mode);
+changeMode(defaults.mode);

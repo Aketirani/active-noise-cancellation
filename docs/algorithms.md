@@ -152,6 +152,7 @@ Source: [fxrls.m](../src/filters/fxrls.m)
 - The secondary path is estimated using separate white-noise training data and LMS. The estimated coefficients are retained, but reference delay states start at zero for each independent experiment.
 - The filtered algorithms require explicit actual and estimated secondary-path coefficients; the experiment estimates the latter using LMS.
 - The Wiener benchmark and adaptive filters estimate noise directly; filtered algorithms model an additional secondary path. Their performance is specific to the signal, path, filter length and parameter choices, not a universal ranking.
+- MATLAB and the browser use different seeded random number generators. Each is reproducible, but Monte Carlo results need not be numerically identical.
 - Optimization averages Monte Carlo errors over all samples and experiments, using the same seeded trial signals for each candidate to reduce comparison variance. With the default LMS grid, both implementations select $L=14$ and $\mu=0.07$.
 - In noisy speech, $d(n)=s(n)+(P*x)(n)$. Adaptation uses $d(n)-y'(n)$ for the filtered algorithms (or $d(n)-y(n)$ for ordinary filters). Evaluation uses the known noise residual rather than clean speech energy.
 

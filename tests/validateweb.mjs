@@ -75,6 +75,15 @@ test('optimization: all seven algorithms and one winning candidate', () => {
   }
 });
 
+test('optimization: candidate order does not change results', () => {
+  const options = {...settings, algorithm:'FxLMS', lengths:[10,12], steps:[.03,.05]};
+  const a = optimization(path,options);
+  const b = optimization(path,{...options,lengths:[12,10],steps:[.05,.03]});
+  for (const row of a.candidates)
+    assert.equal(row.mse,b.candidates.find(r=>r.length===row.length && r.step===row.step).mse);
+  assert.deepEqual(a.best,b.best);
+});
+
 test('noise reduction: seven filters, independent lengths and CSV parameters', () => {
   const base = experiment(shortSpeech,shortNoise,path);
   const changed = experiment(shortSpeech,shortNoise,path,{lengths:{LMS:14}});
@@ -103,7 +112,7 @@ test('noise reduction: seven filters, independent lengths and CSV parameters', (
 
 test('configuration defaults and candidate lists', () => {
   const settings = defaultSettings();
-  assert.equal(settings.optimization.algorithm, 'LMS');
+  assert.equal(settings.optimization.algorithm, CONFIG.optimization.algorithm);
   settings.simulation.lengths.NLMS = 14;
   assert.equal(defaultSettings().simulation.lengths.NLMS, CONFIG.simulation.nlms_filter_length);
   assert.deepEqual(parseList('10, 12, 14'), [10, 12, 14]);

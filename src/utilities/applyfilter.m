@@ -19,7 +19,7 @@ function [y, e] = applyfilter(method, x, d, L, adaptation, mode, general, Sw, Sh
 %
 % The secondary path estimate is supplied by the experiment.
 
-if startsWith(method, 'Fx') && any(~isfinite(Shw))
+if startsWith(method, 'Fx') && (isempty(Shw) || any(~isfinite(Shw)))
     y = nan(size(d));
     e = y;
     return
@@ -39,5 +39,10 @@ switch method
         [y, e] = fxnlms(x, d, L, adaptation, Sw, Shw, mode.nlms_regularization, checkpoint);
     case 'FxRLS'
         [y, e] = fxrls(x, d, L, adaptation, general.rls_regularization, Sw, Shw, checkpoint);
+end
+% Treat divergent outputs consistently with the browser implementation.
+if any(~isfinite(y) | abs(y) > general.max_filter_output) || any(~isfinite(e))
+    y = nan(size(d));
+    e = y;
 end
 end
