@@ -32,13 +32,13 @@ switch method
     case 'NLMS'
         [y, e] = nlms(x, d, L, adaptation, mode.nlms_regularization, checkpoint);
     case 'RLS'
-        [y, e] = rls(x, d, L, adaptation, mode.rls_regularization, checkpoint);
+        [y, e] = rls(x, d, L, adaptation, general.rls_regularization, checkpoint);
     case 'FxLMS'
         [y, e] = fxlms(x, d, L, adaptation, Sw, Shw, checkpoint);
     case 'FxNLMS'
-        [y, e] = fxnlms(x, d, L, adaptation, Sw, Shw, mode.fxnlms_regularization, checkpoint);
+        [y, e] = fxnlms(x, d, L, adaptation, Sw, Shw, mode.nlms_regularization, checkpoint);
     case 'FxRLS'
-        [y, e] = fxrls(x, d, L, adaptation, mode.fxrls_regularization, Sw, Shw, checkpoint);
+        [y, e] = fxrls(x, d, L, adaptation, general.rls_regularization, Sw, Shw, checkpoint);
 end
 % Treat divergent outputs consistently with the browser implementation.
 if any(~isfinite(y) | abs(y) > general.max_filter_output) || any(~isfinite(e))

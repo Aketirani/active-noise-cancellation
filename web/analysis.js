@@ -1,6 +1,6 @@
-import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=25';
+import { METHODS, adaptive, estimateSecondaryPath, fir, gaussian, power, wiener } from './filters.js?v=24';
 
-import { SIM_DEFAULTS, filterParameters, validParameter, validateDemoLengths, MAX_EXPERIMENTS, GENERAL, SIMULATION, OPTIMIZATION, SIM_LENGTHS, OPT_GRIDS } from './parameters.js?v=25';
+import { SIM_DEFAULTS, filterParameters, validParameter, validateDemoLengths, MAX_EXPERIMENTS, GENERAL, SIMULATION, OPTIMIZATION, SIM_LENGTHS, OPT_GRIDS } from './parameters.js?v=24';
 export const USES_STEP = name => name.endsWith('LMS');
 export const USES_FACTOR = name => name.endsWith('RLS');
 const zeros = n => new Float64Array(n);
@@ -9,8 +9,8 @@ function trialSignals(path, T, i) {
   const x = gaussian(T, seed(i, 0)), d = fir(path, x), wn = gaussian(T, seed(i, 13579));
   return {x, d, wn};
 }
-function output(name, x, d, L, param, sw, shw, mode = SIMULATION) {
-  return name === 'Wiener'?wiener(x, d, L): adaptive(name, x, d, L, param, sw, shw, mode[name.toLowerCase() + '_regularization']).out;
+function output(name, x, d, L, param, sw, shw, delta = SIMULATION.nlms_regularization) {
+  return name === 'Wiener'?wiener(x, d, L): adaptive(name, x, d, L, param, sw, shw, delta).out;
 }
 function validate(T, N, L, mode, algorithm) {
   validateDemoLengths([L], mode, algorithm);
@@ -82,7 +82,7 @@ export function optimization(path, {iterations: T = OPTIMIZATION.iterations, exp
         if (row.error) continue;
         try {
           if (secondary.error) throw Error(secondary.error);
-          const e = residual(d, output(algorithm, x, d, L, row.step ?? row.factor, sw, secondary.weights, OPTIMIZATION));
+          const e = residual(d, output(algorithm, x, d, L, row.step ?? row.factor, sw, secondary.weights, OPTIMIZATION.nlms_regularization));
           row.mse += power(e) / N;
           if (!Number.isFinite(row.mse)) throw Error('Non-finite error.');
         } catch (err) {

@@ -35,8 +35,8 @@ test('known FIR and LMS values, and identity secondary path', () => {
   assert.deepEqual([...wiener([0,0,0], [1,2,3], 2)], [0,0,0]);
   const x = [.2,-.3,.5,1,-.2,.3], d = [1,.5,-.4,.8,.2,-.1];
   for (const [name, parameter] of [['LMS',.05],['NLMS',.05],['RLS',.997]]) {
-    assert.deepEqual([...adaptive('Fx'+name,x,d,2,parameter,[1],[1,0],.1).out],
-      [...adaptive(name,x,d,2,parameter,undefined,undefined,.1).out]);
+    assert.deepEqual([...adaptive('Fx'+name,x,d,2,parameter,[1],[1,0]).out],
+      [...adaptive(name,x,d,2,parameter).out]);
   }
 });
 
@@ -105,8 +105,8 @@ test('noise reduction: seven filters, independent lengths and CSV parameters', (
     assert.equal(trimmed.gain,expected.gain);
     for(const name of METHODS) assert.equal(trimmed.results[name].mse,expected.results[name].mse);
   }
-  assert.throws(()=>experiment(shortSpeech,shortNoise,path,{lengths:{LMS:CONFIG.general.max_filter_length+1}}), /increments/);
-  assert.throws(()=>experiment(shortSpeech,shortNoise,path,{parameters:{RLS:.998405}}), /increments/);
+  assert.throws(()=>experiment(shortSpeech,shortNoise,path,{lengths:{LMS:5}}), /increments/);
+  assert.throws(()=>experiment(shortSpeech,shortNoise,path,{parameters:{RLS:.9984}}), /increments/);
   assert.throws(()=>experiment(shortSpeech,shortNoise,path,{noise:.26}), /increments/);
 });
 
@@ -119,10 +119,8 @@ test('configuration defaults and candidate lists', () => {
   assert.deepEqual(parseList('10,,12'), []);
   assert.deepEqual(parseList('0xA,12'), []);
   assert.equal(validNoiseIntensity(26), false);
-  assert.equal(validNoiseParameter('RLS', .998405), false);
-  assert.equal(validNoiseParameter('RLS', .99999), true);
-  assert.equal(validateDemoLengths([13], 'noise'), undefined);
-  assert.equal(noiseParameterValue('RLS', .998405), DEFAULTS.RLS);
+  assert.equal(validNoiseParameter('RLS', .9984), false);
+  assert.equal(noiseParameterValue('RLS', .9984), DEFAULTS.RLS);
 });
 
 test('sorting and reset preserve order and put unstable results last', () => {

@@ -1,9 +1,9 @@
-import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, noiseParameterRange, noiseParameterValue, validateDemoLengths, demoMinLength, GENERAL, SIMULATION, NOISE, MAX_DEMO_LENGTH } from './parameters.js?v=25';
-import { FS, METHODS } from './filters.js?v=25';
-import { USES_STEP, USES_FACTOR } from './analysis.js?v=25';
-import { OPT_COLORS, surface, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=25';
-import { defaultSettings, rankOrder, sortResultRows, createLatestTask, parseList } from './ui-state.js?v=25';
-import { csv, resultRows, wav, download, plotImage } from './exports.js?v=25';
+import { SIM_DEFAULTS, PARAMETER_NAMES, filterParameters, noiseParameterRange, noiseParameterValue, validateDemoLengths, demoMinLength, GENERAL, SIMULATION, NOISE, MAX_DEMO_LENGTH } from './parameters.js?v=24';
+import { FS, METHODS } from './filters.js?v=24';
+import { USES_STEP, USES_FACTOR } from './analysis.js?v=24';
+import { OPT_COLORS, surface, legend, lineChart, spectrogram, heatmap, visibleSeries, resetLegend } from './charts.js?v=24';
+import { defaultSettings, rankOrder, sortResultRows, createLatestTask, parseList } from './ui-state.js?v=24';
+import { csv, resultRows, wav, download, plotImage } from './exports.js?v=24';
 const $ = id => document.getElementById(id);
 const ui = Object.fromEntries(['algorithm', 'noise', 'length', 'parameter', 'parameter-label', 'parameter-value', 'parameter-min', 'parameter-max', 'parameter-control', 'noise-value', 'length-value', 'reset', 'status', 'error', 'input-snr', 'output-snr', 'metric-method', 'reduction', 'mse', 'chart-method', 'ranking', 'wave', 'chart', 'playback-state', 'play', 'seek', 'elapsed', 'duration', 'audio'].map(id => [id, $(id)]));
 const defaults = defaultSettings();
@@ -103,7 +103,7 @@ function noiseFailure(message) {
   $('noise-retry').hidden = false;
 }
 function experimentWorker(request, isCurrent, onMessage, onError) {
-  const worker = new Worker(new URL('./worker.js?v=25', import.meta.url), {type: 'module'});
+  const worker = new Worker(new URL('./worker.js?v=24', import.meta.url), {type: 'module'});
   worker.onmessage = ({data}) => {
     if (!isCurrent(worker)) return;
     if (data.ready) worker.postMessage(request);

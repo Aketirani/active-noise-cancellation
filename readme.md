@@ -170,4 +170,4 @@ Plots generated using the default MATLAB parameters.
 
 ## 💡 Conclusion
 
-Filtered adaptive algorithms account for the secondary path and can achieve effective noise reduction. Conventional adaptive algorithms can converge quickly and achieve lower residual errors when the full primary path is modeled. Performance depends on the selected filter parameters and signal characteristics.
+Filtered adaptive algorithms generally achieve lower residual errors, while conventional adaptive algorithms tend to converge faster. The choice of algorithm depends on the desired balance between convergence speed and residual error, as well as the selected filter parameters.
