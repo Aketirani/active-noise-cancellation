@@ -15,8 +15,8 @@ function anc(modes, params, c, progress, checkpoint)
 g = params.general;
 previousRng = rng;
 rngCleanup = onCleanup(@() rng(previousRng));
-for folder = {c.logs.path, c.results.path, c.plots.path}
-    if ~isfolder(folder{1}), mkdir(folder{1}); end
+for outputPath = {c.logs.path, c.results.path, c.plots.path}
+    if ~isfolder(outputPath{1}), mkdir(outputPath{1}); end
 end
 
 % Save each experiment in a temporary folder until it completes.
@@ -129,8 +129,8 @@ end
     % Only publish outputs after the experiment and all exports finish.
     function publishResults()
         checkpoint();
-        for folder = {'results', 'plots'}
-            key = folder{1};
+        for outputType = {'results', 'plots'}
+            key = outputType{1};
             files = dir(fullfile(staged.(key).path, '*'));
             for i = find(~[files.isdir])
                 movefile(fullfile(files(i).folder, files(i).name), c.(key).path, 'f');
