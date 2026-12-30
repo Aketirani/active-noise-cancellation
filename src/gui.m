@@ -343,11 +343,10 @@ classdef gui < matlab.apps.AppBase
             validateattributes(p.general.sample_rate, {'numeric'}, {'scalar','integer','positive'});
             validateattributes(p.general.secondary_path_scale, {'numeric'}, {'scalar','real','finite','nonzero'});
             validateattributes(p.general.secondary_path_step_size, {'numeric'}, {'scalar','positive','finite'});
+            validateattributes(p.general.rls_regularization, {'numeric'}, {'scalar','positive','finite'});
             for mode = app.ModeNames
                 section = p.(mode{1});
-                for key = {'nlms_regularization','fxnlms_regularization','rls_regularization','fxrls_regularization'}
-                    validateattributes(section.(key{1}), {'numeric'}, {'scalar','positive','finite'});
-                end
+                validateattributes(section.nlms_regularization, {'numeric'}, {'scalar','positive','finite'});
                 for key = fieldnames(section)'
                     name = key{1};
                     filterKey = ~isempty(regexp(name, '^(wiener|lms|nlms|rls|fxlms|fxnlms|fxrls)_(filter_lengths?|step_sizes?|forgetting_factors?)$', 'once'));

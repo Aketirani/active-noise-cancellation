@@ -1,5 +1,5 @@
-import { SIM_DEFAULTS, NOISE_DEFAULTS, SIMULATION, OPTIMIZATION, NOISE, SIM_LENGTHS, NOISE_LENGTHS, OPT_GRIDS } from './parameters.js?v=25';
-import { METHODS } from './filters.js?v=25';
+import { SIM_DEFAULTS, NOISE_DEFAULTS, SIMULATION, OPTIMIZATION, NOISE, SIM_LENGTHS, NOISE_LENGTHS, OPT_GRIDS } from './parameters.js?v=24';
+import { METHODS } from './filters.js?v=24';
 
 export const defaultSettings = () => ({
   mode: 'simulation',

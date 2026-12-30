@@ -1,5 +1,5 @@
-import { NOISE } from './parameters.js?v=25';
-import { FS, METHODS } from './filters.js?v=25';
+import { NOISE } from './parameters.js?v=24';
+import { FS, METHODS } from './filters.js?v=24';
 export const COLORS = ['#000000', '#0000ff', '#e61919', '#159f27', '#00a9c0', '#d000d0', '#d4ad00'];
 export const OPT_COLORS = ['#374151', '#2563eb', '#ea580c', '#16a34a', '#0891b2', '#9333ea', '#db2777'];
 const color = name => COLORS[Math.max(0, METHODS.indexOf(name))];
