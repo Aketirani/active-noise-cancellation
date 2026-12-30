@@ -64,7 +64,7 @@ clear classes
 active-noise-cancellation/
 ├── .github/                 # GitHub Actions workflows
 ├── assets/                  # Images, icons, diagrams and flowchart source
-├── config/                  # File paths, output filenames and default parameters
+├── config/                  # File paths and default parameters
 ├── data/                    # MATLAB signal data
 ├── docs/                    # Mathematical documentation
 ├── logs/                    # Execution logs (generated at runtime)
