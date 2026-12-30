@@ -71,7 +71,7 @@ test('interactive demo: quick mobile smoke test', { timeout: 45000 }, async () =
     await page.locator('[data-mode=noise]').click();
     await ready();
     assert.equal(await page.locator('#ranking .rank-row').count(),7);
-    assert.equal(await page.locator('#algorithm').inputValue(),'Wiener');
+    assert.equal(await page.locator('#algorithm').inputValue(),'LMS');
     assert.equal(await page.locator('#sample').count(),0);
     assert.equal(await page.locator('#play').isEnabled(),true);
     const [download] = await Promise.all([page.waitForEvent('download'),page.locator('#noise-csv').click()]);
