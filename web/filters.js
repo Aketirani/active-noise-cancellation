@@ -1,4 +1,4 @@
-import { METHODS, NOISE_DEFAULTS, filterParameters, GENERAL, NOISE, NOISE_LENGTHS, validateDemoLengths, validNoiseIntensity, validNoiseParameter } from './parameters.js?v=24';
+import { METHODS, NOISE_DEFAULTS, filterParameters, GENERAL, NOISE, NOISE_LENGTHS, validateDemoLengths, validNoiseIntensity, validNoiseParameter } from './parameters.js?v=25';
 export const FS = GENERAL.sample_rate;
 export { METHODS };
 export const DEFAULTS = NOISE_DEFAULTS;
@@ -33,13 +33,12 @@ export function gaussian(n, seed = GENERAL.web_seed) {
 }
 
 // Same delay lines and update equations as src/filters/*.m.
-export function adaptive(method, x, d, length, parameter, sw, shw, delta = NOISE.nlms_regularization) {
+export function adaptive(method, x, d, length, parameter, sw, shw, regularization = NOISE[method.toLowerCase() + '_regularization']) {
   const L = length, out = zeros(x.length), w = zeros(L), xv = zeros(L);
   const filtered = method.startsWith('Fx'), recursive = method.endsWith('RLS'), normalized = method.endsWith('NLMS');
   const sx = filtered ? zeros(sw.length) : null, shx = filtered ? zeros(L) : null, shy = filtered ? zeros(L) : null;
   const p = recursive ? zeros(L * L) : null, z = recursive ? zeros(L) : null, row = recursive ? zeros(L) : null;
-  const lambda = GENERAL.rls_regularization;
-  if (recursive) for (let k = 0; k < L; k++) p[k * L + k] = 1 / lambda;
+  if (recursive) for (let k = 0; k < L; k++) p[k * L + k] = 1 / regularization;
   for (let n = 0; n < x.length; n++) {
     push(xv, x[n]);
     const y = dot(w, xv);
@@ -67,7 +66,7 @@ export function adaptive(method, x, d, length, parameter, sw, shw, delta = NOISE
         for (let j = 0; j < L; j++) p[i * L + j] = (p[i * L + j] - gain * row[j] ) /parameter;
       }
     } else {
-      const rate = normalized ? parameter / (delta + dot(v, v)) : parameter;
+      const rate = normalized ? parameter / (regularization + dot(v, v)) : parameter;
       for (let i = 0; i < L; i++) w[i] += rate * e * v[i];
     }
     if (!Number.isFinite(out[n]) || Math.abs(out[n]) > GENERAL.max_filter_output) throw Error(method + ' became unstable for the selected parameters.');

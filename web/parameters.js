@@ -1,4 +1,4 @@
-import { CONFIG } from './config.js?v=24';
+import { CONFIG } from './config.js?v=25';
 export const GENERAL = CONFIG.general, SIMULATION = CONFIG.simulation,
   OPTIMIZATION = CONFIG.optimization, NOISE = CONFIG.noise_reduction;
 export const METHODS = ['Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'];
@@ -78,8 +78,9 @@ export function filterParameters(defaults, values = {}) {
 if (!Number.isInteger(GENERAL.sample_rate) || GENERAL.sample_rate <= 0 ||
     !Number.isFinite(GENERAL.secondary_path_scale) || GENERAL.secondary_path_scale === 0)
   throw Error('Use a positive integer sample rate and a finite nonzero secondary path scale.');
-for (const value of [GENERAL.secondary_path_step_size, GENERAL.rls_regularization, GENERAL.max_filter_output,
-  SIMULATION.nlms_regularization, OPTIMIZATION.nlms_regularization, NOISE.nlms_regularization])
+for (const value of [GENERAL.secondary_path_step_size, GENERAL.max_filter_output,
+  ...[SIMULATION, OPTIMIZATION, NOISE].flatMap(mode =>
+    ['nlms', 'fxnlms', 'rls', 'fxrls'].map(name => mode[name + '_regularization']))])
   if (!Number.isFinite(value) || value <= 0) throw Error('Filter settings must be positive.');
 if (!METHODS.includes(OPTIMIZATION.algorithm) || !METHODS.includes(NOISE.selected_algorithm) ||
     !['clean', 'noise', 'noisy', 'filtered'].includes(NOISE.web_playback_signal))

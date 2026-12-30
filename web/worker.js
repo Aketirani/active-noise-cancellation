@@ -1,6 +1,6 @@
-import { PATHS } from './config.js?v=24';
-import { experiment, readMat } from './filters.js?v=24';
-import { simulation, optimization } from './analysis.js?v=24';
+import { PATHS } from './config.js?v=25';
+import { experiment, readMat } from './filters.js?v=25';
+import { simulation, optimization } from './analysis.js?v=25';
 const data = {};
 async function load(name) {
   if (!data[name]) {
