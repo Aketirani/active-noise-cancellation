@@ -396,7 +396,7 @@ classdef gui < matlab.apps.AppBase
             end
         end
 
-        function text = fileTimestamp(app, file)
+        function text = fileTimestamp(~, file)
             info = dir(file);
             timestamp = datetime(info.datenum, 'ConvertFrom', 'datenum', ...
                 'TimeZone', 'local', 'Format', 'dd-MMM-yyyy HH:mm:ss');
@@ -673,7 +673,7 @@ classdef gui < matlab.apps.AppBase
 
         % append execution messages
         function logMessage(app, message)
-            if numel(app.OutputTextArea.Value) == 1 && isempty(app.OutputTextArea.Value{1})
+            if isscalar(app.OutputTextArea.Value) && isempty(app.OutputTextArea.Value{1})
                 app.OutputTextArea.Value = {message};
             else
                 app.OutputTextArea.Value = [app.OutputTextArea.Value(:); {message}];
