@@ -53,6 +53,7 @@ test('interactive demo: quick mobile smoke test', { timeout: 45000 }, async () =
     const ready = () => status('Experiment Ready');
     await page.goto('http://127.0.0.1:'+server.address().port+'/web/');
     assert.deepEqual(await page.locator('[data-mode]').evaluateAll(nodes=>nodes.map(el=>el.dataset.mode)),['simulation','optimization','noise']);
+    assert.deepEqual(await page.locator('.plot-card:has(canvas) h2').allTextContents(), ['Simulation Performance','Simulation Convergence','Optimal Parameters','Noisy Speech Performance','Noisy Speech Convergence','Noisy Speech Comparisons']);
     await ready();
     assert.equal(await page.locator('#sim-ranking .rank-row').count(),7);
     assert.match(await page.locator('#sim-ranking .selected').innerText(),/Wiener/);
@@ -74,11 +75,15 @@ test('interactive demo: quick mobile smoke test', { timeout: 45000 }, async () =
     await ready();
     assert.equal(await page.locator('#ranking .rank-row').count(),7);
     assert.equal(await page.locator('#algorithm').inputValue(),CONFIG.noise_reduction.selected_algorithm);
+    assert.deepEqual(await page.locator('.spectrogram-grid h3').allTextContents(), ['Clean Speech','Noise Only','Noisy Speech','Filtered Speech – '+CONFIG.noise_reduction.selected_algorithm]);
     assert.equal(await page.locator('#sample').count(),0);
     assert.equal(await page.locator('#play').isEnabled(),true);
     const [download] = await Promise.all([page.waitForEvent('download'),page.locator('#noise-csv').click()]);
     assert.equal(download.suggestedFilename(),'anc-noise.csv');
     assert.equal(await download.failure(),null);
+    const [image] = await Promise.all([page.waitForEvent('download'),page.locator('[data-plot=spec-clean]').click()]);
+    assert.equal(image.suggestedFilename(),'anc-spec-clean.png');
+    assert.equal(await image.failure(),null);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal page overflow');
     assert.deepEqual(errors,[]);
     // Invalid configuration should produce a useful message, not a loading screen.

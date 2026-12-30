@@ -1,4 +1,4 @@
-import { CONFIG } from './config.js?v=24';
+import { CONFIG } from './config.js?v=26';
 export const GENERAL = CONFIG.general, SIMULATION = CONFIG.simulation,
   OPTIMIZATION = CONFIG.optimization, NOISE = CONFIG.noise_reduction;
 export const METHODS = ['Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'];

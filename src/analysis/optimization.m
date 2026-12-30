@@ -127,7 +127,7 @@ if usesMu || usesBeta
     plot(ax, candidates(idxMu),10*log10(max(mse_min,realmin)), 'ko', 'MarkerSize', 9, 'LineWidth', 2)
     xlabel(ax, parameter_label);
     if numel(candidates) <= 10, xticks(ax, sort(unique(candidates))); end
-    labels = [strcat('L=', cellstr(num2str(L_vec'))); 'Optimal'];
+    labels = [cellstr(compose('L = %g', L_vec(:))); 'Optimal'];
 else
     plot(ax, L_vec,10*log10(mse_mat), '-o', 'MarkerSize', 4); hold(ax, 'on')
     plot(ax, opt_L,10*log10(max(mse_min,realmin)), 'ko', 'MarkerSize', 9, 'LineWidth', 2)
@@ -136,7 +136,7 @@ else
     labels = {'MSE', 'Optimal'};
 end
 hold(ax, 'off')
-title(ax, ['Parameter Optimization - ', alg]); ylabel(ax, 'MSE (dB)')
+title(ax, ['Optimal Parameters – ', alg]); ylabel(ax, 'MSE (dB)')
 ylim(ax, 'padded');
 legend(ax, labels, 'Location', 'southoutside', 'Orientation', 'horizontal', 'NumColumns', min(numel(labels), 7));
 

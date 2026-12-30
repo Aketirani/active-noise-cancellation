@@ -213,7 +213,7 @@ classdef gui < matlab.apps.AppBase
                 case 'algorithm'
                     field = uidropdown(form, 'Items', app.FilterNames);
                 case 'audio_playback'
-                    field = uidropdown(form, 'Items', [{'None', 'Speech', 'Noise', 'Noisy Speech'}, app.FilterNames], ...
+                    field = uidropdown(form, 'Items', [{'None', 'Clean Speech', 'Noise Only', 'Noisy Speech'}, app.FilterNames], ...
                         'ItemsData', [{'none', 's', 'fx', 'd'}, cellfun(@lower, app.FilterNames, 'UniformOutput', false)]);
                 otherwise
                     if strcmp(mode, 'optimization') && endsWith(name, {'_lengths','_sizes','_factors'})
