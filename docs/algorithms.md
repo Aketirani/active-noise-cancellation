@@ -29,7 +29,7 @@ The implementations retain the original compact signal and filter names. For the
 | $\mathbf{k}_n$ | `Kn` | RLS gain |
 | $\mathbf{Q}_n$ | `Pn` | Inverse correlation matrix after the update |
 
-The scalar parameters retain the mathematical names: `L` (filter length), `mu` (step size), `delta` (NLMS regularization), `beta` (RLS forgetting factor) and `lambda` (RLS initialization regularization). The loop retains the previous weights and inverse correlation matrix until their respective updates.
+The scalar parameters retain the mathematical names: `L` (filter length), `mu` (step size), `delta` (NLMS regularization), `beta` (RLS forgetting factor) and `lambda` (RLS initialization regularization). The loop retains the previous weights and inverse correlation matrix until their respective updates. The defaults and regularization values are set independently for each algorithm and experiment in [parameters.txt](../config/parameters.txt).
 
 ## Adaptive Algorithms
 
