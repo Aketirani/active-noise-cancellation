@@ -127,11 +127,7 @@ See [Mathematical Formulation](docs/algorithms.md) for equations and algorithm d
 
 ## 📈 Results
 
-Results and plots generated using the default MATLAB parameters.
-
-- [results/SimulationErrors.csv](results/SimulationErrors.csv)
-- [results/OptimalParameters.csv](results/OptimalParameters.csv)
-- [results/NoisySpeechErrors.csv](results/NoisySpeechErrors.csv)
+Plots generated using the default MATLAB parameters.
 
 <table>
   <tbody>
