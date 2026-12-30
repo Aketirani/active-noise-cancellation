@@ -2,17 +2,15 @@ function anc(modes, params, c, progress, checkpoint)
 % Runs the active noise cancellation experiments and records execution logs.
 %
 % Inputs:
-%   modes      : [1x4 logical] selected execution modes
-%                [simulation, optimization, noise reduction, record audio]
+%   modes      : [1x3 logical] selected execution modes
+%                [simulation, optimization, noise reduction]
 %   params     : [struct] general and independent experiment parameters
 %   c          : [struct] file paths and output filenames
 %   progress   : [function handle] callback accepting a status message
 %   checkpoint : [function handle] cancellation callback
 %
 % Outputs:
-%   None. Results, plots, recordings and logs are saved to configured paths.
-%
-% A requested recording is made before noise reduction.
+%   None. Results, plots and logs are saved to configured paths.
 
 g = params.general;
 previousRng = rng;
@@ -47,7 +45,7 @@ try
     field('Started', char(started));
     beginSection('Data and Parameters');
     field('Sampling rate', sprintf('%d Hz', g.sample_rate));
-    if any(modes(1:3))
+    if any(modes)
         data = load(fullfile(c.data.path, c.data.primary_path), 'bpir');
         validateattributes(data.bpir, {'numeric'}, {'real','vector','finite','nonempty'});
         path = data.bpir(:);
@@ -58,18 +56,10 @@ try
         noise = data.noise;
         validateattributes(noise, {'numeric'}, {'real','vector','finite','nonempty'});
         field('Noise samples', num2str(numel(noise)));
-        if ~modes(4)
-            sampleName = params.noise_reduction.speech_sample;
-            if strcmp(sampleName, 'rec')
-                data = load(fullfile(c.data.path, c.data.example_recording), 'rec');
-                speech = data.rec;
-            else
-                data = load(fullfile(c.data.path, c.data.speech), 'speech');
-                speech = data.speech;
-            end
-            validateattributes(speech, {'numeric'}, {'real','vector','finite','nonempty'});
-            field('Speech samples', num2str(numel(speech)));
-        end
+        data = load(fullfile(c.data.path, c.data.speech), 'speech');
+        speech = data.speech;
+        validateattributes(speech, {'numeric'}, {'real','vector','finite','nonempty'});
+        field('Speech samples', num2str(numel(speech)));
     end
     endSection();
 
@@ -111,26 +101,14 @@ try
         if isfinite(beta), field('Optimal forgetting factor', num2str(beta)); end
         endSection();
     end
-    if modes(4)
-        beginSection('Record Audio');
-        field('Recording duration', sprintf('%g s', g.recording_duration));
-        field('Audio playback', num2str(g.play_recording));
-        report('Recording audio...');
-        speech = recorder(c, g, checkpoint);
-        sampleName = 'New recording';
-        field('Recorded samples', num2str(numel(speech)));
-        report('Recording saved.');
-        endSection();
-    end
     if modes(3)
         beginSection('Noise Reduction');
         rng(g.matlab_seed, 'twister');
         n = params.noise_reduction;
-        field('Speech sample', sampleName);
         field('Noise intensity', sprintf('%g%%', n.noise_intensity));
         field('Audio playback', n.audio_playback);
         reportFilters(n);
-        results = noisereduction(speech, noise, path, staged, params, sampleName, checkpoint, @report);
+        results = noisereduction(speech, noise, path, staged, params, checkpoint, @report);
         publishResults();
         reportResults(results);
         endSection();

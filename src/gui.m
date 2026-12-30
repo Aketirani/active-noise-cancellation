@@ -12,7 +12,7 @@ classdef gui < matlab.apps.AppBase
 
     properties (Access = private)
         UIFigure          matlab.ui.Figure
-        ModeSelected      logical = false(1, 4)
+        ModeSelected      logical = false(1, 3)
         ModeButtons       matlab.ui.control.Button
         RunAppButton      matlab.ui.control.Button
         StopAppButton     matlab.ui.control.Button
@@ -22,7 +22,6 @@ classdef gui < matlab.apps.AppBase
         StatusLabel       matlab.ui.control.Label
         ElapsedLabel      matlab.ui.control.Label
         ProgressBar       matlab.ui.container.GridLayout
-        AudioAvailable    logical = true
         RunStarted        uint64 = uint64(0)
         LastUpdate        double = -Inf
         StageCount        double = 0
@@ -95,33 +94,16 @@ classdef gui < matlab.apps.AppBase
             for i = 1:3
                 mode = modes{i};
                 tab = uitab(tabs, 'Title', titles{i}, 'Tag', mode);
+                panel = uigridlayout(tab, [3 1], 'RowHeight', {32, 268, '1x'}, ...
+                    'Padding', [12 10 12 10], 'RowSpacing', 8, 'BackgroundColor', app.SectionColor);
+                columns = 4;
+                if i == 2, columns = 6; end
+                general = uigridlayout(panel, [1 columns], ...
+                    'Padding', [0 0 0 0], 'ColumnSpacing', 8, 'BackgroundColor', app.SectionColor);
                 if i == 3
-                    panel = uigridlayout(tab, [5 1], 'RowHeight', {64, 236, 28, 32, '1x'}, ...
-                        'Padding', [12 10 12 10], 'RowSpacing', 4, 'BackgroundColor', app.SectionColor);
-                    general = uigridlayout(panel, [2 4], 'RowHeight', {30, 30}, ...
-                        'Padding', [0 0 0 0], 'RowSpacing', 4, 'ColumnSpacing', 8, ...
-                        'BackgroundColor', app.SectionColor);
-                    fields = app.addParameter(fields, general, 'noise_reduction__speech_sample', 'Speech Sample', 1, 1, message);
-                    fields = app.addParameter(fields, general, 'noise_reduction__noise_intensity', 'Noise Intensity (%)', 1, 3, message);
-                    fields = app.addParameter(fields, general, 'noise_reduction__audio_playback', 'Playback Signal', 2, 1, message);
-                    fields = app.filterGrid(fields, panel, mode, message);
-                    header = uigridlayout(panel, [1 4], 'ColumnWidth', {'1x', '1x', '1x', '1x'}, ...
-                        'Padding', [0 0 0 0], 'ColumnSpacing', 8, 'BackgroundColor', app.SectionColor);
-                    app.parameterLabel(header, 'Record Audio', 1, 1, true);
-                    recordButtons = uigridlayout(header, [1 2], 'ColumnWidth', {'1x', '1x'}, ...
-                        'Padding', [0 0 0 0], 'ColumnSpacing', 4, 'BackgroundColor', app.SectionColor);
-                    recordButtons.Layout.Column = 4;
-                    recordReset = uibutton(recordButtons, 'Text', 'Reset', 'FontColor', app.AccentColor);
-                    recordApply = uibutton(recordButtons, 'Text', 'Apply', 'FontColor', app.AccentColor);
-                    recording = uigridlayout(panel, [1 4], 'Padding', [0 0 0 0], ...
-                        'ColumnSpacing', 8, 'BackgroundColor', app.SectionColor);
-                    fields = app.addParameter(fields, recording, 'general__recording_duration', 'Recording Duration (s)', 1, 1, message);
-                    fields = app.addParameter(fields, recording, 'general__play_recording', 'Play Recording', 1, 3, message);
+                    fields = app.addParameter(fields, general, 'noise_reduction__noise_intensity', 'Noise Intensity (%)', 1, 1, message);
+                    fields = app.addParameter(fields, general, 'noise_reduction__audio_playback', 'Playback Signal', 1, 3, message);
                 else
-                    panel = uigridlayout(tab, [3 1], 'RowHeight', {32, 268, '1x'}, ...
-                        'Padding', [12 10 12 10], 'RowSpacing', 8, 'BackgroundColor', app.SectionColor);
-                    general = uigridlayout(panel, [1 2*(i+1)], ...
-                        'Padding', [0 0 0 0], 'ColumnSpacing', 6, 'BackgroundColor', app.SectionColor);
                     col = 1;
                     if i == 2
                         fields = app.addParameter(fields, general, 'optimization__algorithm', 'Algorithm', 1, col, message);
@@ -129,11 +111,9 @@ classdef gui < matlab.apps.AppBase
                     end
                     fields = app.addParameter(fields, general, [mode '__iterations'], 'Iterations', 1, col, message);
                     fields = app.addParameter(fields, general, [mode '__experiments'], 'Experiments', 1, col+2, message);
-                    fields = app.filterGrid(fields, panel, mode, message);
                 end
+                fields = app.filterGrid(fields, panel, mode, message);
             end
-            recordReset.ButtonPushedFcn = @(~, ~) app.restoreParameters(fields, message, 'general');
-            recordApply.ButtonPushedFcn = @(~, ~) app.applyParameters(fields, message, 'general');
             buttons = uigridlayout(layout, [1 2], 'ColumnWidth', {'1x', '1x'}, ...
                 'Padding', [0 0 0 0], 'BackgroundColor', [1 1 1]);
             uibutton(buttons, 'Text', 'Reset', 'FontColor', app.AccentColor, ...
@@ -166,8 +146,6 @@ classdef gui < matlab.apps.AppBase
                 headers = {'Algorithm', 'Filter Lengths', 'Step Sizes / Forgetting Factors'};
                 widths = {82, '1x', '2x'};
                 suffix = 's';
-            elseif strcmp(mode, 'noise_reduction')
-                rowHeight = 26;
             end
             grid = uigridlayout(panel, [8 numel(headers)], 'RowHeight', repmat({rowHeight},1,8), ...
                 'ColumnWidth', widths, 'Padding', [0 0 0 0], ...
@@ -226,10 +204,6 @@ classdef gui < matlab.apps.AppBase
             name = parts{2};
             value = app.Parameters.(mode).(name);
             switch name
-                case 'speech_sample'
-                    field = uidropdown(form, 'Items', {'Female Voice', 'Male Voice'}, 'ItemsData', {'speech', 'rec'});
-                case 'play_recording'
-                    field = uidropdown(form, 'Items', {'Off', 'On'}, 'ItemsData', [0 1]);
                 case 'algorithm'
                     field = uidropdown(form, 'Items', {'Wiener', 'LMS', 'NLMS', 'RLS', 'FxLMS', 'FxNLMS', 'FxRLS'});
                 case 'audio_playback'
@@ -305,8 +279,6 @@ classdef gui < matlab.apps.AppBase
                     limits = [n.min_forgetting_factor n.max_forgetting_factor];
                     if startsWith(name,'fxrls'), limits(1) = n.fxrls_min_forgetting_factor; end
                 end
-            elseif strcmp(name, 'recording_duration')
-                limits = [0 Inf];
             end
         end
 
@@ -354,7 +326,6 @@ classdef gui < matlab.apps.AppBase
 
         function validateSettings(app, p)
             assert(any(strcmp(p.optimization.algorithm, {'Wiener','LMS','NLMS','RLS','FxLMS','FxNLMS','FxRLS'})), 'Invalid optimization algorithm.');
-            assert(any(strcmp(p.noise_reduction.speech_sample, {'speech','rec'})), 'Invalid speech sample.');
             assert(any(strcmp(p.noise_reduction.audio_playback, {'none','s','fx','d','dfx','wiener','lms','nlms','rls','fxlms','fxnlms','fxrls'})), 'Invalid playback signal.');
             validateattributes(p.general.sample_rate, {'numeric'}, {'scalar','integer','positive'});
             validateattributes(p.general.secondary_path_scale, {'numeric'}, {'scalar','real','finite','nonzero'});
@@ -363,13 +334,12 @@ classdef gui < matlab.apps.AppBase
             for mode = {'simulation','optimization','noise_reduction'}
                 validateattributes(p.(mode{1}).nlms_regularization, {'numeric'}, {'scalar','positive','finite'});
             end
-            assert(isscalar(p.general.play_recording) && ismember(p.general.play_recording, [0 1]), 'Play recording must be 0 or 1.');
-            for mode = {'simulation','optimization','noise_reduction','general'}
+            for mode = {'simulation','optimization','noise_reduction'}
                 section = p.(mode{1});
                 for key = fieldnames(section)'
                     name = key{1};
                     filterKey = ~isempty(regexp(name, '^(wiener|lms|nlms|rls|fxlms|fxnlms|fxrls)_(filter_lengths?|step_sizes?|forgetting_factors?)$', 'once'));
-                    if ~filterKey && ~any(strcmp(name, {'iterations','experiments','noise_intensity','recording_duration'}))
+                    if ~filterKey && ~any(strcmp(name, {'iterations','experiments','noise_intensity'}))
                         continue
                     end
                     [limits, integral, increment] = app.parameterLimits(p, mode{1}, name);
@@ -559,32 +529,8 @@ classdef gui < matlab.apps.AppBase
             if app.Running
                 return
             end
-            if index == 4
-                app.refreshAudio();
-            end
-            if index ~= 4 || app.AudioAvailable
-                app.ModeSelected(index) = ~app.ModeSelected(index);
-            end
+            app.ModeSelected(index) = ~app.ModeSelected(index);
             app.updateSelection();
-        end
-
-        % check the microphone again when its mode button is clicked
-        function refreshAudio(app)
-            app.AudioAvailable = true;
-            tip = 'Record audio from a microphone.';
-            try
-                app.AudioAvailable = audiodevinfo(1) > 0;
-            catch
-                tip = 'Audio device could not be checked. Recording may be unavailable.';
-            end
-            if app.AudioAvailable
-                app.ModeButtons(4).FontColor = app.AccentColor;
-            else
-                tip = 'No audio input device detected. Click Record Audio to check again.';
-                app.ModeButtons(4).FontColor = [0.5 0.5 0.5];
-                app.ModeSelected(4) = false;
-            end
-            app.ModeButtons(4).Tooltip = tip;
         end
 
         % run application based on selected modes
@@ -807,15 +753,14 @@ classdef gui < matlab.apps.AppBase
 
             % execution modes in pipeline order
             section = app.createSection(layout, 'Execution Modes');
-            modes = uigridlayout(section, [1 4], 'RowHeight', {'1x'}, ...
-                'ColumnWidth', {'1x', '1x', '1x', '1x'}, 'Padding', [0 0 0 0], ...
+            modes = uigridlayout(section, [1 3], 'RowHeight', {'1x'}, ...
+                'ColumnWidth', {'1x', '1x', '1x'}, 'Padding', [0 0 0 0], ...
                 'BackgroundColor', section.BackgroundColor);
-            labels = {'Simulate Filters', 'Optimize Parameters', 'Noise Reduction', 'Record Audio'};
-            icons = {'simulation.svg', 'optimization.svg', 'reduction.svg', 'record.svg'};
+            labels = {'Simulate Filters', 'Optimize Parameters', 'Noise Reduction'};
+            icons = {'simulation.svg', 'optimization.svg', 'reduction.svg'};
             tips = {'Compare adaptive filter performance on simulated signals.', ...
                 'Find optimal filter parameters.', ...
-                'Reduce noise using a speech sample or a recording from the same run.', ...
-                'Record audio from a microphone.'};
+                'Reduce noise in the speech signal.'};
             for i = 1:numel(labels)
                 app.ModeButtons(i) = uibutton(modes, 'Text', labels{i}, ...
                     'Icon', fullfile(app.IconPath, icons{i}), 'IconAlignment', 'top', ...
@@ -881,7 +826,6 @@ classdef gui < matlab.apps.AppBase
                 'BackgroundColor', app.AccentColor, 'FontColor', [1 1 1], ...
                 'ButtonPushedFcn', @(~, ~) app.closeApplication());
 
-            app.refreshAudio();
             app.updateSelection();
             app.UIFigure.AutoResizeChildren = 'off';
             app.UIFigure.SizeChangedFcn = @(src, ~) app.resizeWindow(src, minimum);

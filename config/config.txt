@@ -39,8 +39,6 @@ path = data/
 speech = speech.mat
 noise = noise.mat
 primary_path = bpir.mat
-recording = recording.mat
-example_recording = rec.mat
 
 # ============================================================
 [images]

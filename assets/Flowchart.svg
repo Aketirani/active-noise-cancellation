@@ -48,12 +48,9 @@
     <rect x="306" y="375" width="244" height="52" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
     <text x="428" y="396" font-size="15" font-weight="600" fill="#065F46">Optimize Parameters</text>
     <text x="428" y="414" font-size="13" fill="#047857">optimization.m</text>
-    <rect x="48" y="437" width="244" height="52" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
-    <text x="170" y="458" font-size="15" font-weight="600" fill="#065F46">Record Audio</text>
-    <text x="170" y="476" font-size="13" fill="#047857">recorder.m</text>
-    <rect x="306" y="437" width="244" height="52" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
-    <text x="428" y="458" font-size="15" font-weight="600" fill="#065F46">Noise Reduction</text>
-    <text x="428" y="476" font-size="13" fill="#047857">noisereduction.m</text>
+    <rect x="178" y="437" width="244" height="52" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+    <text x="300" y="458" font-size="15" font-weight="600" fill="#065F46">Noise Reduction</text>
+    <text x="300" y="476" font-size="13" fill="#047857">noisereduction.m</text>
     <text x="300" y="512" font-size="12" fill="#64748B">Selected Modes Execute In Order</text>
 
     <!-- Return to GUI -->

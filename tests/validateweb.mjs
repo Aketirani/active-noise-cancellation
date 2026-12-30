@@ -13,7 +13,7 @@ const load = async name => {
   const data = await readFile(new URL('../' + PATHS.data.path + PATHS.data[name], import.meta.url));
   return readMat(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength));
 };
-const [speech, noise, path, rec] = await Promise.all(['speech','noise','primary_path','example_recording'].map(load));
+const [speech, noise, path] = await Promise.all(['speech','noise','primary_path'].map(load));
 const shortSpeech = speech.slice(4000, 5024), shortNoise = noise.slice(4000, 5024);
 const settings = {iterations:200, experiments:2};
 const finite = result => METHODS.forEach(name => {
@@ -23,7 +23,6 @@ const finite = result => METHODS.forEach(name => {
 test('shared configuration and bundled signals', () => {
   assert.deepEqual(Object.keys(CONFIG), ['general','simulation','optimization','noise_reduction']);
   assert.equal(speech.length, noise.length);
-  assert.equal(rec.length, speech.length);
   assert.ok(path.length > 0);
   assert.equal(SIM_DEFAULTS.NLMS, CONFIG.simulation.nlms_step_size);
   assert.equal(DEFAULTS.NLMS, CONFIG.noise_reduction.nlms_step_size);
@@ -78,9 +77,10 @@ test('noise reduction: seven filters, independent lengths and CSV parameters', (
   finite(base); finite(changed);
   assert.notEqual(base.results.LMS.mse,changed.results.LMS.mse);
   for(const name of METHODS.filter(n=>n!=='LMS')) assert.equal(base.results[name].mse,changed.results[name].mse);
-  const rows = resultRows('noise',changed,{sample:'speech',noise:1});
+  const rows = resultRows('noise',changed,{noise:1});
   assert.deepEqual(rows[0].slice(0,5),['Method','Filter Length','Step Size','Forgetting Factor','MSE']);
   assert.equal(rows.find(row=>row[0]==='LMS')[1],14);
+  assert.equal(rows[0][5], 'Noise Intensity (%)');
   for (const [s,n] of [[shortSpeech,shortNoise.slice(0,512)],[shortSpeech.slice(0,512),shortNoise]]) {
     const trimmed = experiment(s,n,path);
     const expected = experiment(s.slice(0,512),n.slice(0,512),path);

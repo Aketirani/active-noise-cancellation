@@ -1,13 +1,12 @@
-function Te = noisereduction(s, x, Pw, c, params, sampleName, checkpoint, progress)
+function Te = noisereduction(s, x, Pw, c, params, checkpoint, progress)
 % Evaluates noise reduction on speech using the seven filters.
 %
 % Inputs:
-%   s          : [Nx1] clean speech or recorded audio signal
+%   s          : [Nx1] clean speech signal
 %   x          : [Mx1] reference noise signal x(n)
 %   Pw         : [Px1] primary path coefficients
 %   c          : [struct] file paths and output filenames
 %   params     : [struct] general and noise reduction parameters
-%   sampleName : [char] name of the selected speech sample
 %   checkpoint : [function handle] cancellation callback
 %   progress   : [function handle] callback accepting a status message
 %
@@ -81,10 +80,10 @@ outputSNR(~isfinite(mse)) = NaN;
 reduction(~isfinite(mse)) = NaN;
 progress('Saving Noisy Speech Results and Plots...');
 Te = table(labels', L(:), step, factor, mse, ...
-    repmat({sampleName},7,1), repmat(mode.noise_intensity,7,1), ...
+    repmat(mode.noise_intensity,7,1), ...
     repmat(inputSNR,7,1), outputSNR, reduction, status, ...
     'VariableNames', {'Method', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE', ...
-    'Sample', 'Noise Intensity (%)', 'Input SNR (dB)', 'Output SNR (dB)', 'Noise Reduction (dB)', 'Error'});
+    'Noise Intensity (%)', 'Input SNR (dB)', 'Output SNR (dB)', 'Noise Reduction (dB)', 'Error'});
 writetable(Te, fullfile(c.results.path, c.results.noise_reduction));
 
 % apply moving average filter

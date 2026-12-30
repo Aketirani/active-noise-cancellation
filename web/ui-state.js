@@ -1,10 +1,9 @@
-import { SIM_DEFAULTS, NOISE_DEFAULTS, SIMULATION, OPTIMIZATION, NOISE, SIM_LENGTHS, NOISE_LENGTHS, OPT_GRIDS } from './parameters.js?v=21';
-import { METHODS } from './filters.js?v=21';
+import { SIM_DEFAULTS, NOISE_DEFAULTS, SIMULATION, OPTIMIZATION, NOISE, SIM_LENGTHS, NOISE_LENGTHS, OPT_GRIDS } from './parameters.js?v=22';
+import { METHODS } from './filters.js?v=22';
 
 export const defaultSettings = () => ({
   mode: 'simulation',
   noise: {
-    sample: NOISE.speech_sample,
     algorithm: NOISE.selected_algorithm,
     noise: NOISE.noise_intensity,
     lengths: {...NOISE_LENGTHS},

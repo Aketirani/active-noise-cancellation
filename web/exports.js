@@ -1,4 +1,4 @@
-import { FS, METHODS } from './filters.js?v=21';
+import { FS, METHODS } from './filters.js?v=22';
 
 export function csv(rows) {
   const escape = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
@@ -28,11 +28,11 @@ export function resultRows(mode, output, settings = {}) {
     ];
   }
   return [
-  ['Method', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE', 'Sample', 'Noise Intensity (%)',
+  ['Method', 'Filter Length', 'Step Size', 'Forgetting Factor', 'MSE', 'Noise Intensity (%)',
   'Input SNR (dB)', 'Output SNR (dB)', 'Noise Reduction (dB)', 'Error'],
   ...METHODS.map(m => {
     const r = output.results[m];
-    return [m, output.lengths?.[m] ?? settings.lengths?.[m] ?? settings.length, ...adaptation(m, output.parameters ?? settings.parameters), r.mse, settings.sample, settings.noise * 100,
+    return [m, output.lengths?.[m] ?? settings.lengths?.[m] ?? settings.length, ...adaptation(m, output.parameters ?? settings.parameters), r.mse, settings.noise * 100,
     output.inputSNR, r.snr, r.reduction, r.error];
   })
   ];

@@ -113,12 +113,6 @@ Both files use the same section-based format: lowercase names, `name = value`, c
   <tbody>
     <tr><td><a href="data/bpir.mat"><code>data/bpir.mat</code></a></td><td>Designed FIR primary path impulse response</td></tr>
   </tbody>
-  <tbody>
-    <tr><td><a href="data/rec.mat"><code>data/rec.mat</code></a></td><td>Generated example recording</td></tr>
-  </tbody>
-  <tbody>
-    <tr><td><code>data/recording.mat</code></td><td>Personal recording</td></tr>
-  </tbody>
 </table>
 
 See [Dataset Details](docs/dataset.md) for generation parameters.
