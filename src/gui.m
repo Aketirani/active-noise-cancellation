@@ -1,5 +1,14 @@
 classdef gui < matlab.apps.AppBase
-% Graphical User Interface
+% Graphical user interface for the active noise cancellation experiments.
+%
+% Usage:
+%   app = gui
+%
+% Outputs:
+%   app : [gui object] application instance
+%
+% Loads the configuration, manages independent experiment settings, runs
+% selected modes and displays execution logs, results and plots.
 
     properties (Access = private)
         UIFigure          matlab.ui.Figure
@@ -36,8 +45,16 @@ classdef gui < matlab.apps.AppBase
     end
 
     methods (Access = private)
-        % display a resource page without replacing the main screen
         function content = createPage(app, title)
+            % Creates a resource page and hides the main screen.
+            %
+            % Inputs:
+            %   app   : [gui object] application instance
+            %   title : [char] page title
+            %
+            % Outputs:
+            %   content : [panel handle] container for the page contents
+
             delete(app.PagePanel.Children);
             app.MainPanel.Visible = 'off';
             root = app.MainPanel.Parent;
@@ -127,8 +144,19 @@ classdef gui < matlab.apps.AppBase
                 'ButtonPushedFcn', @(~, ~) app.applyParameters(fields, message, tabs.SelectedTab.Tag));
         end
 
-        % All three tabs use one algorithm grid, with candidate lists for optimization.
         function fields = filterGrid(app, fields, panel, mode, message)
+            % Creates the filter parameter controls for the selected mode.
+            %
+            % Inputs:
+            %   app     : [gui object] application instance
+            %   fields  : [struct] existing parameter control handles
+            %   panel   : [container handle] parent layout
+            %   mode    : [char] experiment section name
+            %   message : [label handle] parameter status message
+            %
+            % Outputs:
+            %   fields : [struct] updated parameter control handles
+
             optimizing = strcmp(mode, 'optimization');
             rowHeight = 30;
             headers = {'Algorithm', 'Filter Length', 'Step Size', 'Forgetting Factor'};
@@ -174,6 +202,21 @@ classdef gui < matlab.apps.AppBase
         end
 
         function fields = addParameter(app, fields, form, key, label, row, column, message)
+            % Adds a parameter control using its configuration value and limits.
+            %
+            % Inputs:
+            %   app     : [gui object] application instance
+            %   fields  : [struct] existing parameter control handles
+            %   form    : [grid layout handle] parent layout
+            %   key     : [char] section and parameter key
+            %   label   : [char] field label
+            %   row     : [1x1] layout row
+            %   column  : [1x1] layout column
+            %   message : [label handle] parameter status message
+            %
+            % Outputs:
+            %   fields : [struct] updated parameter control handles
+
             if ~isempty(label)
                 app.parameterLabel(form, label, row, column, true);
                 column = column + 1;
@@ -215,8 +258,19 @@ classdef gui < matlab.apps.AppBase
             fields.(key) = field;
         end
 
-        % Reuse the same constraints for controls, Apply and startup configuration.
         function [limits, integral, increment] = parameterLimits(~, p, mode, name)
+            % Returns the configured limits and increments for a parameter.
+            %
+            % Inputs:
+            %   p    : [struct] application parameters
+            %   mode : [char] parameter section name
+            %   name : [char] parameter name
+            %
+            % Outputs:
+            %   limits    : [1x2] minimum and maximum permitted values
+            %   integral  : [1x1 logical] whether the parameter must be an integer
+            %   increment : [1x1] configured increment (0 if unrestricted)
+
             g = p.general;
             n = p.noise_reduction;
             integral = false;
@@ -835,8 +889,12 @@ classdef gui < matlab.apps.AppBase
     end
 
     methods (Access = public)
-        % constructor for the gui class
         function app = gui
+            % Constructs the application and loads the shared configuration.
+            %
+            % Outputs:
+            %   app : [gui object] initialized application instance
+
             try
                 createComponents(app);
                 app.UIFigure.Visible = 'on';

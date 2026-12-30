@@ -1,5 +1,16 @@
 function rec = recorder(c, general, checkpoint)
-% Record and save microphone audio, allowing cancellation while recording.
+% Records microphone audio and saves it to the configured data directory.
+%
+% Inputs:
+%   c          : [struct] file paths and recording filename
+%   general    : [struct] sampling rate, duration, audio format and playback
+%   checkpoint : [function handle] cancellation callback
+%
+% Outputs:
+%   rec : [Nx1] recorded mono audio signal
+%
+% The signal is saved as a MAT file and optionally played back.
+
 fs = general.sample_rate;
 d = general.recording_duration;
 assert(audiodevinfo(1) > 0, 'No audio input device found.');

@@ -1,5 +1,21 @@
 function Te = noisereduction(s, x, Pw, c, params, sampleName, checkpoint, progress)
-% Compare noise reduction on speech using independent filter parameters.
+% Evaluates noise reduction on speech using the seven filters.
+%
+% Inputs:
+%   s          : [Nx1] clean speech or recorded audio signal
+%   x          : [Mx1] reference noise signal x(n)
+%   Pw         : [Px1] primary path coefficients
+%   c          : [struct] file paths and output filenames
+%   params     : [struct] general and noise reduction parameters
+%   sampleName : [char] name of the selected speech sample
+%   checkpoint : [function handle] cancellation callback
+%   progress   : [function handle] callback accepting a status message
+%
+% Outputs:
+%   Te : [7-row table] filter parameters, residual MSE, SNR and noise reduction
+%
+% Uses the common length of both signals and saves the results and plots.
+
 mode = params.noise_reduction;
 general = params.general;
 play = mode.audio_playback;

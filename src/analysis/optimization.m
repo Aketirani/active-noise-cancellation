@@ -1,5 +1,21 @@
 function [opt_L, opt_mu, opt_beta] = optimization(Pw, c, params, checkpoint, progress)
-% Find the best candidate using the same trial signals for each combination.
+% Finds the optimal filter parameters by minimizing mean squared error.
+%
+% Inputs:
+%   Pw         : [Px1] primary path coefficients
+%   c          : [struct] file paths and output filenames
+%   params     : [struct] general and optimization parameters
+%   checkpoint : [function handle] cancellation callback
+%   progress   : [function handle] callback accepting a status message
+%
+% Outputs:
+%   opt_L    : [1x1] optimal filter length
+%   opt_mu   : [1x1] optimal step size (NaN for Wiener and RLS variants)
+%   opt_beta : [1x1] optimal forgetting factor (NaN for Wiener and LMS variants)
+%
+% Each candidate uses identical trial signals for a fair comparison.
+% All candidate results and the optimization plot are saved.
+
 mode = params.optimization;
 general = params.general;
 T = mode.iterations;

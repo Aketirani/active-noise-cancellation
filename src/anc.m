@@ -1,6 +1,19 @@
 function anc(modes, params, c, progress, checkpoint)
-% Run the selected modes in order; record before processing new speech.
-% modes = [simulation, optimization, noise reduction, record audio].
+% Runs the active noise cancellation experiments and records execution logs.
+%
+% Inputs:
+%   modes      : [1x4 logical] selected execution modes
+%                [simulation, optimization, noise reduction, record audio]
+%   params     : [struct] general and independent experiment parameters
+%   c          : [struct] file paths and output filenames
+%   progress   : [function handle] callback accepting a status message
+%   checkpoint : [function handle] cancellation callback
+%
+% Outputs:
+%   None. Results, plots, recordings and logs are saved to configured paths.
+%
+% A requested recording is made before noise reduction.
+
 g = params.general;
 previousRng = rng;
 rngCleanup = onCleanup(@() rng(previousRng));

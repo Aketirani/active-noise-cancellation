@@ -1,5 +1,15 @@
 function config = loadconfig(filename)
-% Read config/config.txt or config/parameters.txt into named sections.
+% Reads a configuration file into a structure of named sections.
+%
+% Inputs:
+%   filename : [char] filename in config/ (config.txt or parameters.txt)
+%
+% Outputs:
+%   config : [struct] named sections containing parsed configuration values
+%
+% Supports text, numbers and comma-separated numeric lists. File paths in
+% config.txt are resolved relative to the repository root.
+
 root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
 lines = readlines(fullfile(root, 'config', filename));
 config = struct();

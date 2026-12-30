@@ -1,5 +1,19 @@
 function Te = simulation(Pw, c, params, checkpoint, progress)
-% Compare the seven algorithms using identical seeded trial signals.
+% Simulates and compares the seven filters using identical trial signals.
+%
+% Inputs:
+%   Pw         : [Px1] primary path coefficients
+%   c          : [struct] file paths and output filenames
+%   params     : [struct] general and simulation parameters
+%   checkpoint : [function handle] cancellation callback
+%   progress   : [function handle] callback accepting a status message
+%
+% Outputs:
+%   Te : [7-row table] filter parameters, mean squared error and experiment settings
+%
+% The squared error is averaged across experiments. The reported MSE uses
+% the configured final iterations. Results and convergence plots are saved.
+
 mode = params.simulation;
 general = params.general;
 T = mode.iterations;

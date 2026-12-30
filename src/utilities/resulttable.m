@@ -1,5 +1,17 @@
 function [data, bestRows] = resulttable(raw, direction, column)
-% Sort numeric results, format missing values, and track the optimal row.
+% Sorts and formats results for display in the MATLAB GUI.
+%
+% Inputs:
+%   raw       : [table] original experiment results including MSE
+%   direction : [char] optional sort direction ('default', 'ascend', 'descend')
+%   column    : [char] optional sort column (default: 'MSE')
+%
+% Outputs:
+%   data     : [table] sorted results with formatted numeric and missing values
+%   bestRows : [Kx1] row indices of optimal candidates in the displayed table
+%
+% Missing or unstable results are placed last when sorting.
+
 if nargin < 2, direction = 'default'; end
 if nargin < 3 || isempty(column), column = 'MSE'; end
 % readtable can infer entirely missing numeric columns as text.
